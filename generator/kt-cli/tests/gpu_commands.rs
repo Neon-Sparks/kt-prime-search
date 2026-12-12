@@ -1090,13 +1090,15 @@ fn reason_class(why: &str) -> &'static str {
 /// 1.0.0: `kt estimate` (default auto) names the device `kt hunt` takes for the same arguments, by the same work
 /// rule: a small whole range (tiny: the processor, no trial), a hunt capped by time, and a spiral hunt on two
 /// threads (the estimate on the threads asked for).
+/// Each case's work is well under the rule's bound (the first about a twentieth of it on the PC of T58), so a machine slowed by other
+/// tests still calls it tiny in both commands.
 #[test]
 fn estimate_choice_equals_the_hunts() {
     let dir = results("auto_estimate");
     // (kind, options of both, the hunt's own, the estimate's own)
     type Case<'a> = (&'a str, Vec<&'a str>, Vec<&'a str>, Vec<&'a str>);
     let cases: [Case; 3] = [
-        ("gfermat", vec!["--n", "11", "--b-lo", "140", "--b-hi", "200", "--finds", "none"], vec![], vec![]),
+        ("gfermat", vec!["--n", "11", "--b-lo", "140", "--b-hi", "160", "--finds", "none"], vec![], vec![]),
         ("gm-norm", vec!["--digits", "300"], vec!["--minutes", "0.05"], vec!["--hours", "0.000833"]),
         ("gspiral", vec!["--l", "4", "--b", "118", "--a-lo", "0", "--a-hi", "1500", "--finds", "none", "--threads", "2"], vec![], vec![]),
     ];

@@ -394,10 +394,12 @@ fn rate_from_parts_matches_whole_tests_on_threads() {
     for kind in SPIRAL_KINDS {
         let plan = plan_spiral(&target(3_500, 1), &SpiralSpec { kind, l: None, b: None, j: None, lo: None, hi: None }).unwrap();
         let best = |f: &dyn Fn() -> f64| f().max(f());
-        let whole = best(&|| rate_on_threads_whole(&plan, 4));
-        let parts = best(&|| rate_on_threads_parts(&plan, 4));
-        let r = parts / whole;
-        assert!((0.5..=2.0).contains(&r), "{}: {parts:.3} tests/s from parts against {whole:.3} from whole tests", kind.name());
+        crate::autodevice::timing_holds(&mut || {
+            let whole = best(&|| rate_on_threads_whole(&plan, 4));
+            let parts = best(&|| rate_on_threads_parts(&plan, 4));
+            let r = parts / whole;
+            (r, format!("{}: {parts:.3} tests/s from parts against {whole:.3} from whole tests", kind.name()))
+        });
     }
 }
 
@@ -409,16 +411,18 @@ fn estimate_matches_a_whole_test() {
     for kind in SPIRAL_KINDS {
         let plan = plan_spiral(&target(3_500, 1),&SpiralSpec { kind, l: None, b: None, j: None, lo: None, hi: None }).unwrap();
         let n = timed_values(&plan, false).remove(0);
-        let whole = (0..2)
-            .map(|_| {
-                let t = Instant::now();
-                prp_checked(&n, None).unwrap();
-                t.elapsed().as_secs_f64()
-            })
-            .fold(f64::INFINITY, f64::min);
-        let est = (0..3).map(|_| estimate_prp(&n)).min_by(|a, b| a.seconds.total_cmp(&b.seconds)).unwrap();
-        let r = est.seconds / whole;
-        assert!((0.5..=2.0).contains(&r), "{}: estimate {:.4} s ({}) against a whole test of {whole:.4} s", kind.name(), est.seconds, est.words());
+        crate::autodevice::timing_holds(&mut || {
+            let whole = (0..2)
+                .map(|_| {
+                    let t = Instant::now();
+                    prp_checked(&n, None).unwrap();
+                    t.elapsed().as_secs_f64()
+                })
+                .fold(f64::INFINITY, f64::min);
+            let est = (0..3).map(|_| estimate_prp(&n)).min_by(|a, b| a.seconds.total_cmp(&b.seconds)).unwrap();
+            let r = est.seconds / whole;
+            (r, format!("{}: estimate {:.4} s ({}) against a whole test of {whole:.4} s", kind.name(), est.seconds, est.words()))
+        });
     }
 }
 

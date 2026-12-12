@@ -159,6 +159,27 @@ thread_local! {
     static BUDGET_FOR_TEST: std::cell::Cell<Option<f64>> = const { std::cell::Cell::new(None) };
 }
 
+/// For the crate's own timing tests: `measure` times two things, gives the ratio of the two and the words for a
+/// failure. The ratio must lie within a factor of 2 either way in one of up to [`TIMING_TRIES`] measurements. On a
+/// shared machine (a build server running other tests at once) one timing of a pair can be slowed severalfold, so
+/// one measurement can miss; a fault of the estimate itself is off every time.
+#[cfg(test)]
+pub fn timing_holds(measure: &mut dyn FnMut() -> (f64, String)) {
+    let mut last = String::new();
+    for _ in 0..TIMING_TRIES {
+        let (r, words) = measure();
+        if (0.5..=2.0).contains(&r) {
+            return;
+        }
+        last = words;
+    }
+    panic!("in none of {TIMING_TRIES} measurements: {last}");
+}
+
+/// How often [`timing_holds`] measures before it fails.
+#[cfg(test)]
+pub const TIMING_TRIES: usize = 5;
+
 /// The budget the choice between whole tests and an estimate uses: [`WHOLE_TEST_BUDGET_SECONDS`], or in the crate's
 /// own tests a budget set on the calling thread ([`set_budget_for_test`]) so a small hunt takes the estimate.
 pub fn whole_test_budget() -> f64 {
@@ -565,6 +586,25 @@ mod tests {
 
     fn cr(r: f64) -> CpuRate {
         CpuRate::measured(r)
+    }
+
+    /// The timing tests' helper passes on the first measurement within a factor of 2 and measures no further.
+    #[test]
+    fn timing_holds_stops_at_the_first_measurement_within_bounds() {
+        let ratios = [5.0, 0.2, 1.4, 9.0, 9.0];
+        let mut n = 0;
+        timing_holds(&mut || {
+            n += 1;
+            (ratios[n - 1], String::new())
+        });
+        assert_eq!(n, 3);
+    }
+
+    /// It fails, with the words of the last measurement, when every one of its measurements is off.
+    #[test]
+    #[should_panic(expected = "in none of 5 measurements: off by 3.0")]
+    fn timing_holds_fails_when_every_measurement_is_off() {
+        timing_holds(&mut || (3.0, "off by 3.0".to_string()));
     }
 
     /// A hunt of plenty of work: 10,000 tests, no time cap.

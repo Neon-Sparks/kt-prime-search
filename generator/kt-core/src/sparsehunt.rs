@@ -2360,10 +2360,12 @@ mod tests {
         for spec in [ranged(&ROOF, Some(6_000), 1, 400), ranged(&GM_NORM, None, 12_000, 12_400), ranged(&EM_NORM, None, 7_600, 8_000)] {
             let plan = plan_sparse(&target(0, 0), &spec).unwrap();
             let best = |f: &dyn Fn() -> f64| f().max(f());
-            let whole = best(&|| rate_on_threads_whole(&plan, 4));
-            let parts = best(&|| rate_on_threads_parts(&plan, 4));
-            let r = parts / whole;
-            assert!((0.5..=2.0).contains(&r), "{}: {parts:.3} tests/s from parts against {whole:.3} from whole tests", spec.kind.name());
+            crate::autodevice::timing_holds(&mut || {
+                let whole = best(&|| rate_on_threads_whole(&plan, 4));
+                let parts = best(&|| rate_on_threads_parts(&plan, 4));
+                let r = parts / whole;
+                (r, format!("{}: {parts:.3} tests/s from parts against {whole:.3} from whole tests", spec.kind.name()))
+            });
         }
     }
 
@@ -2375,16 +2377,18 @@ mod tests {
         for spec in [ranged(&ROOF, Some(6_000), 1, 400), ranged(&GM_NORM, None, 12_000, 12_400), ranged(&EM_NORM, None, 7_600, 8_000)] {
             let plan = plan_sparse(&target(0, 0), &spec).unwrap();
             let c = timed_candidates(&plan)[0];
-            let whole = (0..2)
-                .map(|_| {
-                    let t = Instant::now();
-                    test_member(plan.kind, plan.level, c).unwrap();
-                    t.elapsed().as_secs_f64()
-                })
-                .fold(f64::INFINITY, f64::min);
-            let est = (0..3).map(|_| estimate_test(&plan, c)).min_by(|a, b| a.seconds.total_cmp(&b.seconds)).unwrap();
-            let r = est.seconds / whole;
-            assert!((0.5..=2.0).contains(&r), "{}: estimate {:.4} s ({}) against a whole test of {whole:.4} s", spec.kind.name(), est.seconds, est.words());
+            crate::autodevice::timing_holds(&mut || {
+                let whole = (0..2)
+                    .map(|_| {
+                        let t = Instant::now();
+                        test_member(plan.kind, plan.level, c).unwrap();
+                        t.elapsed().as_secs_f64()
+                    })
+                    .fold(f64::INFINITY, f64::min);
+                let est = (0..3).map(|_| estimate_test(&plan, c)).min_by(|a, b| a.seconds.total_cmp(&b.seconds)).unwrap();
+                let r = est.seconds / whole;
+                (r, format!("{}: estimate {:.4} s ({}) against a whole test of {whole:.4} s", spec.kind.name(), est.seconds, est.words()))
+            });
         }
     }
 

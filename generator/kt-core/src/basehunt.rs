@@ -2391,10 +2391,12 @@ mod tests {
             let paths = if fast_takes_plan(&plan) { vec![BasePath::Gmp, BasePath::Fast] } else { vec![BasePath::Gmp] };
             for path in paths {
                 let best = |f: &dyn Fn() -> f64| f().max(f());
-                let whole = best(&|| rate_on_threads_whole(&plan, path, 4));
-                let parts = best(&|| rate_on_threads_parts(&plan, path, 4));
-                let r = parts / whole;
-                assert!((0.5..=2.0).contains(&r), "{} {path:?}: {parts:.3} tests/s from parts against {whole:.3} from whole tests", kind.name());
+                crate::autodevice::timing_holds(&mut || {
+                    let whole = best(&|| rate_on_threads_whole(&plan, path, 4));
+                    let parts = best(&|| rate_on_threads_parts(&plan, path, 4));
+                    let r = parts / whole;
+                    (r, format!("{} {path:?}: {parts:.3} tests/s from parts against {whole:.3} from whole tests", kind.name()))
+                });
             }
         }
     }
@@ -2418,20 +2420,24 @@ mod tests {
             let plan = plan_base(&target(0, 0), &ranged(kind, 10, 2000, 2100)).unwrap();
             let m = kind.members()[0];
             let v = m.value(plan.b_of(0), plan.n);
-            let whole = least(&|| {
-                let _ = prp(&v);
+            crate::autodevice::timing_holds(&mut || {
+                let whole = least(&|| {
+                    let _ = prp(&v);
+                });
+                let est = (0..3).map(|_| estimate_gmp(&v)).min_by(|a, b| a.seconds.total_cmp(&b.seconds)).unwrap();
+                let r = est.seconds / whole;
+                (r, format!("{} GMP: estimate {:.4} s ({}) against a whole test of {whole:.4} s", kind.name(), est.seconds, est.words()))
             });
-            let est = (0..3).map(|_| estimate_gmp(&v)).min_by(|a, b| a.seconds.total_cmp(&b.seconds)).unwrap();
-            let r = est.seconds / whole;
-            assert!((0.5..=2.0).contains(&r), "{} GMP: estimate {:.4} s ({}) against a whole test of {whole:.4} s", kind.name(), est.seconds, est.words());
             if fast_takes_plan(&plan) {
                 let bs: Vec<u64> = (0..run_size(&plan, BasePath::Fast)).map(|i| plan.b_of(i)).collect();
-                let whole = least(&|| {
-                    fermat_checked(m, &bs, plan.n).unwrap();
+                crate::autodevice::timing_holds(&mut || {
+                    let whole = least(&|| {
+                        fermat_checked(m, &bs, plan.n).unwrap();
+                    });
+                    let est = (0..3).map(|_| estimate_fast(m, &bs, plan.n).unwrap()).min_by(|a, b| a.seconds.total_cmp(&b.seconds)).unwrap();
+                    let r = est.seconds / whole;
+                    (r, format!("{} fast: estimate {:.4} s ({}) against a whole group of {whole:.4} s", kind.name(), est.seconds, est.words()))
                 });
-                let est = (0..3).map(|_| estimate_fast(m, &bs, plan.n).unwrap()).min_by(|a, b| a.seconds.total_cmp(&b.seconds)).unwrap();
-                let r = est.seconds / whole;
-                assert!((0.5..=2.0).contains(&r), "{} fast: estimate {:.4} s ({}) against a whole group of {whole:.4} s", kind.name(), est.seconds, est.words());
             }
         }
     }
