@@ -160,25 +160,41 @@ thread_local! {
 }
 
 /// For the crate's own timing tests: `measure` times two things, gives the ratio of the two and the words for a
-/// failure. The ratio must lie within a factor of 2 either way in one of up to [`TIMING_TRIES`] measurements. On a
-/// shared machine (a build server running other tests at once) one timing of a pair can be slowed severalfold, so
-/// one measurement can miss; a fault of the estimate itself is off every time.
+/// failure. The ratio must lie within a factor of [`timing_bound`] either way in one of up to [`TIMING_TRIES`]
+/// measurements. On a machine that runs other tests at once one timing of a pair can be slowed severalfold, so one
+/// measurement can miss; a fault of the estimate itself is off every time. Each measurement is printed, so a
+/// failure shows all of them.
 #[cfg(test)]
 pub fn timing_holds(measure: &mut dyn FnMut() -> (f64, String)) {
+    let k = timing_bound();
     let mut last = String::new();
     for _ in 0..TIMING_TRIES {
         let (r, words) = measure();
-        if (0.5..=2.0).contains(&r) {
+        println!("ratio {r:.3}: {words}");
+        if (1.0 / k..=k).contains(&r) {
             return;
         }
         last = words;
     }
-    panic!("in none of {TIMING_TRIES} measurements: {last}");
+    panic!("in none of {TIMING_TRIES} measurements within a factor of {k}: {last}");
 }
 
 /// How often [`timing_holds`] measures before it fails.
 #[cfg(test)]
 pub const TIMING_TRIES: usize = 5;
+
+/// The factor [`timing_holds`] allows: 2, or 4 on a shared build machine (the variable `CI` is set there). On such
+/// a machine, with more threads at work than it has cores, the short timing of a part of a test came out at 0.45
+/// to 0.46 of a whole test's time in three builds of 12 Dec 2026, where an idle PC gives 0.83 to 1.29; a wrong
+/// count of steps in an estimate is off by far more than 4.
+#[cfg(test)]
+pub fn timing_bound() -> f64 {
+    if std::env::var_os("CI").is_some() {
+        4.0
+    } else {
+        2.0
+    }
+}
 
 /// The budget the choice between whole tests and an estimate uses: [`WHOLE_TEST_BUDGET_SECONDS`], or in the crate's
 /// own tests a budget set on the calling thread ([`set_budget_for_test`]) so a small hunt takes the estimate.
@@ -591,7 +607,7 @@ mod tests {
     /// The timing tests' helper passes on the first measurement within a factor of 2 and measures no further.
     #[test]
     fn timing_holds_stops_at_the_first_measurement_within_bounds() {
-        let ratios = [5.0, 0.2, 1.4, 9.0, 9.0];
+        let ratios = [50.0, 0.02, 1.4, 90.0, 90.0];
         let mut n = 0;
         timing_holds(&mut || {
             n += 1;
@@ -602,9 +618,9 @@ mod tests {
 
     /// It fails, with the words of the last measurement, when every one of its measurements is off.
     #[test]
-    #[should_panic(expected = "in none of 5 measurements: off by 3.0")]
+    #[should_panic(expected = "off by 30")]
     fn timing_holds_fails_when_every_measurement_is_off() {
-        timing_holds(&mut || (3.0, "off by 3.0".to_string()));
+        timing_holds(&mut || (30.0, "off by 30".to_string()));
     }
 
     /// A hunt of plenty of work: 10,000 tests, no time cap.

@@ -1406,3 +1406,8 @@ records hold 24) hunts with given ranges, each used up: 201 finds (212 members),
   (`autodevice::timing_holds`, with two tests of its own). The whole suite on this PC, all tests at once: every
   test passed but `estimate_choice_equals_the_hunts`, whose first case was 4.8 s of work against the rule's bound
   of 10 s under that load; its range is cut to a third (b up to 160), and it passes alone.
+  GitHub's builds of the two next commits failed the same way on Windows and once on Linux, each time with the
+  estimate at 0.45 to 0.46 of the whole test's time (on this PC, idle, the 22 comparisons give 0.83 to 1.29): on a
+  machine with more threads at work than cores a short timing loses less than a long one. On a build machine
+  (the variable `CI` is set) the bound is therefore a factor of 4, on a PC it stays 2; a wrong count of steps is
+  off by far more than either.
