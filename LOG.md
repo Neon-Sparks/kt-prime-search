@@ -1411,3 +1411,17 @@ records hold 24) hunts with given ranges, each used up: 201 finds (212 members),
   machine with more threads at work than cores a short timing loses less than a long one. On a build machine
   (the variable `CI` is set) the bound is therefore a factor of 4, on a PC it stays 2; a wrong count of steps is
   off by far more than either.
+
+### 12 Dec 2026 (night): version 1.0.0 published and merged into main
+
+- **Published.** GitHub's build of the final commit (`b13f047`) passed on Windows and Linux; `main` was moved
+  forward to it (a fast-forward of 123 commits, no merge commit) and the tag `v1.0.0` set on it. The tag's build
+  published the release as a normal release (not a pre-release; GitHub shows it as the latest) with four files:
+  the Windows installer, the Windows zip, the Linux archive and the SHA-256 file.
+- **Checked.** The three downloads match the SHA-256 file. Installed on this PC over 0.7.0 with the installer:
+  `kt --version` gives `kt 1.0.0`; a small hunt with the installed program (`gfermat`, n = 9, b up to 3,000,
+  three finds asked for) found and proved 1036^512 + 1, 1318^512 + 1 and 2472^512 + 1 (1,544 to 1,738 digits) in
+  7.2 s, one certificate passed `kt recheck`; `kt gui --no-open` served its page.
+- **Not done:** the repository's short description on GitHub (its "About" line) still names only twins; it needs
+  a signed-in session, so the text was handed to the author.
+- **Now paused** on the author's word: 1.1 starts when they say so. Open for 1.1: see the entry before this one.
