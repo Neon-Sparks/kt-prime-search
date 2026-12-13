@@ -1,0 +1,350 @@
+[
+ {
+  "digits": 5000,
+  "tests": 3072,
+  "old": {
+   "exit": 0,
+   "tests": 3072,
+   "testing_seconds": 13.6089399,
+   "rate": 225.73396771338523,
+   "card_seconds": 12.7330365,
+   "minus_primes": 9,
+   "checks": 3072,
+   "failed_checks": 0,
+   "arithmetic": "d = 17, length 2^12, outer passes [], 12 local stages, work group 256",
+   "twins": []
+  },
+  "new": {
+   "exit": 0,
+   "tests": 3072,
+   "testing_seconds": 6.8494233,
+   "rate": 448.5049128150687,
+   "card_seconds": 5.9907646,
+   "minus_primes": 9,
+   "checks": 3072,
+   "failed_checks": 0,
+   "arithmetic": "d = 25, length 2^11, outer passes [], 11 local stages, work group 128",
+   "twins": []
+  },
+  "new_over_old": 1.9868738292171255
+ },
+ {
+  "digits": 6000,
+  "tests": 3072,
+  "old": {
+   "exit": 0,
+   "tests": 3072,
+   "testing_seconds": 16.5140425,
+   "rate": 186.02350090839357,
+   "card_seconds": 15.2887209,
+   "minus_primes": 5,
+   "checks": 3072,
+   "failed_checks": 0,
+   "arithmetic": "d = 17, length 2^12, outer passes [], 12 local stages, work group 256",
+   "twins": []
+  },
+  "new": {
+   "exit": 0,
+   "tests": 3072,
+   "testing_seconds": 8.4827153,
+   "rate": 362.1481909218384,
+   "card_seconds": 6.8348901,
+   "minus_primes": 5,
+   "checks": 3072,
+   "failed_checks": 0,
+   "arithmetic": "d = 25, length 2^11, outer passes [], 11 local stages, work group 128",
+   "twins": []
+  },
+  "new_over_old": 1.9467873099548678
+ },
+ {
+  "digits": 7000,
+  "tests": 3072,
+  "old": {
+   "exit": 0,
+   "tests": 3072,
+   "testing_seconds": 19.1289254,
+   "rate": 160.5944890140039,
+   "card_seconds": 18.5700027,
+   "minus_primes": 3,
+   "checks": 3072,
+   "failed_checks": 0,
+   "arithmetic": "d = 17, length 2^12, outer passes [], 12 local stages, work group 256",
+   "twins": []
+  },
+  "new": {
+   "exit": 0,
+   "tests": 3072,
+   "testing_seconds": 10.299969,
+   "rate": 298.25332484010386,
+   "card_seconds": 8.1062225,
+   "minus_primes": 3,
+   "checks": 3072,
+   "failed_checks": 0,
+   "arithmetic": "d = 25, length 2^11, outer passes [], 11 local stages, work group 128",
+   "twins": []
+  },
+  "new_over_old": 1.8571828128803103
+ },
+ {
+  "digits": 8500,
+  "tests": 2048,
+  "old": {
+   "exit": 0,
+   "tests": 2048,
+   "testing_seconds": 16.919861,
+   "rate": 121.04118349435612,
+   "card_seconds": 14.2557612,
+   "minus_primes": 3,
+   "checks": 2048,
+   "failed_checks": 0,
+   "arithmetic": "d = 17, length 2^12, outer passes [], 12 local stages, work group 256",
+   "twins": []
+  },
+  "new": {
+   "exit": 0,
+   "tests": 2048,
+   "testing_seconds": 15.1057018,
+   "rate": 135.57794448186445,
+   "card_seconds": 12.4779535,
+   "minus_primes": 3,
+   "checks": 2048,
+   "failed_checks": 0,
+   "arithmetic": "d = 30, length 2^11, outer passes [], 11 local stages, work group 128, three primes",
+   "twins": []
+  },
+  "new_over_old": 1.1200976441888983
+ },
+ {
+  "digits": 10000,
+  "tests": 3072,
+  "old": {
+   "exit": 0,
+   "tests": 3072,
+   "testing_seconds": 25.9881378,
+   "rate": 118.20777708820675,
+   "card_seconds": 24.8714028,
+   "minus_primes": 3,
+   "checks": 3072,
+   "failed_checks": 0,
+   "arithmetic": "d = 17, length 2^12, outer passes [], 12 local stages, work group 256",
+   "twins": []
+  },
+  "new": {
+   "exit": 0,
+   "tests": 3072,
+   "testing_seconds": 26.043065,
+   "rate": 117.95846610220418,
+   "card_seconds": 24.9158457,
+   "minus_primes": 3,
+   "checks": 3072,
+   "failed_checks": 0,
+   "arithmetic": "d = 17, length 2^12, outer passes [], 12 local stages, work group 256",
+   "twins": []
+  },
+  "new_over_old": 0.9978909087697628
+ },
+ {
+  "digits": 14000,
+  "tests": 1024,
+  "old": {
+   "exit": 0,
+   "tests": 1024,
+   "testing_seconds": 26.656928399999998,
+   "rate": 38.41402822689804,
+   "card_seconds": 20.6259997,
+   "minus_primes": 3,
+   "checks": 1024,
+   "failed_checks": 0,
+   "arithmetic": "d = 30, length 2^12, outer passes [], 12 local stages, work group 256, three primes",
+   "twins": []
+  },
+  "new": {
+   "exit": 0,
+   "tests": 1024,
+   "testing_seconds": 19.1322301,
+   "rate": 53.52224987091285,
+   "card_seconds": 11.7493879,
+   "minus_primes": 3,
+   "checks": 1024,
+   "failed_checks": 0,
+   "arithmetic": "d = 25, length 2^12, outer passes [], 12 local stages, work group 256",
+   "twins": []
+  },
+  "new_over_old": 1.3932995923982745
+ },
+ {
+  "digits": 20000,
+  "tests": 512,
+  "old": {
+   "exit": 0,
+   "tests": 512,
+   "testing_seconds": 35.4461701,
+   "rate": 14.444437820942465,
+   "card_seconds": 21.8620939,
+   "minus_primes": 1,
+   "checks": 512,
+   "failed_checks": 0,
+   "arithmetic": "d = 21, length 2^13, outer passes [3], 10 local stages, work group 64",
+   "twins": []
+  },
+  "new": {
+   "exit": 0,
+   "tests": 512,
+   "testing_seconds": 35.402514,
+   "rate": 14.462249771301554,
+   "card_seconds": 21.8462938,
+   "minus_primes": 1,
+   "checks": 512,
+   "failed_checks": 0,
+   "arithmetic": "d = 21, length 2^13, outer passes [3], 10 local stages, work group 64",
+   "twins": []
+  },
+  "new_over_old": 1.0012331355903146
+ },
+ {
+  "digits": 28000,
+  "tests": 512,
+  "old": {
+   "exit": 0,
+   "tests": 512,
+   "testing_seconds": 77.3220672,
+   "rate": 6.621654316039806,
+   "card_seconds": 46.28702,
+   "minus_primes": 3,
+   "checks": 512,
+   "failed_checks": 0,
+   "arithmetic": "d = 30, length 2^13, outer passes [3], 10 local stages, work group 64, three primes",
+   "twins": []
+  },
+  "new": {
+   "exit": 0,
+   "tests": 512,
+   "testing_seconds": 69.4221973,
+   "rate": 7.375162698862026,
+   "card_seconds": 30.5812283,
+   "minus_primes": 3,
+   "checks": 512,
+   "failed_checks": 0,
+   "arithmetic": "d = 24, length 2^13, outer passes [3], 10 local stages, work group 64",
+   "twins": []
+  },
+  "new_over_old": 1.1137945816647323
+ },
+ {
+  "digits": 50000,
+  "tests": 128,
+  "old": {
+   "exit": 0,
+   "tests": 128,
+   "testing_seconds": 30.6015552,
+   "rate": 4.18279395159629,
+   "card_seconds": 27.8420041,
+   "minus_primes": 0,
+   "checks": 128,
+   "failed_checks": 0,
+   "arithmetic": "d = 21, length 2^14, outer passes [4], 10 local stages, work group 64",
+   "twins": []
+  },
+  "new": {
+   "exit": 0,
+   "tests": 128,
+   "testing_seconds": 30.7156991,
+   "rate": 4.167250095245269,
+   "card_seconds": 27.9568479,
+   "minus_primes": 0,
+   "checks": 128,
+   "failed_checks": 0,
+   "arithmetic": "d = 21, length 2^14, outer passes [4], 10 local stages, work group 64",
+   "twins": []
+  },
+  "new_over_old": 0.9962838579832293
+ },
+ {
+  "digits": 56000,
+  "tests": 256,
+  "old": {
+   "exit": 0,
+   "tests": 256,
+   "testing_seconds": 98.2118352,
+   "rate": 2.606610491278143,
+   "card_seconds": 95.4504032,
+   "minus_primes": 0,
+   "checks": 256,
+   "failed_checks": 0,
+   "arithmetic": "d = 30, length 2^14, outer passes [3], 11 local stages, work group 128, three primes",
+   "twins": []
+  },
+  "new": {
+   "exit": 0,
+   "tests": 256,
+   "testing_seconds": 65.1830653,
+   "rate": 3.9274004501288777,
+   "card_seconds": 62.4361235,
+   "minus_primes": 0,
+   "checks": 256,
+   "failed_checks": 0,
+   "arithmetic": "d = 24, length 2^14, outer passes [4], 10 local stages, work group 64",
+   "twins": []
+  },
+  "new_over_old": 1.5067078350486842
+ },
+ {
+  "digits": 110000,
+  "tests": 64,
+  "old": {
+   "exit": 0,
+   "tests": 64,
+   "testing_seconds": 100.6743294,
+   "rate": 0.6357131989994661,
+   "card_seconds": 97.8196972,
+   "minus_primes": 0,
+   "checks": 64,
+   "failed_checks": 0,
+   "arithmetic": "d = 30, length 2^15, outer passes [4], 11 local stages, work group 128, three primes",
+   "twins": []
+  },
+  "new": {
+   "exit": 0,
+   "tests": 64,
+   "testing_seconds": 67.5912876,
+   "rate": 0.946867595994724,
+   "card_seconds": 63.1817786,
+   "minus_primes": 0,
+   "checks": 64,
+   "failed_checks": 0,
+   "arithmetic": "d = 23, length 2^15, outer passes [4], 11 local stages, work group 128",
+   "twins": []
+  },
+  "new_over_old": 1.4894571915212338
+ },
+ {
+  "digits": 220000,
+  "tests": 32,
+  "old": {
+   "exit": 0,
+   "tests": 32,
+   "testing_seconds": 210.0571844,
+   "rate": 0.15233946932785794,
+   "card_seconds": 201.7365353,
+   "minus_primes": 0,
+   "checks": 32,
+   "failed_checks": 0,
+   "arithmetic": "d = 30, length 2^16, outer passes [4], 12 local stages, work group 256, three primes",
+   "twins": []
+  },
+  "new": {
+   "exit": 0,
+   "tests": 32,
+   "testing_seconds": 141.4661966,
+   "rate": 0.22620244814017995,
+   "card_seconds": 133.1928079,
+   "minus_primes": 0,
+   "checks": 32,
+   "failed_checks": 0,
+   "arithmetic": "d = 23, length 2^16, outer passes [4], 12 local stages, work group 256",
+   "twins": []
+  },
+  "new_over_old": 1.4848577925222881
+ }
+]

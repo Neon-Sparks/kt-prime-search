@@ -161,9 +161,24 @@ shutdown, and a launcher without a console window (on Windows a console window s
   did not change, the two builds made the same rate. Both builds found the same primes in the same tests, and no
   check failed in 11,008 tests. These are short runs (128 to 3,072 tests a size) of one kind on one card; each
   new entry was tuned at one size only.
+- **Shorter transforms from 5,000 digits, and wider digits, after 1.1.0** (T69, 13 Dec 2026; in the development
+  branch, not in a release yet): two more gaps of the same kind. (1) Sizes from 5,000 to about 9,200 digits ran
+  on the entry made for 10,000 digits; with two entries of half that length, twin hunts made 448.5, 362.2 and
+  298.3 tests per second at 5,000, 6,000 and 7,000 digits (before: 225.7, 186.0 and 160.6; 1.99, 1.95 and 1.86
+  times), and 135.6 against 121.0 at 8,500 digits. (2) The card's two-prime arithmetic held 21 bits per digit at
+  every length, where its own bounds allow 22 to 25 at the shorter ones; with entries at the widest digits, seven
+  bands of sizes take two primes where they took three at the same length (about 12,900 to 15,400, 25,900 to
+  29,600, 51,800 to 59,200, 103,600 to 113,400, 207,100 to 226,900, 414,300 to 434,000 and 828,600 to 868,000
+  digits). There a squaring took 1.44 to 1.74 times less (`kt bench`, all seven bands), and twin hunts made
+  1.39, 1.51, 1.49 and 1.48 times the tests per second at 14,000, 56,000, 110,000 and 220,000 digits. At 28,000
+  digits the short run gained only 1.11 where 1.25 was predicted, so the test failed by its own rule: the card's
+  own time fell 1.51 times, but the run met three primes, whose follow-up tests on the processor took as long
+  in both builds. Controls at 10,000, 20,000 and 50,000 digits: 1.00. The same primes in the same tests; no
+  failed check in 33,728 tests. Short runs (32 to 3,072 tests a size), one kind, one card; no hunt in the two
+  largest bands.
 - **Three primes on the card** (T55): in some size bands (about 51,800 to 73,900, 103,600 to 147,900, 207,100
   to 295,900, 414,300 to 591,800, 828,600 to 1,183,700 and 1,657,200 to 2,367,400 digits, and above about 3.3
-  million; after 1.1.0 also about 12,900 to 18,500 and 25,900 to 37,000 digits, T68) the card's arithmetic uses three primes at half the transform length, by itself. In the four bands below 600,000 digits a squaring took 63% to 75% of the two-prime time (timed
+  million) the card's arithmetic uses three primes at half the transform length, by itself. After 1.1.0 (T68, T69) the bands are about 7,700 to 9,200, 15,400 to 18,500, 29,600 to 37,000, 59,200 to 73,900, 113,400 to 147,900, 226,900 to 295,900, 434,000 to 591,800 and 868,000 to 1,183,700 digits, then as before. In the four bands below 600,000 digits a squaring took 63% to 75% of the two-prime time (timed
   with `kt bench` at 60,000, 125,000, 250,000 and 500,000 digits); no hunt with three primes has been timed
   yet.
 - **Every kind of K·2^m ± 1 checked, in short runs** (T56, 10 Dec 2026): all nine were run to finds on the processor
@@ -329,7 +344,9 @@ time, or 0.7 of it for `gspiral`, at 10,000 digits (T63, T64); an option (a tick
 single primes a hunt for pairs, triples or chains meets on its way; the program's icon; and a
 [beginner's guide](docs/BEGINNERS_GUIDE.md) in plain English (`CHANGELOG.md`).
 In work for 1.2 (the development branch, not released): the card's size table has entries for the sizes between
-10,500 and 37,000 digits, where hunts now make 1.3 to 2.8 times the tests per second (T68).
+10,500 and 37,000 digits, where hunts now make 1.3 to 2.8 times the tests per second (T68); entries of half the
+length for 5,000 to 9,200 digits (1.9 to 2 times up to 7,000 digits) and two-prime entries at the widest digits
+(about 1.5 times in seven bands of sizes up to 868,000 digits; T69).
 Work on the project pauses after 1.1.0. Planned for the next version, when it resumes: the points left open by
 T58 and T59 (`TESTS.md`), more speed work on the card, sieving on the processor while the card tests, a
 certificate for each kept single prime made beside the tests (T66 says what it costs between them), a start of

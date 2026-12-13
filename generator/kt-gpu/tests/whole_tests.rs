@@ -768,43 +768,71 @@ fn m_at(digits: u64) -> u32 {
     (guess.saturating_sub(64)..).find(|&m| Form { k: k.clone(), m }.digits() >= digits).unwrap()
 }
 
-/// T68's rows of 2^12 and 2^13 through the whole test, as the table takes them: at 12,000, 15,000, 20,000 and
-/// 30,000 digits the card's verdicts for 24 random candidates are the processor's, with no failed check.
+/// T68's rows of 2^12 and 2^13 and T69's rows (length 2^11, and two primes at the widest digits at 2^12 and 2^13)
+/// through the whole test, as the table takes them: at each size the card's verdicts for 24 random candidates are
+/// the processor's, with no failed check.
 #[test]
 fn verdicts_equal_processor_at_the_rows_of_2_12_and_2_13() {
     let Some(dev) = device() else { return };
-    for (i, (digits, primes, len_log)) in [(12_000u64, 2u32, 12u32), (15_000, 3, 12), (20_000, 2, 13), (30_000, 3, 13)].into_iter().enumerate() {
+    let sizes: [(u64, u32, u32, u32); 8] = [
+        (6_000, 2, 25, 11),
+        (8_500, 3, 30, 11),
+        (12_000, 2, 21, 12),
+        (14_000, 2, 25, 12),
+        (17_000, 3, 30, 12),
+        (20_000, 2, 21, 13),
+        (28_000, 2, 24, 13),
+        (30_000, 3, 30, 13),
+    ];
+    for (i, (digits, primes, d, len_log)) in sizes.into_iter().enumerate() {
         let m = m_at(digits);
         let a = kt_gpu::arith_for(&Form { k: Integer::from(P10K), m }).expect("inside the table");
-        assert_eq!((a.primes, a.len), (primes, 1 << len_log), "{digits} digits: the table's row");
+        assert_eq!((a.primes, a.d, a.len), (primes, d, 1 << len_log), "{digits} digits: the table's row");
         compare_with_processor(&dev, 680 + i as u64, 24, m);
     }
 }
 
-/// Primes K·2^m − 1 at T68's rows, found on 13 Dec 2026 by hunts of the build before those rows (which tested these
-/// sizes at length 2^14) and proved by the Lucas–Lehmer–Riesel test: the card's test with the new rows passes each
-/// of them, and gives the processor's verdict for a neighbour of each.
-/// 12,999, 18,500 and 26,000 digits: three primes at 2^12, two primes at 2^13, three primes at 2^13.
-const T68_PRIMES: [(u32, &[u64], u32, u32); 3] = [
-    (43142, &[761569761303, 761601688995, 760860049593], 3, 12),
-    (61414, &[761494240617, 761084134995, 761714749803], 2, 13),
-    (86328, &[760629540057, 761054875215], 3, 13),
+/// m, the K of known primes K·2^m − 1, the two-prime row the table takes (bits per digit, log2 of the length) and
+/// log2 of the length three primes take.
+type KnownPrimes = (u32, &'static [u64], (u32, u32), u32);
+
+/// Primes K·2^m − 1 at T68's and T69's rows. Those of 12,999, 18,500 and 26,000 digits were found on 13 Dec 2026 by
+/// hunts of the build before those rows (which tested these sizes at length 2^14) and proved by the
+/// Lucas–Lehmer–Riesel test; the two of 5,000 digits are the smaller numbers of the twins T67's hunt proved (at
+/// length 2^12). The card's test with the new rows passes each of them and gives the processor's verdict for a
+/// neighbour of each: as the table takes these sizes (two primes: 25 bits at 2^11 and at 2^12, 21 and 24 bits at
+/// 2^13), and with three primes (2^11, 2^12, 2^13 and 2^13).
+const T68_PRIMES: [KnownPrimes; 4] = [
+    (16568, &[707829629793, 707883502383], (25, 11), 11),
+    (43142, &[761569761303, 761601688995, 760860049593], (25, 12), 12),
+    (61414, &[761494240617, 761084134995, 761714749803], (21, 13), 13),
+    (86328, &[760629540057, 761054875215], (24, 13), 13),
 ];
 
 #[test]
 fn known_primes_pass_at_the_rows_of_2_12_and_2_13() {
     let Some(dev) = device() else { return };
-    for (m, primes, row_primes, len_log) in T68_PRIMES {
-        let a = kt_gpu::arith_for(&Form { k: Integer::from(primes[0]), m }).expect("inside the table");
-        assert_eq!((a.primes, a.len), (row_primes, 1 << len_log), "m = {m}: the table's row");
-        let near: Vec<u64> = primes.iter().map(|&k| (1..).map(|i| k + 2 * i).find(|&n| no_3_or_5(n, m)).unwrap()).collect();
-        let (count, fs) = (primes.len(), forms(&[primes, near.as_slice()].concat(), m));
-        let t = std::time::Instant::now();
-        let r = dev.fermat(&fs).unwrap();
-        println!("m = {m}: {:?} in {:.1} s", verdicts(&r).iter().map(|v| v.probable_prime).collect::<Vec<_>>(), t.elapsed().as_secs_f64());
-        assert!(r[..count].iter().all(|(v, s)| v.probable_prime && v.base == 3 && s.gerbicz_checks == 1), "m = {m}: the known primes pass on the card");
-        assert_eq!(verdicts(&r[count..]), verdicts(&cpu().fermat(&fs[count..]).unwrap()), "m = {m}: the neighbours as the processor");
-        assert!(r[count..].iter().all(|(v, _)| !v.probable_prime), "m = {m}: the neighbours are composite");
-        assert_eq!(failures(&r), 0);
+    drop(dev);
+    for three in [false, true] {
+        let dev = CardDevice::new(Card::open(0).expect("a card was found, so it opens"), cpu());
+        let dev = if three { dev.with_three_primes() } else { dev };
+        for (m, primes, (d, len_log), three_len_log) in T68_PRIMES {
+            let a = kt_gpu::arith_for(&Form { k: Integer::from(primes[0]), m }).expect("inside the table");
+            assert_eq!((a.primes, a.d, a.len), (2, d, 1 << len_log), "m = {m}: the table's row");
+            let row3 = kt_gpu::arith::rows(3).into_iter().find(|r| r.len == 1 << three_len_log).expect("a three-prime row");
+            let row3_before = kt_gpu::arith::rows(3).into_iter().find(|r| 2 * r.len == 1 << three_len_log);
+            let top = |r: &kt_gpu::Arith| (r.len / 2 - 6) as u32 * r.d + r.d - 1;
+            assert!(m <= top(&row3) && row3_before.is_none_or(|r| m > top(&r)), "m = {m}: three primes take length 2^{three_len_log}");
+            let near: Vec<u64> = primes.iter().map(|&k| (1..).map(|i| k + 2 * i).find(|&n| no_3_or_5(n, m)).unwrap()).collect();
+            let (count, fs) = (primes.len(), forms(&[primes, near.as_slice()].concat(), m));
+            let t = std::time::Instant::now();
+            let r = dev.fermat(&fs).unwrap();
+            let what = format!("m = {m}, {} primes", if three { "three" } else { "two" });
+            println!("{what}: {:?} in {:.1} s", verdicts(&r).iter().map(|v| v.probable_prime).collect::<Vec<_>>(), t.elapsed().as_secs_f64());
+            assert!(r[..count].iter().all(|(v, s)| v.probable_prime && v.base == 3 && s.gerbicz_checks == 1), "{what}: the known primes pass on the card");
+            assert_eq!(verdicts(&r[count..]), verdicts(&cpu().fermat(&fs[count..]).unwrap()), "{what}: the neighbours as the processor");
+            assert!(r[count..].iter().all(|(v, _)| !v.probable_prime), "{what}: the neighbours are composite");
+            assert_eq!(failures(&r), 0);
+        }
     }
 }

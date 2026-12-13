@@ -635,22 +635,17 @@ fn card_three_prime_rows_equal_model() {
     }
 }
 
-/// T68's rows of 2^12 and 2^13 as the table takes them (12,000 digits: two primes at 21 bits, 2^12; 15,000: three
-/// primes, 2^12; 20,000: two primes, 2^13; 30,000: three primes, 2^13): for K·2^m − 1 and for K·2^m + 1, ten
-/// squarings and a product as the model word for word; for K·2^m − 1 also 500 squarings as GMP. K just below 2^47
-/// and random K, eight numbers per batch.
-#[test]
-fn card_rows_of_2_12_and_2_13_equal_model() {
-    let Some(mut card) = card() else { return };
-    let mut rng = Rng(68);
-    const STEPS: u32 = 500;
-    for (digits, primes, d, len_log) in [(12_000u64, 2u32, 21u32, 12u32), (15_000, 3, 30, 12), (20_000, 2, 21, 13), (30_000, 3, 30, 13)] {
+/// Rows as the table takes them at the given sizes (digits, primes, bits per digit, length): for K·2^m − 1 and for
+/// K·2^m + 1, ten squarings and a product as the model word for word; for K·2^m − 1 also `steps` squarings as GMP
+/// (none with 0). K just below 2^47 and random K, `lanes` numbers per batch.
+fn rows_as_model_and_gmp(card: &mut Card, rng: &mut Rng, sizes: &[(u64, u32, u32, u32)], lanes: usize, steps: u32) {
+    for &(digits, primes, d, len_log) in sizes {
         let t = std::time::Instant::now();
         let m = m_for(digits);
-        let ks: Vec<u64> = (0..LANES).map(|i| if i == 0 { (1 << K_BITS) - 1 } else { rng.k() }).collect();
+        let ks: Vec<u64> = (0..lanes).map(|i| if i == 0 { (1 << K_BITS) - 1 } else { rng.k() }).collect();
         let row = arith_for(&Form { k: Integer::from(ks[1]), m }).expect("inside the table");
         assert_eq!((row.primes, row.d, row.len), (primes, d, 1 << len_log), "{digits} digits: the table's row");
-        let a = Arith { batch: LANES, ..row };
+        let a = Arith { batch: lanes, ..row };
         for plus in [false, true] {
             let what = format!("{digits} digits, {}1", if plus { '+' } else { '-' });
             let n = |k: u64| if plus { (Integer::from(k) << m) + 1u32 } else { modulus(k, m) };
@@ -670,22 +665,51 @@ fn card_rows_of_2_12_and_2_13_equal_model() {
                 want.iter().zip(&y).zip(&ks).map(|((x, y), &k)| model_product_signed(&a, k, m, plus, x, y)).collect();
             assert_eq!(card.read(Slot::X).unwrap(), want, "{what}: a product");
         }
-        // K·2^m − 1: many squarings as GMP, through the R-form.
-        let rbits = r_bits(&a, m);
-        card.load(&a, &ks, m).unwrap();
-        let starts: Vec<Integer> = ks.iter().map(|&k| rng.below(&modulus(k, m))).collect();
-        let lanes: Vec<Vec<u32>> =
-            starts.iter().zip(&ks).map(|(x, &k)| int_to_digits(&to_r_form(x, &modulus(k, m), rbits), a.d, a.len)).collect();
-        card.write(Slot::X, &lanes).unwrap();
-        card.square(Slot::X, STEPS).unwrap();
-        let got = card.read(Slot::X).unwrap();
-        let e = Integer::from(1) << STEPS;
-        for (i, (&k, x)) in ks.iter().zip(&starts).enumerate() {
-            let n = modulus(k, m);
-            let want = x.clone().pow_mod(&e, &n).unwrap();
-            let v = from_r_form(&(digits_to_int(&got[i], a.d) % &n), &n, rbits);
-            assert_eq!(v, want, "{digits} digits, lane {i}, K = {k}: x^(2^{STEPS}) differs from GMP");
+        if steps > 0 {
+            // K·2^m − 1: many squarings as GMP, through the R-form.
+            let rbits = r_bits(&a, m);
+            card.load(&a, &ks, m).unwrap();
+            let starts: Vec<Integer> = ks.iter().map(|&k| rng.below(&modulus(k, m))).collect();
+            let lanes: Vec<Vec<u32>> =
+                starts.iter().zip(&ks).map(|(x, &k)| int_to_digits(&to_r_form(x, &modulus(k, m), rbits), a.d, a.len)).collect();
+            card.write(Slot::X, &lanes).unwrap();
+            card.square(Slot::X, steps).unwrap();
+            let got = card.read(Slot::X).unwrap();
+            let e = Integer::from(1) << steps;
+            for (i, (&k, x)) in ks.iter().zip(&starts).enumerate() {
+                let n = modulus(k, m);
+                let want = x.clone().pow_mod(&e, &n).unwrap();
+                let v = from_r_form(&(digits_to_int(&got[i], a.d) % &n), &n, rbits);
+                assert_eq!(v, want, "{digits} digits, lane {i}, K = {k}: x^(2^{steps}) differs from GMP");
+            }
         }
-        println!("m = {m} ({digits} digits): {} as the model and GMP in {:.1} s", kt_gpu::trial::describe(&a), t.elapsed().as_secs_f64());
+        println!("m = {m} ({digits} digits): {} as the model{} in {:.1} s", kt_gpu::trial::describe(&a), if steps > 0 { " and GMP" } else { "" }, t.elapsed().as_secs_f64());
     }
+}
+
+/// T68's rows of 2^12 and 2^13 as the table takes them (12,000 digits: two primes at 21 bits, 2^12; 17,000: three
+/// primes, 2^12; 20,000: two primes, 2^13; 30,000: three primes, 2^13): both signs as the model, and 500 squarings
+/// of K·2^m − 1 as GMP, eight numbers per batch.
+#[test]
+fn card_rows_of_2_12_and_2_13_equal_model() {
+    let Some(mut card) = card() else { return };
+    let mut rng = Rng(68);
+    rows_as_model_and_gmp(&mut card, &mut rng, &[(12_000, 2, 21, 12), (17_000, 3, 30, 12), (20_000, 2, 21, 13), (30_000, 3, 30, 13)], LANES, 500);
+}
+
+/// T69's rows as the table takes them: length 2^11 (6,000 digits with two primes at 25 bits, 8,500 with three
+/// primes) and the two-prime rows at the widest digits (25 bits at 2^12, 24 at 2^13 and 2^14, 23 at 2^15 and 2^16,
+/// 22 at 2^17 and 2^18): both signs as the model; up to 110,000 digits also 200 squarings of K·2^m − 1 as GMP with
+/// eight numbers per batch, above it two numbers per batch.
+#[test]
+fn card_wide_rows_and_2_11_equal_model() {
+    let Some(mut card) = card() else { return };
+    if card.local_memory() < 33_792 {
+        println!("skipped: the card has {} bytes of local memory, under 33,792", card.local_memory());
+        return;
+    }
+    let mut rng = Rng(69);
+    let short = [(6_000, 2, 25, 11), (8_500, 3, 30, 11), (14_000, 2, 25, 12), (28_000, 2, 24, 13), (56_000, 2, 24, 14), (110_000, 2, 23, 15)];
+    rows_as_model_and_gmp(&mut card, &mut rng, &short, LANES, 200);
+    rows_as_model_and_gmp(&mut card, &mut rng, &[(220_000, 2, 23, 16), (425_000, 2, 22, 17), (850_000, 2, 22, 18)], 2, 0);
 }

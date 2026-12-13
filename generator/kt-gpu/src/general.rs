@@ -333,7 +333,8 @@ pub fn general_arith(len: usize) -> Option<Arith> {
     let all = rows(3);
     let r14 = all.iter().find(|a| a.len == 1 << 14)?.clone();
     let ll = len.trailing_zeros();
-    if let Some(a) = all.iter().find(|a| a.len == len && (!a.outer.is_empty() || a.local <= 12)) {
+    // The table's rows below 2^12 (T69's, of 2^11) are for K·2^m ∓ 1: this engine keeps its own settings there.
+    if let Some(a) = all.iter().find(|a| ll >= 12 && a.len == len && (!a.outer.is_empty() || a.local <= 12)) {
         let batch = match ll {
             12 => 1024,
             13 => 1,

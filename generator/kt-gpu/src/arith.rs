@@ -213,7 +213,11 @@ type Row = (u32, u32, usize, &'static [u32], u32, usize, usize);
 /// 388,342 and 500,000 digits), of two primes; T68's four rows of 2^12 and 2^13 for the sizes between 10,500 and
 /// 37,000 digits, which before took 2^14 (two primes at 21 bits and three primes at 30 bits, each with the split
 /// that was fastest of a handful timed with `kt bench`; the first row of 2^12, at 17 bits, stays first so that
-/// the sizes up to 10,480 digits keep it); and T55's rows of three primes at 30 bits per digit, from 2^14 to
+/// the sizes up to 10,480 digits keep it); T69's rows: two primes at the widest digits [`fits`] allows at each
+/// length from 2^12 to 2^18 (25, 24, 24, 23, 23, 22 and 22 bits), each after the row of 21 bits of its length and
+/// with that row's settings, so that the sizes between the two rows' limits take two primes, not three, at that
+/// length; and two rows of 2^11, two primes at 25 bits and three primes, for the sizes from 5,000 to about 9,200
+/// digits (work group and batch from a handful of timings); and T55's rows of three primes at 30 bits per digit, from 2^14 to
 /// 2^18 (outer passes, local stages, work group and batch measured at 60,000, 125,000, 250,000, 500,000 and
 /// 1,000,000 digits; the joined kernels' settings are [`JOIN`], as in every row). [`arith_for`] says which row a
 /// size takes. The longest rows are of length 2^[`MAX_LEN_LOG`].
@@ -225,17 +229,26 @@ type Row = (u32, u32, usize, &'static [u32], u32, usize, usize);
 /// there the coefficients' bound leaves at most 20 bits per digit, and with so few K·2^m + 1 no longer fits
 /// ([`fits_signed`]: a value after the carries, up to 2^d + len, must stay at most 2(2^d − 1)), so those sizes take
 /// the three-prime rows, which hold both signs.
-const TABLE: [Row; 23] = [
+const TABLE: [Row; 32] = [
+    (2, 25, 1 << 11, &[], 11, 128, 1024),
     (2, 17, 1 << 12, &[], 12, 256, 1024),
     (2, 21, 1 << 12, &[], 12, 256, 1024),
+    (2, 25, 1 << 12, &[], 12, 256, 1024),
     (2, 21, 1 << 13, &[3], 10, 64, 256),
+    (2, 24, 1 << 13, &[3], 10, 64, 256),
     (2, 21, 1 << 14, &[4], 10, 64, 128),
+    (2, 24, 1 << 14, &[4], 10, 64, 128),
     (2, 21, 1 << 15, &[4], 11, 128, 64),
+    (2, 23, 1 << 15, &[4], 11, 128, 64),
     (2, 21, 1 << 16, &[4], 12, 256, 32),
+    (2, 23, 1 << 16, &[4], 12, 256, 32),
     (2, 21, 1 << 17, &[4], 13, 128, 16),
+    (2, 22, 1 << 17, &[4], 13, 128, 16),
     (2, 21, 1 << 18, &[4, 2], 12, 128, 8),
+    (2, 22, 1 << 18, &[4, 2], 12, 128, 8),
     (2, 21, 1 << 19, &[4, 3], 12, 128, 4),
     (2, 21, 1 << 20, &[4, 4], 12, 256, 2),
+    (3, 30, 1 << 11, &[], 11, 128, 1024),
     (3, 30, 1 << 12, &[], 12, 256, 512),
     (3, 30, 1 << 13, &[3], 10, 64, 256),
     (3, 30, 1 << 14, &[3], 11, 128, 128),
@@ -340,7 +353,8 @@ pub fn fits_signed(primes: u32, d: u32, len: usize, m: u32, plus: bool) -> bool 
 }
 
 /// The arithmetic for a form, or None when the card's table has no row for it (below 5,000 digits, or above
-/// the longest length) or K is 2^47 or more. With two primes a size takes the smallest length whose digits fit.
+/// the longest length) or K is 2^47 or more. With two primes a size takes the first row of the table that holds
+/// it: the smallest length, and at one length the narrowest digits of the rows there.
 /// Three primes are taken where their row (the first of the table's three-prime rows that fits) is half the length
 /// of that two-prime row (T55's rule, which the timings of the rows from 2^19 to 2^24 bear out at every length),
 /// and above the two-prime rows up to what the three-prime row of 2^24 holds; every other size takes its two-prime
@@ -561,9 +575,9 @@ pub(crate) mod tests {
         assert_eq!(arith_for(&form(800339819235, 33178)), Some(row(17, 1 << 12, &[], 12, 256, 1024)));
         assert_eq!(arith_for(&form(K, 166096)), Some(row(21, 1 << 14, &[4], 10, 64, 128)));
         assert_eq!(arith_for(&form(K, 333645)), Some(row(21, 1 << 15, &[4], 11, 128, 64)));
-        // A size between two rows takes the smallest length whose digits fit; 5,000 digits the first row. m =
+        // A size between two rows takes the smallest length whose digits fit; 5,000 digits the row of 2^11 (T69). m =
         // 100,000 (30,103 digits) lies in the band of 2^13: three primes at half the two-prime length 2^14 (T68).
-        assert_eq!(arith_for(&form(1037982114183, 16568)).map(|a| a.len), Some(1 << 12));
+        assert_eq!(arith_for(&form(1037982114183, 16568)).map(|a| a.len), Some(1 << 11));
         assert_eq!(arith_for(&form(K, 100_000)).map(|a| (a.primes, a.len)), Some((3, 1 << 13)));
         // m = 200,000 lies in T55's band of 2^14: three primes at half the two-prime length 2^15.
         assert_eq!(arith_for(&form(K, 200_000)).map(|a| (a.primes, a.len)), Some((3, 1 << 14)));
@@ -576,14 +590,16 @@ pub(crate) mod tests {
     }
 
     /// T68's rows: between the row of 10,000 digits (2^12 at 17 bits) and the rows of 2^14, a size takes the
-    /// shortest length that holds it: 2^12 at 21 bits, then three primes at 2^12 (half the two-prime length 2^13),
-    /// then two primes at 2^13, then three primes at 2^13 (half of 2^14). The sizes of the old rows keep them.
+    /// shortest length that holds it: 2^12 at 21 bits (and from T69 at 25 bits), then three primes at 2^12 (half
+    /// the two-prime length 2^13), then two primes at 2^13, then three primes at 2^13 (half of 2^14). The sizes of
+    /// the old rows keep them.
     #[test]
     fn arith_for_sizes_between_the_first_rows() {
         let at = |digits: u64| arith_for(&form(K, m_for(K, digits))).map(|a| (a.primes, a.d, a.len, a.outer, a.local, a.lwg, a.batch));
         assert_eq!(at(10_000), Some((2, 17, 1 << 12, vec![], 12, 256, 1024)));
         assert_eq!(at(12_000), Some((2, 21, 1 << 12, vec![], 12, 256, 1024)));
-        assert_eq!(at(15_000), Some((3, 30, 1 << 12, vec![], 12, 256, 512)));
+        assert_eq!(at(15_000), Some((2, 25, 1 << 12, vec![], 12, 256, 1024)));
+        assert_eq!(at(17_000), Some((3, 30, 1 << 12, vec![], 12, 256, 512)));
         assert_eq!(at(20_000), Some((2, 21, 1 << 13, vec![3], 10, 64, 256)));
         assert_eq!(at(25_000), Some((2, 21, 1 << 13, vec![3], 10, 64, 256)));
         assert_eq!(at(30_000), Some((3, 30, 1 << 13, vec![3], 10, 64, 256)));
@@ -595,6 +611,53 @@ pub(crate) mod tests {
             let a = arith_for(&form(K, m_for(K, digits))).unwrap();
             let before = if digits <= 51_000 { 1 << 14 } else { 1 << 15 };
             assert!(a.len <= before, "{digits} digits: length {}", a.len);
+        }
+    }
+
+    /// T69's rows. Two primes at the widest digits the bounds allow, after the row of 21 bits of each length (25
+    /// bits at 2^12, 24 at 2^13 and 2^14, 23 at 2^15 and 2^16, 22 at 2^17 and 2^18), with that row's settings: the
+    /// sizes between the two rows' limits take two primes where they took three at the same length. And length
+    /// 2^11: two primes at 25 bits from 5,000 digits, then three primes, then the row of 10,000 digits as before.
+    /// Every size a row held before keeps that row.
+    #[test]
+    fn arith_for_wide_digits_and_2_11() {
+        let at = |digits: u64| arith_for(&form(K, m_for(K, digits))).map(|a| (a.primes, a.d, a.len, a.outer, a.local, a.lwg, a.batch));
+        // Length 2^11.
+        assert_eq!(at(5_000), Some((2, 25, 1 << 11, vec![], 11, 128, 1024)));
+        assert_eq!(at(7_500), Some((2, 25, 1 << 11, vec![], 11, 128, 1024)));
+        assert_eq!(at(8_500), Some((3, 30, 1 << 11, vec![], 11, 128, 1024)));
+        assert_eq!(at(9_500), Some((2, 17, 1 << 12, vec![], 12, 256, 1024)));
+        // The widest digits, and the rows on both sides of each.
+        // (digits, bits per digit, log2 of the length, outer passes, local stages, work group, batch)
+        type Wide = (u64, u32, u32, &'static [u32], u32, usize, usize);
+        let wide: [Wide; 7] = [
+            (14_000, 25, 12, &[], 12, 256, 1024),
+            (28_000, 24, 13, &[3], 10, 64, 256),
+            (56_000, 24, 14, &[4], 10, 64, 128),
+            (110_000, 23, 15, &[4], 11, 128, 64),
+            (220_000, 23, 16, &[4], 12, 256, 32),
+            (425_000, 22, 17, &[4], 13, 128, 16),
+            (850_000, 22, 18, &[4, 2], 12, 128, 8),
+        ];
+        for (digits, d, len_log, outer, local, lwg, batch) in wide {
+            assert_eq!(at(digits), Some((2, d, 1 << len_log, outer.to_vec(), local, lwg, batch)), "{digits} digits");
+            let a = Arith { primes: 2, d, len: 1 << len_log, outer: outer.to_vec(), local, lwg, batch, join: JOIN };
+            assert_eq!(widest_d(2, a.len), d, "2^{len_log}: the widest digits two primes take");
+            let (last, last21) = (largest_m_of(&a), largest_m_of(&Arith { d: 21, ..a.clone() }));
+            assert!(last21 < last);
+            assert_eq!(arith_for(&form(K, last21)).map(|r| (r.primes, r.d, r.len)), Some((2, 21, a.len)), "2^{len_log}: the row of 21 bits to its last m");
+            assert_eq!(arith_for(&form(K, last21 + 1)), Some(a.clone()), "2^{len_log}: then the widest digits");
+            assert_eq!(arith_for(&form(K, last)), Some(a.clone()), "2^{len_log}: to their last m");
+            assert_eq!(arith_for(&form(K, last + 1)).map(|r| (r.primes, r.d, r.len)), Some((3, 30, a.len)), "2^{len_log}: then three primes");
+            println!("2^{len_log}: {d} bits from {} to {} digits", form(K, last21 + 1).digits(), form(K, last).digits());
+        }
+        // The sizes of the earlier rows keep them.
+        for (digits, primes, d, len_log) in [
+            (10_000u64, 2u32, 17u32, 12u32), (12_000, 2, 21, 12), (17_000, 3, 30, 12), (20_000, 2, 21, 13), (35_000, 3, 30, 13),
+            (50_000, 2, 21, 14), (60_000, 3, 30, 14), (100_448, 2, 21, 15), (125_000, 3, 30, 15), (200_700, 2, 21, 16),
+            (250_000, 3, 30, 16), (388_342, 2, 21, 17), (500_000, 3, 30, 17), (1_000_000, 3, 30, 18), (1_500_000, 2, 21, 19),
+        ] {
+            assert_eq!(at(digits).map(|a| (a.0, a.1, a.2)), Some((primes, d, 1 << len_log)), "{digits} digits");
         }
     }
 
@@ -763,8 +826,9 @@ pub(crate) mod tests {
     /// (at most two outer passes, at most 13 local stages, the joined kernels' columns dividing), its kernels' local
     /// memory is within 48 KB (the card measured has 48 KB, and every row before 2^19 needs 33,792 bytes at most),
     /// its digits are the widest [`fits`] allows at its length (the two-prime rows below 2^19 keep T49's and T53's
-    /// narrower digits), it holds both signs at its smallest and
-    /// largest m, and its smallest m is the first above the row before it of the same primes.
+    /// narrower digits beside T69's widest), it holds both signs at its smallest and
+    /// largest m, and the rows of the same primes leave no gap: a row's smallest m is at most the first above the
+    /// row before it (rows of one length overlap), and each row ends above the one before.
     #[test]
     fn every_row_is_sound() {
         for p in [2, 3] {
@@ -779,7 +843,7 @@ pub(crate) mod tests {
                 assert!(a.d == widest_d(p, a.len) || (p == 2 && a.len < 1 << 19), "{a:?}");
                 let top = largest_m_of(&a);
                 let first = (below + 1..=top).find(|&m| fits(p, a.d, a.len, m)).expect("the row takes some m");
-                assert!(a.len == 1 << 12 || first == below + 1, "{a:?}: m from {first}, the row before ends at {below}");
+                assert!(below == 0 || (first <= below + 1 && top > below), "{a:?}: m from {first} to {top}, the row before ends at {below}");
                 for m in [first, top] {
                     assert!(fits_signed(p, a.d, a.len, m, false) && fits_signed(p, a.d, a.len, m, true), "{a:?} at m = {m}");
                 }
@@ -837,7 +901,8 @@ pub(crate) mod tests {
     fn three_prime_bands() {
         let at = |m: u32| arith_for(&form(K, m));
         let two = Tuning { primes: Some(2), ..Tuning::default() };
-        let measured: [(u32, &[u32], u32, usize, usize); 13] = [
+        let measured: [(u32, &[u32], u32, usize, usize); 14] = [
+            (11, &[], 11, 128, 1024),
             (12, &[], 12, 256, 512),
             (13, &[3], 10, 64, 256),
             (14, &[3], 11, 128, 128),
@@ -857,13 +922,15 @@ pub(crate) mod tests {
             Arith { primes: 3, d: 30, len: 1 << len_log, outer: outer.to_vec(), local, lwg, batch, join: JOIN }
         };
         let row2 = |len: usize| TABLE.iter().find(|r| r.0 == 2 && r.2 == len).map(row_arith).expect("a two-prime row");
+        // The last two-prime row of a length: the widest digits (T69), which the band of three primes follows.
+        let top2 = |len: usize| TABLE.iter().filter(|r| r.0 == 2 && r.2 == len).map(row_arith).next_back().expect("a two-prime row");
         let digits = |m: u32| form(K, m).digits();
         for len_log in 13..=19u32 {
             let len = 1usize << len_log;
-            let (lo, hi) = (limit(2, len) + 1, limit(3, len));
+            let (lo, hi) = (largest_m_of(&top2(len)) + 1, limit(3, len));
             assert!(lo < hi, "2^{len_log}: a band");
             println!("2^{len_log}: three primes from {} to {} digits (m = {lo} to {hi})", digits(lo), digits(hi));
-            assert_eq!(at(lo - 1), Some(row2(len)), "2^{len_log}: just below the band");
+            assert_eq!(at(lo - 1), Some(top2(len)), "2^{len_log}: just below the band");
             for m in [lo, (lo + hi) / 2, hi] {
                 assert_eq!(at(m), Some(row3(len_log)), "2^{len_log}: m = {m} inside the band");
                 assert_eq!(arith_tuned(&form(K, m), &two), Ok(row2(2 * len)), "--primes 2 at m = {m}");
@@ -885,29 +952,52 @@ pub(crate) mod tests {
         // Length 2^12 (T68): two primes at 17 bits per digit from 5,000 digits up, then at 21 bits, then the band
         // of three primes up to the last m they hold at 2^12, then the two-prime row of 2^13.
         let wide = TABLE.iter().find(|r| r.0 == 2 && r.1 == 21 && r.2 == 1 << 12).map(row_arith).expect("the row of 21 bits");
-        let (last17, last21, last30) = (limit(2, 1 << 12), largest_m_of(&wide), limit(3, 1 << 12));
-        assert!(last17 < last21 && last21 < last30);
-        for m in [16_700, last17] {
+        let (last17, last21, last25, last30) = (limit(2, 1 << 12), largest_m_of(&wide), largest_m_of(&top2(1 << 12)), limit(3, 1 << 12));
+        assert!(last17 < last21 && last21 < last25 && last25 < last30);
+        // Length 2^11 (T69) below it: two primes from 5,000 digits, then three primes, then 2^12 at 17 bits.
+        let (last11, last11_3) = (limit(2, 1 << 11), limit(3, 1 << 11));
+        assert!(last11 < last11_3 && last11_3 < last17);
+        for m in [16_700, last11] {
+            assert_eq!(at(m), Some(row2(1 << 11)), "m = {m}");
+        }
+        for m in [last11 + 1, last11_3] {
+            assert_eq!(at(m), Some(row3(11)), "m = {m}");
+        }
+        for m in [last11_3 + 1, last17] {
             assert_eq!(at(m), Some(row2(1 << 12)), "m = {m}");
         }
         for m in [last17 + 1, last21] {
             assert_eq!(at(m), Some(wide.clone()), "m = {m}");
         }
-        for m in [last21 + 1, last30] {
+        for m in [last21 + 1, last25] {
+            assert_eq!(at(m), Some(top2(1 << 12)), "m = {m}");
+        }
+        for m in [last25 + 1, last30] {
             assert_eq!(at(m), Some(row3(12)), "m = {m}");
         }
         assert_eq!(at(last30 + 1), Some(row2(1 << 13)));
-        println!("2^12: 17 bits to {} digits, 21 bits to {}, three primes to {}", digits(last17), digits(last21), digits(last30));
+        println!(
+            "2^11: two primes to {} digits, three to {}; 2^12: 17 bits to {}, 21 bits to {}, 25 bits to {}, three primes to {}",
+            digits(last11), digits(last11_3), digits(last17), digits(last21), digits(last25), digits(last30)
+        );
         // The two-prime rows bit for bit (T49's and T53's, then the two rows of 2^19 and 2^20).
         let old = [
+            (25, 1 << 11, &[][..], 11, 128, 1024),
             (17, 1 << 12, &[][..], 12, 256, 1024),
             (21, 1 << 12, &[][..], 12, 256, 1024),
+            (25, 1 << 12, &[][..], 12, 256, 1024),
             (21, 1 << 13, &[3][..], 10, 64, 256),
+            (24, 1 << 13, &[3][..], 10, 64, 256),
             (21, 1 << 14, &[4][..], 10, 64, 128),
+            (24, 1 << 14, &[4][..], 10, 64, 128),
             (21, 1 << 15, &[4][..], 11, 128, 64),
+            (23, 1 << 15, &[4][..], 11, 128, 64),
             (21, 1 << 16, &[4][..], 12, 256, 32),
+            (23, 1 << 16, &[4][..], 12, 256, 32),
             (21, 1 << 17, &[4][..], 13, 128, 16),
+            (22, 1 << 17, &[4][..], 13, 128, 16),
             (21, 1 << 18, &[4, 2][..], 12, 128, 8),
+            (22, 1 << 18, &[4, 2][..], 12, 128, 8),
             (21, 1 << 19, &[4, 3][..], 12, 128, 4),
             (21, 1 << 20, &[4, 4][..], 12, 256, 2),
         ];
@@ -916,6 +1006,6 @@ pub(crate) mod tests {
             .map(|&(d, len, outer, local, lwg, batch)| Arith { primes: 2, d, len, outer: outer.to_vec(), local, lwg, batch, join: JOIN })
             .collect();
         assert_eq!(rows(2), want);
-        assert_eq!(rows(3), (12..=24).map(row3).collect::<Vec<_>>());
+        assert_eq!(rows(3), (11..=24).map(row3).collect::<Vec<_>>());
     }
 }

@@ -1737,3 +1737,25 @@ lengths; it is held to what it was, by tests. Lesson: a table tuned at a few siz
 the sizes between take. Left open by T68: at 12,000 digits the card's own calls took only 5.3 s of the 9.8 s
 of testing; the run was one or two batches, whose processor stages cannot overlap with the card's work as in a
 long hunt, so a long hunt's rate there is probably higher than the 52 a second measured.
+
+13 Dec 2026 (later afternoon): **T69**, two more gaps of T68's kind, read off the table's own bounds before any
+timing. (1) No row was shorter than 2^12, the row of 10,000 digits, so 5,000 to 9,200 digits did twice the work
+they need: rows of 2^11 (two primes at 25 bits to 7,680 digits, three primes to 9,210). (2) The two-prime rows
+held 21 bits per digit at every length since T49, although the coefficient bound allows 25 bits at 2^12, 24 at
+2^13 and 2^14, 23 at 2^15 and 2^16 and 22 at 2^17 and 2^18; the sizes between each row's limit at 21 bits and at
+the widest digits took three primes at the same length, at about 1.5 times the work. Nine rows added, every
+earlier row kept. Squarings: 2.25 times faster at 6,000 digits, 1.44 to 1.74 in the seven bands (14,000 to
+850,000 digits), each checked against GMP. Hunts, old build against new: 1.99, 1.95, 1.86 at 5,000 to 7,000
+digits (448.5 tests a second at 5,000), 1.12 at 8,500, 1.39 at 14,000, 1.51, 1.49, 1.48 at 56,000, 110,000 and
+220,000, 1.00 at the three controls; the same primes, no failed check in 33,728 tests. **One prediction failed:**
+1.11 at 28,000 digits where 1.25 was predicted. The card's own time fell 1.51 times there, but the run met three
+primes, and their follow-up tests on the processor (the Lucas–Lehmer–Riesel test, then the +1 partner) cost
+about half a minute in both builds. This also corrects the note left open by T68: the time outside the card's
+calls at 12,000 digits was the follow-up of that run's two primes, not the start of the batches. Lessons: the
+registered rate of a short card run depends on the primes it happens to meet, so such predictions should be
+stated on the card's time or on runs long enough for the follow-up to run beside the next batch; and a bound in
+the code ("21 bits") that was right at the largest length was carried to every shorter length without asking
+what each allows. Open from here: whether the card should take sizes below 5,000 digits now (a row of 2^10 would
+hold up to about 4,600 digits with three primes; the limit of 5,000 was set when the card met the processor
+there, T59); and the order of the follow-up tests of a twin hunt (the +1 partner could be tested before the
+−1 number is proved, since it is composite nearly every time).

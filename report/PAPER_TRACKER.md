@@ -260,6 +260,12 @@ Facts from `CHANGELOG.md`, `TESTS.md`, `LOG.md`, `research/spiral_cm_proof.md`, 
   T68 (four new rows of the card's table: 1.28 to 2.78 times the tests a second between 12,000 and 35,000 digits,
   unchanged at 10,000 and 50,000). The card rates quoted for 1.1.0 at 9,999 and 50,000 digits and above stand; any
   statement about sizes between them must use T68's figures. Not released.
+- **T69 (13 Dec 2026), for the software paper:** rows of 2^11 and two-prime rows at the widest digits. Hunts 1.86
+  to 1.99 times faster at 5,000 to 7,000 digits and about 1.5 times in the bands at 56,000, 110,000 and 220,000
+  digits; **prediction 2 failed** at 28,000 digits (1.11 against 1.25; follow-up tests of three primes in both
+  builds' time). The three-prime bands quoted from T55 have moved (README). A methods point for the paper: rates
+  of short card runs depend on the primes met; state such comparisons on the card's own time or on long runs.
+  Not released.
 
 ## Rules for the paper and GitHub
 

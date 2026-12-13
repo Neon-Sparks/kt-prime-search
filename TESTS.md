@@ -4214,3 +4214,70 @@ the two. Both give the same rate within about a tenth.
   run, is left out; the sizes it would have served are then judged by what they take instead.
 - **What it does not show:** the other kinds of K·2^m (they share the table); whether the card should take sizes
   below 5,000 digits (not tried here); hunts in the bands at 2^17 and 2^18; another card; a thorough tuning.
+- **Result** (13 Dec 2026, 13:42 to 14:35 UTC, PC otherwise idle during the timed parts; `logs/t69.log`,
+  `results/stage2/t69_summary.json`).
+  - Step 1, microseconds per squaring per number, old build and candidate row:
+
+    | size | old build takes | old | candidate row | new | old ÷ new |
+    |---|---|---|---|---|---|
+    | 6,000 digits | 2^12, two primes at 17 bits | 0.239 | 2^11, two primes at 25 bits | 0.106 | 2.25 |
+    | 8,500 digits | 2^12, two primes at 17 bits | 0.239 | 2^11, three primes | 0.206 | 1.16 |
+    | 14,000 digits | 2^12, three primes | 0.417 | 2^12, two primes at 25 bits | 0.240 | 1.74 |
+    | 28,000 digits | 2^13, three primes | 0.959 | 2^13, two primes at 24 bits | 0.623 | 1.54 |
+    | 56,000 digits | 2^14, three primes | 1.984 | 2^14, two primes at 24 bits | 1.302 | 1.52 |
+    | 110,000 digits | 2^15, three primes | 4.154 | 2^15, two primes at 23 bits | 2.686 | 1.55 |
+    | 220,000 digits | 2^16, three primes | 8.496 | 2^16, two primes at 23 bits | 5.620 | 1.51 |
+    | 425,000 digits | 2^17, three primes | 19.71 | 2^17, two primes at 22 bits | 13.70 | 1.44 |
+    | 850,000 digits | 2^18, three primes | 42.91 | 2^18, two primes at 22 bits | 28.12 | 1.53 |
+
+    All nine candidates were faster, passed the tool's check against GMP, and went in. For the rows of 2^11 a
+    work group of 128 was faster than 256 or 64 (two primes at 6,000 digits: 0.104, 0.116 and 0.115 with a
+    batch of 2,048; three primes at 8,500 digits: 0.206 against 0.212 with a batch of 1,024); batches of 1,024,
+    2,048 and 4,096 differed by under 3% with two primes, and 1,024 was best with three (512: 0.228; 2,048:
+    0.225). Both rows have a batch of 1,024. K·2^m + 1 was timed twice: 0.107 at 6,000 digits and 0.239 at
+    14,000, as the minus side.
+  - Step 2, tests of K·2^m − 1 a second in the hunts, and the seconds inside the card's own calls:
+
+    | size | tests | old | new | new ÷ old | primes old, new | card's seconds old, new (old ÷ new) |
+    |---|---|---|---|---|---|---|
+    | 5,000 digits | 3,072 | 225.7 | 448.5 | 1.99 | 9, 9 | 12.7, 6.0 (2.13) |
+    | 6,000 digits | 3,072 | 186.0 | 362.2 | 1.95 | 5, 5 | 15.3, 6.8 (2.24) |
+    | 7,000 digits | 3,072 | 160.6 | 298.3 | 1.86 | 3, 3 | 18.6, 8.1 (2.29) |
+    | 8,500 digits | 2,048 | 121.0 | 135.6 | 1.12 | 3, 3 | 14.3, 12.5 (1.14) |
+    | 10,000 digits | 3,072 | 118.2 | 118.0 | 1.00 | 3, 3 | 24.9, 24.9 (1.00) |
+    | 14,000 digits | 1,024 | 38.4 | 53.5 | 1.39 | 3, 3 | 20.6, 11.7 (1.76) |
+    | 20,000 digits | 512 | 14.4 | 14.5 | 1.00 | 1, 1 | 21.9, 21.8 (1.00) |
+    | 28,000 digits | 512 | 6.62 | 7.38 | 1.11 | 3, 3 | 46.3, 30.6 (1.51) |
+    | 50,000 digits | 128 | 4.18 | 4.17 | 1.00 | 0, 0 | 27.8, 28.0 (1.00) |
+    | 56,000 digits | 256 | 2.61 | 3.93 | 1.51 | 0, 0 | 95.5, 62.4 (1.53) |
+    | 110,000 digits | 64 | 0.64 | 0.95 | 1.49 | 0, 0 | 97.8, 63.2 (1.55) |
+    | 220,000 digits | 32 | 0.152 | 0.226 | 1.48 | 0, 0 | 201.7, 133.2 (1.51) |
+
+  - Step 3: `kt selftest --device gpu` on the new build passed (21.5 s; its whole tests at 5,000 digits now run
+    on the row of 2^11).
+  - Predictions: **1** met (24 runs, exit code 0, 33,728 checked tests, no failed check, the same number of
+    primes at every size). **2 failed** at 28,000 digits (1.11, where 1.25 was predicted); met at 14,000, 56,000,
+    110,000 and 220,000 (1.39, 1.51, 1.49, 1.48). **3** met (1.99, 1.95, 1.86; at 8,500 digits, reported without
+    a prediction, 1.12). **4** met (1.00, 1.00, 1.00). **5** met. The test failed by its own rule.
+  - Why 28,000 digits fell short: the card's own time fell as the squarings did (46.3 to 30.6 s, 1.51 times),
+    but the run met three primes K·2^m − 1, and each is followed on the processor by the Lucas–Lehmer–Riesel
+    test and the test of its +1 partner. In a run of two batches that time is added whole to both builds (31 s
+    and 39 s outside the card's calls). The same shows at 20,000 digits, a control: 14.4 tests a second in both
+    builds here with one prime, against 22.3 in T68 with none, on the same row. So the registered rate of a short
+    run depends on how many primes it happens to meet; the predictions should have been stated on a run without
+    that effect. How much a long hunt gains at 28,000 digits, where the follow-up tests run beside the card's
+    next batch, was not measured; the card's own seconds say up to 1.5.
+  - Deviations: none in the method. T68's test of the table and its card tests named 15,000 digits as a size of
+    the three-prime row of 2^12; that size now takes two primes at 25 bits, and those tests use 17,000 digits
+    instead.
+  - New tests in the suites: the table's choices at the new rows, each band's limits and every earlier size's row
+    (`arith_for_wide_digits_and_2_11`, the bands test and the rows' soundness test in `arith.rs`); the nine rows
+    on the card for both signs, ten squarings and a product as the model, and up to 110,000 digits 200 squarings
+    as GMP (`card_wide_rows_and_2_11_equal_model`); 24 whole tests with the processor's verdicts at 6,000, 8,500,
+    14,000 and 28,000 digits beside T68's four sizes; and the known primes: T68's eight and the smaller numbers of
+    the two twins of T67 (5,000 digits) pass on the rows the table takes and again with three primes
+    (`known_primes_pass_at_the_rows_of_2_12_and_2_13`). The general engine's settings at 2^11 stay its own.
+  - Suites on the final source (14:36 to 14:55 UTC): kt-gpu unit tests 64 passed; `card_vs_model` 13, `hunts` 13,
+    `long_rows` 1, `trial` 3 and `whole_tests` 28 passed (the tests marked for long runs were not run); kt-cli's
+    `gpu_commands` 34 passed; clippy without warnings. Not run again: the card suites of the other families,
+    kt-core's and the rest of kt-cli's suites (no source of theirs changed).

@@ -1,0 +1,36 @@
+== 13:53:41 5000 digits old: exit 0, 3072 tests in 13.6 s of testing (225.73 tests/s), 9 prime, twins [], checks 3072, failed 0; d = 17, length 2^12, outer passes [], 12 local stages, work group 256
+== 13:54:44 5000 digits new: exit 0, 3072 tests in 6.8 s of testing (448.50 tests/s), 9 prime, twins [], checks 3072, failed 0; d = 25, length 2^11, outer passes [], 11 local stages, work group 128
+== 13:54:44 5000 digits: the new build makes 1.99 times the old build's tests a second
+== 13:55:54 6000 digits old: exit 0, 3072 tests in 16.5 s of testing (186.02 tests/s), 5 prime, twins [], checks 3072, failed 0; d = 17, length 2^12, outer passes [], 12 local stages, work group 256
+== 13:56:50 6000 digits new: exit 0, 3072 tests in 8.5 s of testing (362.15 tests/s), 5 prime, twins [], checks 3072, failed 0; d = 25, length 2^11, outer passes [], 11 local stages, work group 128
+== 13:56:50 6000 digits: the new build makes 1.95 times the old build's tests a second
+== 13:58:07 7000 digits old: exit 0, 3072 tests in 19.1 s of testing (160.59 tests/s), 3 prime, twins [], checks 3072, failed 0; d = 17, length 2^12, outer passes [], 12 local stages, work group 256
+== 13:59:14 7000 digits new: exit 0, 3072 tests in 10.3 s of testing (298.25 tests/s), 3 prime, twins [], checks 3072, failed 0; d = 25, length 2^11, outer passes [], 11 local stages, work group 128
+== 13:59:14 7000 digits: the new build makes 1.86 times the old build's tests a second
+== 14:00:26 8500 digits old: exit 0, 2048 tests in 16.9 s of testing (121.04 tests/s), 3 prime, twins [], checks 2048, failed 0; d = 17, length 2^12, outer passes [], 12 local stages, work group 256
+== 14:01:31 8500 digits new: exit 0, 2048 tests in 15.1 s of testing (135.58 tests/s), 3 prime, twins [], checks 2048, failed 0; d = 30, length 2^11, outer passes [], 11 local stages, work group 128, three primes
+== 14:01:31 8500 digits: the new build makes 1.12 times the old build's tests a second
+== 14:02:41 10000 digits old: exit 0, 3072 tests in 26.0 s of testing (118.21 tests/s), 3 prime, twins [], checks 3072, failed 0; d = 17, length 2^12, outer passes [], 12 local stages, work group 256
+== 14:03:51 10000 digits new: exit 0, 3072 tests in 26.0 s of testing (117.96 tests/s), 3 prime, twins [], checks 3072, failed 0; d = 17, length 2^12, outer passes [], 12 local stages, work group 256
+== 14:03:51 10000 digits: the new build makes 1.00 times the old build's tests a second
+== 14:05:09 14000 digits old: exit 0, 1024 tests in 26.7 s of testing (38.41 tests/s), 3 prime, twins [], checks 1024, failed 0; d = 30, length 2^12, outer passes [], 12 local stages, work group 256, three primes
+== 14:06:23 14000 digits new: exit 0, 1024 tests in 19.1 s of testing (53.52 tests/s), 3 prime, twins [], checks 1024, failed 0; d = 25, length 2^12, outer passes [], 12 local stages, work group 256
+== 14:06:23 14000 digits: the new build makes 1.39 times the old build's tests a second
+== 14:07:45 20000 digits old: exit 0, 512 tests in 35.4 s of testing (14.44 tests/s), 1 prime, twins [], checks 512, failed 0; d = 21, length 2^13, outer passes [3], 10 local stages, work group 64
+== 14:09:06 20000 digits new: exit 0, 512 tests in 35.4 s of testing (14.46 tests/s), 1 prime, twins [], checks 512, failed 0; d = 21, length 2^13, outer passes [3], 10 local stages, work group 64
+== 14:09:06 20000 digits: the new build makes 1.00 times the old build's tests a second
+== 14:11:16 28000 digits old: exit 0, 512 tests in 77.3 s of testing (6.62 tests/s), 3 prime, twins [], checks 512, failed 0; d = 30, length 2^13, outer passes [3], 10 local stages, work group 64, three primes
+== 14:13:19 28000 digits new: exit 0, 512 tests in 69.4 s of testing (7.38 tests/s), 3 prime, twins [], checks 512, failed 0; d = 24, length 2^13, outer passes [3], 10 local stages, work group 64
+== 14:13:19 28000 digits: the new build makes 1.11 times the old build's tests a second
+== 14:14:42 50000 digits old: exit 0, 128 tests in 30.6 s of testing (4.18 tests/s), 0 prime, twins [], checks 128, failed 0; d = 21, length 2^14, outer passes [4], 10 local stages, work group 64
+== 14:16:05 50000 digits new: exit 0, 128 tests in 30.7 s of testing (4.17 tests/s), 0 prime, twins [], checks 128, failed 0; d = 21, length 2^14, outer passes [4], 10 local stages, work group 64
+== 14:16:05 50000 digits: the new build makes 1.00 times the old build's tests a second
+== 14:18:39 56000 digits old: exit 0, 256 tests in 98.2 s of testing (2.61 tests/s), 0 prime, twins [], checks 256, failed 0; d = 30, length 2^14, outer passes [3], 11 local stages, work group 128, three primes
+== 14:20:41 56000 digits new: exit 0, 256 tests in 65.2 s of testing (3.93 tests/s), 0 prime, twins [], checks 256, failed 0; d = 24, length 2^14, outer passes [4], 10 local stages, work group 64
+== 14:20:41 56000 digits: the new build makes 1.51 times the old build's tests a second
+== 14:23:29 110000 digits old: exit 0, 64 tests in 100.7 s of testing (0.64 tests/s), 0 prime, twins [], checks 64, failed 0; d = 30, length 2^15, outer passes [4], 11 local stages, work group 128, three primes
+== 14:25:40 110000 digits new: exit 0, 64 tests in 67.6 s of testing (0.95 tests/s), 0 prime, twins [], checks 64, failed 0; d = 23, length 2^15, outer passes [4], 11 local stages, work group 128
+== 14:25:40 110000 digits: the new build makes 1.49 times the old build's tests a second
+== 14:30:30 220000 digits old: exit 0, 32 tests in 210.1 s of testing (0.15 tests/s), 0 prime, twins [], checks 32, failed 0; d = 30, length 2^16, outer passes [4], 12 local stages, work group 256, three primes
+== 14:34:14 220000 digits new: exit 0, 32 tests in 141.5 s of testing (0.23 tests/s), 0 prime, twins [], checks 32, failed 0; d = 23, length 2^16, outer passes [4], 12 local stages, work group 256
+== 14:34:14 220000 digits: the new build makes 1.48 times the old build's tests a second

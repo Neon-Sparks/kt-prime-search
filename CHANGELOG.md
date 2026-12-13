@@ -14,6 +14,21 @@ Each version's section is also the text of its release on GitHub.
   rate as before at 10,000 and 50,000 digits; the same primes in the same tests; no failed check. All nine kinds
   of K·2^m ± 1 share this table; only twins were timed. The other kinds' card arithmetic is unchanged. A hunt
   started with an earlier version continues with the new entries: its record does not depend on them.
+- **Hunts from 5,000 to 7,700 digits on the card are about twice as fast, and seven bands of sizes about 1.5
+  times.** Two more places where the card did more work than a size needs (T69). Sizes from 5,000 to about
+  9,200 digits ran on the entry made for 10,000 digits; two entries of half that length are new (two primes at
+  25 bits per digit to about 7,700 digits, three primes to 9,200). And the two-prime entries held 21 bits per
+  digit at every length, where the arithmetic's own bounds allow 25 at length 2^12, 24 at 2^13 and 2^14, 23 at
+  2^15 and 2^16 and 22 at 2^17 and 2^18; entries at those digits are new, so the sizes of about 12,900 to 15,400,
+  25,900 to 29,600, 51,800 to 59,200, 103,600 to 113,400, 207,100 to 226,900, 414,300 to 434,000 and 828,600 to
+  868,000 digits take two primes where they took three at the same length. Measured with twin hunts on an RTX
+  4070: 448.5, 362.2 and 298.3 tests per second at 5,000, 6,000 and 7,000 digits against 225.7, 186.0 and 160.6;
+  135.6 against 121.0 at 8,500; 53.5, 3.93, 0.95 and 0.226 at 14,000, 56,000, 110,000 and 220,000 digits against
+  38.4, 2.61, 0.64 and 0.152; unchanged at 10,000, 20,000 and 50,000. At 28,000 digits a short run gained 1.11
+  where 1.25 was predicted (the card's own time fell 1.51 times; the run's three primes cost the same follow-up
+  time on the processor in both builds), so T69 failed by its own rule. In the two largest bands only the
+  squarings were timed (1.44 and 1.53 times faster at 425,000 and 850,000 digits). The same primes in the same
+  tests; no failed check. Every size an entry held before keeps that entry.
 
 ## 1.1.0
 

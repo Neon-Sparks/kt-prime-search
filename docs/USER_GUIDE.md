@@ -722,6 +722,15 @@ tests a size): twin hunts on the same card made 52.3, 41.9, 22.3, 16.2, 9.51 and
 12,000, 15,000, 20,000, 25,000, 30,000 and 35,000 digits. Up to 1.1.0 these sizes made 18.8, 15.1, 11.3, 8.68,
 7.41 and 6.08: the card's size table had no entry for them and they ran on a longer transform than they need.
 
+**From 5,000 to 9,200 digits, and seven bands above** (from 1.2; test T69, short runs of 32 to 3,072 tests a
+size): at 5,000, 6,000 and 7,000 digits twin hunts made 448.5, 362.2 and 298.3 tests per second (up to 1.1.0:
+225.7, 186.0 and 160.6), and 135.6 at 8,500 digits (121.0). In the bands of about 12,900 to 15,400, 25,900 to
+29,600, 51,800 to 59,200, 103,600 to 113,400, 207,100 to 226,900, 414,300 to 434,000 and 828,600 to 868,000 digits
+the card now uses two primes where it used three: hunts made 53.5, 3.93, 0.95 and 0.226 tests per second at
+14,000, 56,000, 110,000 and 220,000 digits (38.4, 2.61, 0.64 and 0.152 before), and 7.38 against 6.62 at 28,000
+digits in a short run that met three primes (the card's own time there fell 1.5 times). A short run's rate
+depends on how many primes it meets: each is followed by tests on the processor.
+
 The expected times are averages: the hunt's own estimate at the measured rate (`expected time to next
 twin`; `TESTS.md` T52, and `logs/t52.log` and `logs/t54.log` converted from seconds). **Finding a twin at
 large sizes takes a very long time.** From 200,000 digits up, the expected wait on this PC is years to
@@ -747,8 +756,10 @@ window under the same tag.
 
 **Three primes on the card.** In some size bands the card works on shorter numbers by using three primes in
 its arithmetic instead of two: about 51,800 to 73,900, 103,600 to 147,900, 207,100 to 295,900, 414,300 to
-591,800, 828,600 to 1,183,700 and 1,657,200 to 2,367,400 digits, and above about 3.3 million digits; from 1.2
-also about 12,900 to 18,500 and 25,900 to 37,000 digits. It chooses
+591,800, 828,600 to 1,183,700 and 1,657,200 to 2,367,400 digits, and above about 3.3 million digits. From 1.2 the
+bands are about 7,700 to 9,200, 15,400 to 18,500, 29,600 to 37,000, 59,200 to 73,900, 113,400 to 147,900, 226,900
+to 295,900, 434,000 to 591,800 and 868,000 to 1,183,700 digits, then as before: below each band the card now
+holds the number with two primes at wider digits. It chooses
 this by itself; you choose nothing. In the four bands below 600,000 digits a squaring took 63% to 75% of the two-prime time on the RTX
 4070 (T55, timed with `kt bench` at 60,000, 125,000, 250,000 and 500,000 digits); the bands above were not compared. A hunt in those bands is
 expected to gain in about the same proportion, but no hunt with three primes has been timed yet. The hunt
