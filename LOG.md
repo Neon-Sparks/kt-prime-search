@@ -1442,6 +1442,21 @@ The author is trying the installed 1.0.0. Nothing is built until they say they h
   `basehunt.rs`), not the hunt's time, and neither its name nor the guide says so. To check: what it counts in
   each certificate format, where the hunt's whole time is shown, and how to make it clear without breaking the
   separate checker's reading of the format.
+- **Five sieve items put into the build plan by the author (13 Dec 2026), no order or version set yet.** They
+  asked which sieves are built in, then whether the five things not built are planned, and said all of them go
+  into the plan, "each option should use the correct sieve": every kind and mode gets the sieve that fits it,
+  chosen by the program, not by the user.
+  1. A sieve on the graphics card (`research/sieve_techniques.md` 2.9), every removal checked on the processor
+     (2.13). The processor sieving on while the card tests comes first; then what a card sieve still adds is
+     measured.
+  2. A true bucket sieve (2.5), for cheaper stages at great depth.
+  3. Reading and writing the sieve files of other programs (2.11), every imported factor checked before a
+     candidate is removed.
+  4. P − 1 before the test (2.12), for the kinds whose factors have a known shape; an estimate on paper first,
+     then a short measurement, kept only if it shows a gain.
+  5. **A new mode: one fixed K, m varying** (a `proth` or `riesel` search on one K), with its own sieve, baby-step
+     giant-step over m (2.16). The mode is new work of its own: range of m, the record, the window, the card's
+     path at changing sizes, certificates.
 - **Asked while trying:** why the sieve runs on the processor and not on the card. Answer given from
   `research/speedup_survey.md`: the card is the scarce part and tests 7 to 19 times faster than the processor;
   the processor sieving on while the card tests (item 1 there) gets most of the depth for free and is the better

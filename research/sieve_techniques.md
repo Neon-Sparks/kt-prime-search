@@ -601,3 +601,16 @@ Asked by the author, from a suggestion received. Not built; nothing measured her
   in buckets) is the standard structure of a sieve of Eratosthenes over consecutive numbers: sections 2.5 and 2.10
   above. It applies to the prime generator and to windows over consecutive K, not to the forms' root work.
 - **Verdict.** No gain for any of the twenty kinds. Kept here so it is not looked at twice.
+
+## 9. In the build plan (13 Dec 2026, the author's decision): five items not yet built
+
+None is built or measured; the gains named in section 2 are estimates. No order or version is set. The rule for
+all of them: each kind and mode uses the sieve that fits it, chosen by the program.
+
+| Item | Section | Kinds it serves | Before it is kept |
+|---|---|---|---|
+| Sieve on the graphics card | 2.9, with 2.13 | K·2^m record mode first; then the base family's roots and the trial factoring of `gm-norm` and `em-norm` | The same survivors as the processor's sieve on short ranges, every removal checked on the processor, and a measured gain over the processor sieving while the card tests |
+| True bucket sieve | 2.5 | all (the prime generator) | The same primes as the present generator; time per prime at 2^50 and 2^56 against it |
+| Sieve files of other programs, read and written | 2.11 | K·2^m (twin, riesel, proth, sophie), gfermat | Every imported factor divides its number, checked before a candidate is removed |
+| P − 1 before the test | 2.12 | gfermat, cyclo-plus, the spiral kinds, gm-norm, em-norm | An estimate with Dickman's function at the real depth, then a short measurement; every factor found divides its number |
+| One fixed K, m varying, as a new mode with its own sieve | 2.16 | proth and riesel on one K | The sieve against trial division over a range of m; the mode's hunts against the present mode where the two overlap |

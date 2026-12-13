@@ -312,7 +312,10 @@ for `cyclo-minus` and both numbers of `cyclo` (0.7.0), and the card's test for t
 measured choice between the card and the processor (1.0.0) have been built.
 Planned for 1.1 and later: the points left open by T58 and T59 (`TESTS.md`), more speed work on the card, more of
 the window, and a guide for people who have never used a program of this kind, in plain English, that explains
-every setting of the window. The ideas
+every setting of the window. Also in the plan, with no version set: a sieve on the graphics card, a bucket sieve
+for great depths, reading and writing the sieve files of other programs, a P − 1 step before the test, and a new
+mode for one fixed K with m varying, each kind and mode with the sieve that fits it
+(`research/sieve_techniques.md`, section 9). The ideas
 considered, with their expected gains, are in `research/stage2_novel_ideas.md`, and the paper's Section 7 says
 what the work does not cover.
 
