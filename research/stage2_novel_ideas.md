@@ -794,3 +794,30 @@ P − 1 before the test, many m (4b). New on 13 Dec 2026, in the order I would m
 | H3 | **The cheap neighbours of a single prime.** When a twin hunt finds K·2^m − 1 prime and the +1 number is not, test K·2^(m+1) − 1 and K·2^(m−1) − 1 as well: either makes a Sophie Germain pair. | Rough estimate at 3,000 digits: K is a multiple of 3, so the neighbour is prime with chance about 2.6 / ln N, about 1 in 2,600 a test, against about 1 in 21,000 for an ordinary first test of the hunt; a few percent more pairs for under 1% more tests. Small, and nearly free now that the single primes are already at hand (`--keep-singles`). | estimate only |
 | H4 | **An adviser: which kind finds most at this size on this PC.** `kt estimate` already works out the time per find of one kind; a table over all kinds at one size would point a user to the kind with the most finds per hour. | No test gets faster; a user who wants finds, not one fixed kind, gets more of them. | not built |
 | H5 | **Several cards at once**, for systems with more than one. | Linear in the number of cards. Nothing here can test it: this PC has one card. | not built, not testable here |
+
+### Grover's algorithm (a question of the author, 13 Dec 2026; set aside, nothing to build)
+
+The question: could Grover's quantum search help find primes or twins? Answer given, with rough figures of my
+own (the quantum-computing figures are from memory of the published estimates, not read again):
+
+- **What it would do in principle.** Grover finds a marked item among N unsorted ones with about (π/4)·√N calls
+  of a test, where a classical search needs about N. Here the items are the K left after the sieve and the test
+  is "K·2^m − 1 and K·2^m + 1 are both probable primes". With about 2.2 million tests per twin (the hunt's own
+  estimate at 18,500 digits after a sieve to 10^7) that is about 1,200 calls instead of 2.2 million. The find
+  would then be proved classically, as now. So the count of tests falls with the square root: a real speed-up
+  on paper, and the only kind known for this problem (no quantum algorithm is known that finds primes of a
+  given form faster than by search).
+- **Why it does not help.** Each of those calls is a whole primality test run *inside* the quantum computer,
+  reversibly and without a single error, on all candidates in superposition: at 20,000 digits about 66,000
+  squarings of 66,000-bit numbers, of the order of 10^14 to 10^15 elementary gates a call, about 10^18 for the
+  search, in one unbroken run on several hundred thousand error-corrected qubits. The published estimates for
+  breaking RSA-2048 with Shor's algorithm are of the order of 10^9 to 10^10 such gates, and no machine can do
+  that yet; this job is about a hundred million times larger. Grover also gains only √k from k machines (a
+  classical hunt gains k), and error-corrected gates are slow (microseconds to milliseconds each), so even a
+  finished machine would need thousands of years for what the graphics card does in about a day at this size.
+- **Where quantum computing touches this field at all:** factoring (Shor). A proof by the N − 1 or N + 1 test
+  needs factors of N − 1 or N + 1; the forms of this project have them by construction, so nothing is gained
+  here, but for numbers of no special form a factoring machine would make such proofs possible.
+- **Nothing classical to take from it.** The sieve is the classical way of using the candidates' structure, and
+  Grover gives nothing on top of structure that is already used. Not for the paper, except perhaps one
+  sentence in an outlook.
