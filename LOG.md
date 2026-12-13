@@ -1564,11 +1564,14 @@ The author saw 2.0 tests/s shown against a trial of 3.8 (`cyclo-plus`, 30,000 di
 - **The rate shown is the tests over the whole session, and the session holds the proof of the find**: 61 s of
   97.5 s for the `proth` prime, about 330 s of 732 s for the `cyclo-plus` prime. Proving alone, timed here:
   45.7 s and 366 s.
-- **Two minutes before the `cyclo-plus` hunt began** went to measuring the processor on all threads for
-  `--device auto`, where the card was 44 times faster.
+- **Two minutes passed before the `cyclo-plus` hunt began.** I first put this down to the processor's timing
+  for `--device auto`; that was a guess and wrong, and is corrected in T61's result: the same command here
+  starts in 10 s. Most likely the driver built the card's programs for the first time in that start (not
+  confirmed); the trial then mistook those slow first steps for the card's speed, which also explains its odd
+  first row (0.097 tests/s).
 - **`roof` is a true loss**: its trial promises 2.4 times what the hunt makes at 10,000 digits.
 - My first design of T61 failed for `cyclo-plus` (a run of one test takes a batch of one); said so in its result.
 
 Seven points for the build plan are listed at the end of T61's result. Order I take them in: the rate shown
-(1), the comparison that is not needed (4), the session's seconds (7), then the proof alongside the tests (2)
-and the faster proof of a base kind (3), which are the gains; then `roof` (5) and the trial's first row (6).
+(1), the faster proof of a base kind (3), the trial's first steps and a line that says the card is being
+prepared (4, 6), the wording of the session's seconds (7), the proof alongside the tests (2), then `roof` (5).

@@ -3722,9 +3722,16 @@ session of a hunt that stops at its first find holds the proof of that find: 61 
 the certificate's re-check with plain GMP 41.2 s; `kt prove` of 21088764^4096 − 21088764^2048 + 1 took 366 s, of
 which the certificate's re-check 59.8 s.
 
-The 121 s before the trial of the `cyclo-plus` hunt went to the comparison `--device auto` makes: the
-processor's rate measured on the hunt's twelve threads, where one test takes 56 s on one thread. It came out at
-0.086 tests/s against the card's 3.82.
+**Corrected the same day.** I first wrote here that the 121 s before the trial of the `cyclo-plus` hunt went to
+the comparison `--device auto` makes with the processor. That was a guess and it is wrong. The author's exact
+command, started here once with the time of every line noted (unregistered; another build was running on the
+processor at the time), reaches the sieve after 10.4 s: the processor's two timings take 1.7 s, the card's check
+and its trial of three batches 8.5 s; and its trial has no odd row (batch 32: 3.40 tests/s, 64: 4.41, 128: 3.42).
+So the 121 s and the row of 0.097 tests/s belong to that one start and are not reproduced. What fits both, from
+the code and not confirmed by a test: it was the first hunt of a base kind after 1.0.0 was installed, the
+graphics driver built the card's programs for the first time during the trial's first twenty steps (later starts
+take them from the driver's own store), the trial took those steps for the card's speed and so timed only ten
+steps for its first row, and over ten steps the reading of the result back weighs more than the steps.
 
 **What follows for the build plan (not built yet):**
 1. Show the rate of the tests alone, without the time of proofs.
@@ -3734,10 +3741,10 @@ processor's rate measured on the hunt's twelve threads, where one test takes 56 
    These shares are worked out from the two hunts, not measured.
 3. Make the proof of a base kind faster: its own powers are made one after another, the re-check's side by side
    (59.8 s for the same work that is part of the 366 s).
-4. Do not measure the processor on all threads where the card's trial already beats the most the processor
-   could make (the threads over the seconds of one test on one thread: here 12 / 56 = 0.21 tests/s against 3.82).
+4. (Withdrawn with the correction above: the comparison with the processor took 1.7 s.) In its place: say
+   before the trial that the card is being prepared and that the first time can take a minute or two.
 5. The trial of `roof` on the card overstates its hunt (2.4 times here; T59 saw 1.6 to 9 times at other sizes).
-6. The first row of the `cyclo-plus` trial in the author's hunt (0.097 tests/s) is not reproduced here; from the
-   code, its timed part can be as short as ten steps when the first steps include building the kernels.
-7. The seconds of a session do not hold the time before the trial (121 s here), so the record's total and the
-   certificate's `hunt seconds to this find` are short by it.
+6. The trial must not take its first steps, which can include the building of the card's programs, for the
+   card's speed: steps before the timing starts, and a row never judged from ten steps.
+7. The seconds of a session do not hold the time before the sieve (10 s here, 121 s in that one start), so the
+   record's total and the certificate's `hunt seconds to this find` are short by it; the texts must say so.
