@@ -794,7 +794,7 @@ P − 1 before the test, many m (4b). New on 13 Dec 2026, in the order I would m
 | H3 | **The cheap neighbours of a single prime.** When a twin hunt finds K·2^m − 1 prime and the +1 number is not, test K·2^(m+1) − 1 and K·2^(m−1) − 1 as well: either makes a Sophie Germain pair. | Rough estimate at 3,000 digits: K is a multiple of 3, so the neighbour is prime with chance about 2.6 / ln N, about 1 in 2,600 a test, against about 1 in 21,000 for an ordinary first test of the hunt; a few percent more pairs for under 1% more tests. Small, and nearly free now that the single primes are already at hand (`--keep-singles`). | estimate only |
 | H4 | **An adviser: which kind finds most at this size on this PC.** `kt estimate` already works out the time per find of one kind; a table over all kinds at one size would point a user to the kind with the most finds per hour. | No test gets faster; a user who wants finds, not one fixed kind, gets more of them. | not built |
 | H5 | **Several cards at once**, for systems with more than one. | Linear in the number of cards. Nothing here can test it: this PC has one card. | not built, not testable here |
-| H6 | **The processor sieves deeper while the card tests** (found 13 Dec 2026 from one card hunt at 20,000 digits with the automatic depth; figures in `LOG.md`). On a card hunt the processor is nearly idle, yet the depth rule prices a processor thread-second like a card second, and the plan caps the depth at 2^40. Sieving the next window in the background, deeper, costs the card nothing. | Tests per twin go as (ln N / ln B)²: 2^44 in place of 2^40 is about 17% fewer card tests per twin; 2^41.5 in place of 2^35 (where the rule stops at 5,000 digits) about 29% fewer. Estimates, not measured. | design asked for (13 Dec 2026) |
+| H6 | **The processor sieves deeper while the card tests** (found 13 Dec 2026 from one card hunt at 20,000 digits with the automatic depth; figures in `LOG.md`). On a card hunt the processor is nearly idle while the card tests, and the plan caps the depth at 2^40, below where the depth rule itself would stop at 20,000 digits (about 2^43 by estimate, for 78 more minutes of sieve before the first test). Sieving the next window in the background, deeper, costs the card nothing. | Tests per twin go as (ln N / ln B)²: 2^44 in place of 2^40 is about 17% fewer card tests per twin; 2^41.5 in place of about 2^38 (where the rule stops at 5,000 digits, by estimate) about 16% fewer. Estimates, not measured. (Corrected 13 Dec 2026, late: an earlier text here said 2^35 and 29%, from a wrong reading of the rule.) | design asked for (13 Dec 2026) |
 
 ### Grover's algorithm (a question of the author, 13 Dec 2026; set aside, nothing to build)
 
@@ -830,9 +830,14 @@ same day; the arithmetic of the gains is mine and not measured.
 
 **Today, for K·2^m ∓ 1** (`kt-core/src/search.rs`, `run_sieve`): stages double from 2^16; the hunt stops after
 the first stage whose thread-seconds per removed pair exceed t·f, and never passes `AUTO_CAP` = 2^40. On a card
-hunt t is the card's wall seconds per test. The other families' rule (`costdepth.rs`, `card_value`) takes the
-card's seconds per test times the hunt's threads, which is the same saving in the sieve's unit; so the K·2^m
-rule values a removal on a card 12 times lower here than the newer rule would. The cap is a chosen bound, not a
+hunt t is the card's wall seconds per test times the hunt's threads (`sieve_test_time`, which calls
+`costdepth.rs`, `card_value`, since 1.0.0): a removal saves 1 / rate of wall time, and a stage's thread-seconds
+spread over all the threads, so the rule already weighs wall time against wall time for a sieve that runs
+before the tests. *Correction, 13 Dec 2026, late:* this paragraph first said that t was the card's seconds
+alone and that the rule valued a removal 12 times too low. That was wrong; I had read `run_sieve` without
+the function that sets its t. A 3,000-digit card hunt of the installed 1.2.0 showed it: it sieved on to 2^36,
+stopping at the first stage above 12 / 1,936 = 6.2·10^-3 thread-seconds per removal. At 20,000 digits the rule
+did not stop the sieve at all; the cap did (last stage 0.072 against a value of 0.55). The cap is a chosen bound, not a
 limit of the arithmetic: the sieve's Montgomery form takes primes below 2^63 and the prime generator's
 large-segment path begins above 2^52. **No test of this sieve goes beyond 2^40**; one against trial division near
 2^44 and 2^48 is needed before any deeper stage is trusted. Later windows are sieved in one stage to the first
@@ -869,5 +874,6 @@ first hour at every size, and the sieve never makes the card wait; but it reache
 design 1.
 
 **Open, the author's or to be measured:** which design; how many threads the card's own stages need (one
-measurement at 20,000 digits); whether the K·2^m rule should take `card_value` for the first sieve as the other
-families do.
+measurement at 20,000 digits). What the background sieve adds to the rule as it is: the stages past the cap
+without the wait before the first test, and stages the foreground rule rightly refuses (their wall time would
+add to the hunt's) but which cost a hunt nearly nothing on threads that are idle.

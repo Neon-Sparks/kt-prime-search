@@ -1830,3 +1830,24 @@ a full release, the newest, with the Windows installer, the Windows zip, the Lin
 file, and the change log's 1.2.0 section as its text (checked through the public interface). `main` is still
 at 1.1.0: its fast-forward waits for the author's word, as does installing 1.2.0 on the test PC. Next: the
 background sieve of H6 (`research/stage2_novel_ideas.md`).
+
+13 Dec 2026 (late): **1.2.0 on `main` and on the test PC; a correction to this evening's sieve entry.**
+On the author's word ("Yes move main to 1.2, install on PC ... update the old repository address in the best-k
+repository's six files. Then continue build"): `main` fast-forwarded to `5653947`; the best-k repository's six
+files name the software repository by its current address (its commit `6f810b6`, on top of two commits the
+author had made there; the paper's PDF there still prints the old address, which redirects); the published
+installer of 1.2.0 downloaded, its SHA-256 checked against the release's file, installed on the test PC.
+The installed program: `kt --version` 1.2.0; the card self-test passed (14.6 s); a twin hunt at 3,000 digits on
+the card took the row of 2^10 (26 bits), start-up 1.9 s, 4,096 tests, 31 primes of 3,000 digits on the −1 side,
+no twin, 4,096 checks, none failed.
+*Correction.* The entry above "where a card hunt's time before its first test really goes" says under (1) that
+the depth rule sets the sieve's thread-seconds against the card's test time. It sets them against the card's
+seconds per test times the hunt's threads (`sieve_test_time`, since 1.0.0), which is wall time against wall
+time for a sieve run before the tests. I had read the loop without the function that sets its t; the 3,000-digit
+hunt above showed it (it sieved to 2^36, the first stage above 12 / 1,936 thread-seconds per removal). So at
+20,000 digits the rule did not stop the sieve; only the cap of 2^40 did, and the "seven times over" of the last
+stage is what the rule itself sees. The estimate "29% at 5,000 digits for 2^41.5 in place of 2^35" falls: the
+rule stops near 2^38 there by estimate, which makes it about 16%. What stands: the cap is below the rule's own
+stop from about 10,000 digits up; deeper stages in the foreground cost long waits before the first test; the
+processor is nearly idle while the card tests. The research note (H6) is corrected. I had told the author the
+wrong version ("values a removed candidate 12 times lower"); told them of the correction the same evening.
