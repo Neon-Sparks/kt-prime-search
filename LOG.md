@@ -1629,3 +1629,28 @@ Decided and not built:
 - **Trying the first two or three bases of the N − 1 proof side by side.** Would take the second base's power
   out of the 185 s (about 55 s). Not built; a later step if proofs at this size matter.
 
+### 13 Dec 2026: the program's icon
+
+The author chose the third of three drafts (twin pair, spiral, the letters kt): the letters, pale on dark blue,
+the bar of the t in copper. Drawn as one SVG, checked at 16 px on a light and a dark background, exported as a
+set to `icons/kt` (Windows `.ico` with 16 to 256 px, PNG sizes for Linux and the page, the SVG); no macOS files,
+since there is no macOS build. Wired in, each with its test first where a test can see it:
+
+- `kt.exe` carries the `.ico` as a resource: `kt-cli/build.rs` compiles it with `windres` of the GNU toolchain,
+  no crate added. Test `kt-cli/tests/icon.rs` (the program holds every image of the `.ico`), seen to fail before
+  the build script existed. Windows' own answer for the file's icon was looked at as a picture.
+- The window's page names `kt.svg` and `kt.png`, served with the token like the page's other files. Test
+  `the_page_has_the_programs_icon`, seen to fail first.
+- The installer script names the icon for the setup file, the installed-programs entry and the "kt command line"
+  entry; the Linux archive gets `kt.svg` and a line in `INSTALL.txt`. No test here sees these: Inno Setup is not
+  on this machine, so GitHub's build of the installer is the check.
+
+Checks for the icon's commit: the linter gave no warning; `kt-cli`'s tests passed (64 unit, 17 front end, 11
+window, 1 icon, 1 installed) except one of the 34 card commands in the first run,
+`auto_small_newer_hunts_take_the_processor`, at the line that looks for the words "too little" in the reason
+`--device auto` gives. It passed three times alone and in a second run of all 34. I did not keep the first run's
+message, so the cause is not shown; what fits is that the processor's timing came out slow with 34 tests running
+side by side, so that the hunt was no longer counted as too small and gave another reason for the same choice.
+The icon's changes do not touch that code. It joins the two other tests that depend on the machine's load in
+the list for 1.1.
+

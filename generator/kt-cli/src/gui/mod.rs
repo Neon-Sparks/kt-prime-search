@@ -58,6 +58,9 @@ use std::time::{Duration, Instant};
 const INDEX: &str = include_str!("page/index.html");
 const CSS: &str = include_str!("page/app.css");
 const JS: &str = include_str!("page/app.js");
+/// The program's icon for the page (1.1.0), from the icon set `icons/kt` in the repository's root.
+const ICON_SVG: &[u8] = include_bytes!("../../../../icons/kt/icon.svg");
+const ICON_PNG: &[u8] = include_bytes!("../../../../icons/kt/web/icon-192.png");
 
 /// The options of `kt gui`.
 pub struct GuiOptions {
@@ -509,6 +512,8 @@ impl Gui {
             }
             ("GET", "/app.css") => Response { status: 200, content_type: "text/css; charset=utf-8", body: CSS.as_bytes().to_vec() },
             ("GET", "/app.js") => Response { status: 200, content_type: "text/javascript; charset=utf-8", body: JS.as_bytes().to_vec() },
+            ("GET", "/kt.svg") => Response { status: 200, content_type: "image/svg+xml", body: ICON_SVG.to_vec() },
+            ("GET", "/kt.png") => Response { status: 200, content_type: "image/png", body: ICON_PNG.to_vec() },
             ("GET", "/api/ping") => Response::json(200, &json!({ "app": "kt-gui", "version": env!("CARGO_PKG_VERSION") })),
             ("GET", "/api/state") => self.state(),
             ("GET", "/api/kinds") => self.kt_json(&["kinds".into(), "--json".into()]),

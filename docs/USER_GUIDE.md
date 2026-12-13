@@ -86,6 +86,8 @@ more slowly.
    - **kt command line** opens a command window in `kt-results`, with `kt` ready to use and a short welcome
      text.
    - **kt user guide** opens this guide; **Uninstall kt** removes the program.
+   From 1.1.0 the entries **kt** and **kt command line**, the window and the program's file show the program's
+   icon: the letters kt on dark blue.
 4. At the end the installer offers to open the window at once.
 
 Installed files: `kt.exe`, this guide (`USER_GUIDE.md`), `PROGRESS_JSON.md` (the machine-readable output, for

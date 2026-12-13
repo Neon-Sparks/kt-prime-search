@@ -59,6 +59,11 @@ In work; not released yet.
 - **The card's trial at the start of a hunt is shorter.** What it compares with GMP is compared side by side
   and after the timing. Measured (T65): 11.4 s against 31.7 s for `gm-norm` at 10,000 digits where it measures
   whole tests, 2.2 s against 4.9 s for `cyclo-plus` at 30,000 digits; the rates it measures are the same.
+- **The program has an icon.** The letters kt, pale on dark blue, the bar of the t in copper. On Windows
+  `kt.exe` carries it, so the taskbar, the file manager and the Start-menu entries show it, and the setup file
+  and the entry in Windows' list of installed programs have it too. The window's page names it, so the window
+  and its tab show it. The Linux download has it as `kt.svg`, with a line in `INSTALL.txt` on using it for a
+  menu entry. The icon set is in `icons/kt` of the repository.
 - **The card's batch trial is not misled by slow first steps.** The short probe that plans each row of the
   trial is made twice and the faster run counts. In the slow start above, the first row was timed over ten
   steps only and came out at a fortieth of the card's rate.

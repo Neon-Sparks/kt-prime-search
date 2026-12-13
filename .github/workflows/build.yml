@@ -69,6 +69,7 @@ jobs:
           install -m 755 generator/target/release/kt "dist/$name/kt"
           install -m 644 docs/USER_GUIDE.md docs/PROGRESS_JSON.md CHANGELOG.md LICENSE installer/linux/INSTALL.txt \
             software/recheck_cert.py software/pfgw_helper.py "dist/$name/"
+          install -m 644 icons/kt/icon.svg "dist/$name/kt.svg"
           libs=$(ldd "dist/$name/kt" | tr '\n' ' ')
           echo "::notice title=shared libraries of kt (Linux)::$libs"
           if echo "$libs" | grep -qi opencl; then

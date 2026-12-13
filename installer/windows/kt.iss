@@ -44,6 +44,10 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 UninstallDisplayName=kt {#AppVersion}
+; The program's icon (1.1.0): for the setup file itself, from the repository's icon set (the path is taken from
+; this script's folder); for the entry in Windows' list of installed programs, from kt.exe, which carries it.
+SetupIconFile=..\..\icons\kt\windows\kt.ico
+UninstallDisplayIcon={app}\kt.exe
 
 [Tasks]
 Name: "addtopath"; Description: "Add kt to my PATH, so that it runs in any command window"
@@ -59,7 +63,7 @@ Name: "{userdocs}\kt-results"; Flags: uninsneveruninstall
 ; kt.exe is a console program: until a separate launcher exists, "kt" starts the window's server in a console
 ; window of its own, minimised. Closing that console ends the server; hunts started from the window go on.
 Name: "{group}\kt"; Filename: "{app}\kt.exe"; Parameters: "gui"; WorkingDir: "{userdocs}\kt-results"; Comment: "The kt window: start and watch prime searches"; Flags: runminimized
-Name: "{group}\kt command line"; Filename: "{cmd}"; Parameters: "/k ""{app}\welcome.cmd"""; WorkingDir: "{userdocs}\kt-results"; Comment: "A command window in the kt results folder"
+Name: "{group}\kt command line"; Filename: "{cmd}"; Parameters: "/k ""{app}\welcome.cmd"""; WorkingDir: "{userdocs}\kt-results"; Comment: "A command window in the kt results folder"; IconFilename: "{app}\kt.exe"
 Name: "{group}\kt user guide"; Filename: "{win}\notepad.exe"; Parameters: """{app}\USER_GUIDE.md"""
 Name: "{group}\Uninstall kt"; Filename: "{uninstallexe}"
 

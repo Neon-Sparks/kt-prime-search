@@ -15,3 +15,7 @@ results/*.tmp
 results/stage2/sieve/
 results/stage2/*.lock
 logs/.suite_*.txt
+
+# Icon drafts and review sheets (the finished set is icons/kt)
+icons/icon-work/
+icons/preview/

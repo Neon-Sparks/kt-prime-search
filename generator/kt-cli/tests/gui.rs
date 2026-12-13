@@ -87,6 +87,18 @@ impl Gui {
         (status, body)
     }
 
+    /// A GET whose answer need not be text: (status, the header lines, the body's bytes).
+    fn get_bytes(&self, path: &str) -> (u16, String, Vec<u8>) {
+        let mut s = TcpStream::connect(("127.0.0.1", self.port)).unwrap();
+        s.set_read_timeout(Some(Duration::from_secs(300))).unwrap();
+        s.write_all(format!("GET {path} HTTP/1.1\r\nHost: {}\r\nConnection: close\r\n\r\n", self.host()).as_bytes()).unwrap();
+        let mut out = Vec::new();
+        s.read_to_end(&mut out).unwrap();
+        let cut = out.windows(4).position(|w| w == b"\r\n\r\n").expect("a header block");
+        let head = String::from_utf8_lossy(&out[..cut]).to_string();
+        (head[9..12].parse().unwrap(), head, out[cut + 4..].to_vec())
+    }
+
     /// An API request as the page makes it: own Host and Origin, the token header, JSON.
     fn api(&self, method: &str, path: &str, body: Option<Value>) -> (u16, Value) {
         let host = self.host();
@@ -217,6 +229,30 @@ fn refuses_without_token_other_hosts_and_origins() {
 
 /// The kinds and devices are those of the commands; the estimate equals `kt estimate` with the same rate; without
 /// a measured rate the panel says so; a measured rate is kept and scaled to another size.
+/// 1.1.0: the window's page names the program's icon, and the server hands it out as it does the page's other
+/// files: with the token in the address only. The files are those of `icons/kt`.
+#[test]
+fn the_page_has_the_programs_icon() {
+    let g = Gui::start("icon", &[]);
+    let tok = g.token.clone();
+    let (st, page) = g.raw("GET", &format!("/?t={tok}"), &[("Host", &g.host())], "");
+    assert_eq!(st, 200, "{page}");
+    assert!(page.contains(&format!(r#"<link rel="icon" href="kt.svg?t={tok}" type="image/svg+xml">"#)), "{page}");
+    assert!(page.contains(&format!(r#"<link rel="icon" href="kt.png?t={tok}" type="image/png" sizes="192x192">"#)), "{page}");
+    let set = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../icons/kt");
+    let (st, head, body) = g.get_bytes(&format!("/kt.svg?t={tok}"));
+    assert_eq!(st, 200, "{head}");
+    assert!(head.contains("Content-Type: image/svg+xml"), "{head}");
+    assert_eq!(body, std::fs::read(set.join("icon.svg")).unwrap());
+    let (st, head, body) = g.get_bytes(&format!("/kt.png?t={tok}"));
+    assert_eq!(st, 200, "{head}");
+    assert!(head.contains("Content-Type: image/png"), "{head}");
+    assert_eq!(&body[..8], b"\x89PNG\r\n\x1a\n");
+    assert_eq!(body, std::fs::read(set.join("web/icon-192.png")).unwrap());
+    assert_eq!(g.get_bytes("/kt.svg").0, 403);
+    assert_eq!(g.get_bytes("/kt.png?t=0000").0, 403);
+}
+
 #[test]
 fn kinds_devices_and_estimate_through_the_api() {
     let g = Gui::start("estimate", &[]);
