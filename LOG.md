@@ -1694,3 +1694,16 @@ kept). Not run again for this release: the eleven long suites of `kt-gpu` (last 
 source before the option and the guide). The public texts were audited by a separate agent; of its seventeen
 points sixteen were taken, and one (naming the N + 1 test for the list) does not apply, because a number of
 `cyclo` is listed alone only when it is the plus number.
+
+### 13 Dec 2026, 11:35 UTC: version 1.1.0 published; the project pauses
+
+The author's "i want it up within 5 hours" (09:50 UTC) was taken as their yes to this one release and this one
+merge into `main`, and they were told so. GitHub built the commit `ca3e618` on Linux and Windows (tests,
+installer installed and removed on the runner, the beginner's guide among the installed files): green at 11:02.
+The tag `v1.1.0` was pushed at 11:04; its build published the release at 11:35 with the installer, the zip,
+the Linux archive and the SHA-256 file, as a full release and the newest one. `main` was then brought up to
+`v2` by fast-forward. Not done: a test install of the published installer on this PC (the installer's own
+install and removal ran on GitHub's runner only).
+
+The author pauses the project after this version. Nothing is running: no hunt, no test, no agent. The list for
+the next version is in the entry above (13 Dec 2026, midday).
