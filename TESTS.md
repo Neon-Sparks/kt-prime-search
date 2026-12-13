@@ -3775,3 +3775,32 @@ steps for its first row, and over ten steps the reading of the result back weigh
 - **Failure:** any prediction not met. Prediction 1 failing is a fault of the product.
 - **What it does not show:** primes of `cyclo-minus` (their N + 1 proof is not changed); the time of a find in a
   hunt, where the card's test comes before the proof; other sizes; machines with other numbers of cores.
+
+## T63: the rate of a `roof` and a `gm-norm` hunt on the card when one call's numbers share a chain
+
+- **Registered:** 13 Dec 2026, before any of its runs. Old build: the branch `v2` at commit `5edff74` (release
+  build, a copy kept outside the repository, named by the environment variable `KT_OLD`). New build: the working
+  tree's release build with the changes of 1.1 made so far; the one that touches these hunts' tests on the card
+  is in `kt-gpu/src/sparse.rs`: the numbers of one call that have one transform length now take a common digit
+  width, so they are one chain on the card. Before, each took the largest width its own bound allows; a unit test
+  shows that a batch of `roof` numbers at 10,000 digits then falls into two chains (about seven in eight at 24
+  bits, the rest at 25), run one after the other, while the trial's four sample numbers are one chain. T61 found
+  the `roof` trial promising 2.4 times its hunt's rate. Run with the processor and the card otherwise idle, at
+  the 65 W limit.
+- **Question:** does a call of 32 numbers take less time on the new build, and does the trial's promise then
+  fit the hunt?
+- **Method:** `kt hunt record --kind <kind> --digits 10000 --seed 61 --device gpu --batch 32 --max-tests 128
+  --progress json` for `roof` and for `gm-norm`, a fresh results folder per run, in the order old, new, three
+  times each, with `logs/t63.py`. From each run's record: `test_seconds` (the card's time, summed over the
+  tests) divided by 4, which is the seconds one call of 32 takes; the tests made, the primes found and the
+  checks made and failed. From its `trial` event: the tests per second promised, and 32 over that as the
+  promised seconds per call. The medians of the three runs are compared.
+- **Predictions** (each can fail):
+  1. Every run ends with exit code 0, 128 tests, no failed check, and old and new find the same primes.
+  2. `roof`: the new build's median seconds per call are at most 0.65 times the old build's.
+  3. `roof`, new build: the seconds per call are at most 1.3 times what its trial promises.
+  4. `gm-norm`: the new build's median seconds per call are at most 1.05 times the old build's. (I do not know
+     whether its numbers differ in width; there may be no gain.)
+- **Failure:** any prediction not met. Prediction 1 failing is a fault of the product.
+- **What it does not show:** other sizes; `em-norm` (its numbers are powers of 3; the same rule applies, not
+  measured here); the time of a hunt's sieve and proofs; other cards.
