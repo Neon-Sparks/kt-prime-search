@@ -12,9 +12,9 @@ each find that a separate small Python program re-checks. The first family runs 
 card; the other three can use a graphics card for the tests of their numbers too, with every proof on the processor. It can be used through a window (`kt gui`) or from the command
 line.
 
-**Status (13 Dec 2026): version 1.1.0, the second full release of `kt`; work on it pauses for a while after this version.** An earlier program
+**Status (13 Dec 2026): version 1.2.0, the third full release of `kt`.** An earlier program
 (7 Dec 2026) reached 5,000 digits; `kt`, the program in this repository (called version 2 in the paper and the
-notes), has proven twins of 10,000 digits. Version 1.1.0 has
+notes), has proven twins of 10,000 digits. Version 1.2.0 has
 ready-made downloads for Windows and Linux (see [Install](#install)), 20 kinds of prime in four families, and a
 window front end, and runs the tests of the first family, and with `--device gpu` those of the powers of a base, on a graphics card
 through OpenCL where one is found.
@@ -33,7 +33,7 @@ automatically on Windows and Linux, and its fastest arithmetic on the processor 
 
 ## Install
 
-Ready-made downloads (the newest is 1.1.0; 1.0.0 was the first full release, 0.2.0 to 0.7.0 were pre-releases) are on the
+Ready-made downloads (the newest is 1.2.0; 1.0.0 was the first full release, 0.2.0 to 0.7.0 were pre-releases) are on the
 [Releases page](https://github.com/Neon-Sparks/kt-prime-search/releases): an installer and a zip for
 Windows, a tar.gz for Linux, and a file with the SHA-256 of each. The Windows installer adds the Start-menu entries **kt** (opens the window), **kt command line** (for typed commands), **kt user guide** and **kt beginner's guide**. If you have never used a program of
 this kind, start with the [beginner's guide](docs/BEGINNERS_GUIDE.md): it goes from installing to a first find
@@ -70,15 +70,15 @@ criterion), and its certificate holds the curve, the point and the point's order
 | `gmult` | \|(1 + i)^j·(a + b·i)^L − i\|² (1 ≤ j ≤ 64, L a power of 2) | an elliptic-curve proof |
 | `espiral` | Norm((a + b·ω)^L + ω), ω = (−1 + √−3)/2 (L = 2^k or 3·2^k) | an elliptic-curve proof |
 
-The nine kinds of K·2^m ± 1 run on the processor, and on a graphics card from 5,000 digits up (from 2,000 digits
-in the development branch, T70; the card tests the
+The nine kinds of K·2^m ± 1 run on the processor, and on a graphics card from 2,000 digits up (from 5,000 digits
+up to 1.1.0; the card tests the
 first number of each candidate; the other numbers are tested and every find is proved on the processor). The
 eleven newer kinds run on the processor or, where the card takes them, on the card: it makes the Fermat tests of
 `gfermat`, `cyclo-plus`, `cyclo-minus` and both numbers of `cyclo` at levels n from 11 to 23, for every b below 2^31
 except a few of the smallest, with exact arithmetic under the Gerbicz check (whole tests on the card have been
-compared with GMP up to n = 16, and for the −1 numbers up to n = 13), and in the development version the tests of
+compared with GMP up to n = 16, and for the −1 numbers up to n = 13), and from 1.0.0 the tests of
 the sparse and spiral kinds, on paths made for their forms where a proved bound allows and on its general engine
-otherwise (`gmult` on the general engine, but for its few numbers of `gspiral`'s shape); the proofs run on the processor. In the development version
+otherwise (`gmult` on the general engine, but for its few numbers of `gspiral`'s shape); the proofs run on the processor. From 1.0.0
 `--device auto` (the default) measures the processor and the card briefly for each hunt of these kinds and takes
 the faster, the card when the two are close (a resumed hunt keeps its device, and a hunt of a few seconds stays
 on the processor); `--device gpu` and `cpu` choose one. On the processor `gfermat` and the +1 numbers of `cyclo-plus` and `cyclo` get the
@@ -153,43 +153,41 @@ shutdown, and a launcher without a console window (on Windows a console window s
   best whole-PC rate: the six ran at three sizes together, and other numbers of copies or threads were not
   tried. The card's lead shrinks with size. From 200,000 digits a batch on the card is saved while it runs,
   so a hunt stopped in the middle of a batch continues from there.
-- **Sizes between 10,500 and 37,000 digits on the card, after 1.1.0** (T68, 13 Dec 2026; in the development
-  branch, not in a release yet): the card's size table had no entry between the one for 10,000 digits and the
+- **Sizes between 10,500 and 37,000 digits on the card, from 1.2.0** (T68, 13 Dec 2026): the card's size table had no entry between the one for 10,000 digits and the
   one for 50,000, so these sizes ran on a transform twice or four times as long as they need. With four new
   entries, twin hunts on the RTX 4070 made 52.3, 41.9, 22.3, 16.2, 9.51 and 8.20 tests per second at 12,000,
-  15,000, 20,000, 25,000, 30,000 and 35,000 digits, which is 2.78, 2.78, 1.97, 1.86, 1.28 and 1.35 times the
+  15,000 (which now takes an entry of T69, below), 20,000, 25,000, 30,000 and 35,000 digits, which is 2.78, 2.78, 1.97, 1.86, 1.28 and 1.35 times the
   rate of the build before (18.8, 15.1, 11.3, 8.68, 7.41 and 6.08). At 10,000 and 50,000 digits, whose entries
   did not change, the two builds made the same rate. Both builds found the same primes in the same tests, and no
   check failed in 11,008 tests. These are short runs (128 to 3,072 tests a size) of one kind on one card; each
   new entry was tuned at one size only.
-- **Shorter transforms from 5,000 digits, and wider digits, after 1.1.0** (T69, 13 Dec 2026; in the development
-  branch, not in a release yet): two more gaps of the same kind. (1) Sizes from 5,000 to about 9,200 digits ran
+- **Shorter transforms from 5,000 digits, and wider digits, from 1.2.0** (T69, 13 Dec 2026): two more gaps of the same kind. (1) Sizes from 5,000 to about 9,200 digits ran
   on the entry made for 10,000 digits; with two entries of half that length, twin hunts made 448.5, 362.2 and
   298.3 tests per second at 5,000, 6,000 and 7,000 digits (before: 225.7, 186.0 and 160.6; 1.99, 1.95 and 1.86
   times), and 135.6 against 121.0 at 8,500 digits. (2) The card's two-prime arithmetic held 21 bits per digit at
   every length, where its own bounds allow 22 to 25 at the shorter ones; with entries at the widest digits, seven
   bands of sizes take two primes where they took three at the same length (about 12,900 to 15,400, 25,900 to
   29,600, 51,800 to 59,200, 103,600 to 113,400, 207,100 to 226,900, 414,300 to 434,000 and 828,600 to 868,000
-  digits). There a squaring took 1.44 to 1.74 times less (`kt bench`, all seven bands), and twin hunts made
+  digits). There a squaring was 1.44 to 1.74 times as fast (`kt bench`, all seven bands), and twin hunts made
   1.39, 1.51, 1.49 and 1.48 times the tests per second at 14,000, 56,000, 110,000 and 220,000 digits. At 28,000
   digits the short run gained only 1.11 where 1.25 was predicted, so the test failed by its own rule: the card's
   own time fell 1.51 times, but the run met three primes, whose follow-up tests on the processor took as long
   in both builds. Controls at 10,000, 20,000 and 50,000 digits: 1.00. The same primes in the same tests; no
   failed check in 33,728 tests. Short runs (32 to 3,072 tests a size), one kind, one card; no hunt in the two
   largest bands.
-- **The card from 2,000 digits, after 1.1.0** (T70, 13 Dec 2026; in the development branch, not in a release
-  yet): the card took K·2^m ± 1 from 5,000 digits only, a limit set when card and processor met near there. With
+- **The card from 2,000 digits, from 1.2.0** (T70, 13 Dec 2026): the card took K·2^m ± 1 from 5,000 digits only, a limit set when card and processor met near there. With
   an entry of a quarter of the 10,000-digit length for 2,000 to about 4,000 digits, twin hunts on the card made
   2,540, 1,711, 561 and 554 tests per second at 2,000, 3,000, 4,000 and 4,500 digits, where the processor (12
   threads) made 452, 221, 109 and 97 in the same tests: 5.6, 7.8, 5.2 and 5.7 times. The same primes on both
   devices (136, 84, 41 and 21), no failed check in 143,360 tests; unchanged at 5,000 digits. At a size it has not run
-  before, a card hunt's start takes about 14 seconds (the card's programs are compiled for the size; about 2
-  seconds at a size run before), so a hunt of a few seconds gains nothing. One kind, one card, one processor; `--device auto` still measures both and takes the faster.
+  before, the card's check and trial at a hunt's start take about 14 seconds (the card's programs are compiled
+  for the size; about 2 seconds at a size run before); the sieve before the first test comes on top on either
+  device. For a hunt of only a few seconds the processor may be quicker. One kind, one card, one processor; `--device auto` still measures both and takes the faster.
 - **Three primes on the card** (T55): in some size bands (about 51,800 to 73,900, 103,600 to 147,900, 207,100
   to 295,900, 414,300 to 591,800, 828,600 to 1,183,700 and 1,657,200 to 2,367,400 digits, and above about 3.3
-  million) the card's arithmetic uses three primes at half the transform length, by itself. After 1.1.0 (T68, T69) the bands are about 7,700 to 9,200, 15,400 to 18,500, 29,600 to 37,000, 59,200 to 73,900, 113,400 to 147,900, 226,900 to 295,900, 434,000 to 591,800 and 868,000 to 1,183,700 digits, then as before. In the four bands below 600,000 digits a squaring took 63% to 75% of the two-prime time (timed
-  with `kt bench` at 60,000, 125,000, 250,000 and 500,000 digits); no hunt with three primes has been timed
-  yet.
+  million) the card's arithmetic uses three primes at half the transform length, by itself. From 1.2.0 (T68, T69) the bands are about 7,700 to 9,200, 15,400 to 18,500, 29,600 to 37,000, 59,200 to 73,900, 113,400 to 147,900, 226,900 to 295,900, 434,000 to 591,800 and 868,000 to 1,183,700 digits, then as before. In the bands at 60,000, 125,000, 250,000 and 500,000 digits a squaring took 63% to 75% of the two-prime time (timed
+  with `kt bench`). Hunts on three-prime entries were timed in T68 (for example 9.51 and 8.20 tests per second
+  at 30,000 and 35,000 digits); none yet in the bands from 60,000 digits up.
 - **Every kind of K·2^m ± 1 checked, in short runs** (T56, 10 Dec 2026): all nine were run to finds on the processor
   (120 to 5,000 digits by kind) and five of them on the card at 5,000 digits. All 54 finds were proven, their
   certificates passed the separate checker, and PFGW proved all 102 of their numbers again; no check failed.
@@ -285,7 +283,7 @@ faster, otherwise on the processor), and stops when three pairs are proven. Add 
 | `--depth auto` or `2^36`, `1e11` | sieve depth; `auto` stops when sieving costs more than testing, at most 2^40 for K·2^m ± 1 and 2^62 for the other kinds |
 | `--reduce auto` | the arithmetic: `vfft` (own transform, 8 numbers per thread), `fft` (own squaring, one number per thread), `special` (GMP), `generic` (GMP, general reduction); `auto` picks |
 | `--chain checked` or `plain` | `checked` (the default for new `vfft` hunts): Fermat test with the Gerbicz check, then LLR and Proth with GMP for the probable primes. `plain`: LLR directly, with 1 test in 100 repeated with GMP |
-| `--device auto`, `cpu` or `gpu` | where the tests run. `auto` (the default) takes the graphics card if one is found, the hunt is one the card can run (a record hunt in the checked order, 5,000 digits or more; 2,000 in the development branch), the card passes its check at the hunt's size and makes more tests per second in a short trial than the processor; otherwise the hunt runs on the processor and says why in one line. For the eleven newer kinds (in the development version) it compares the card's short trial with the processor's tests per second and takes the card when the two are close; a hunt too small to gain from the card runs on the processor, and a resumed hunt keeps its device. `gpu` asks for the card and stops with an error if it cannot be used; `cpu` keeps to the processor |
+| `--device auto`, `cpu` or `gpu` | where the tests run. `auto` (the default) takes the graphics card if one is found, the hunt is one the card can run (a record hunt in the checked order, 2,000 digits or more; 5,000 up to 1.1.0), the card passes its check at the hunt's size and makes more tests per second in a short trial than the processor; otherwise the hunt runs on the processor and says why in one line. For the eleven newer kinds (from 1.0.0) it compares the card's short trial with the processor's tests per second and takes the card when the two are close; a hunt too small to gain from the card runs on the processor, and a resumed hunt keeps its device. `gpu` asks for the card and stops with an error if it cannot be used; `cpu` keeps to the processor |
 | `--card N` | which graphics card, by its number in `kt devices` (default 0); also on `kt bench --device gpu` and `kt selftest --device gpu`. A number with no card is an error |
 
 **How long?** Measured on the PC above on the processor with 12 threads, in runs of three pairs each, time per pair: about 3 s at
@@ -352,13 +350,16 @@ about half the time (T62); a round of a `roof`, `gm-norm` or `gspiral` hunt on t
 time, or 0.7 of it for `gspiral`, at 10,000 digits (T63, T64); an option (a tick box in the window) to keep the
 single primes a hunt for pairs, triples or chains meets on its way; the program's icon; and a
 [beginner's guide](docs/BEGINNERS_GUIDE.md) in plain English (`CHANGELOG.md`).
-In work for 1.2 (the development branch, not released): the card's size table has entries for the sizes between
+Version 1.2.0 (13 Dec 2026) made hunts on the graphics card faster at many sizes: the card's size table has entries for the sizes between
 10,500 and 37,000 digits, where hunts now make 1.3 to 2.8 times the tests per second (T68); entries of half the
 length for 5,000 to 9,200 digits (1.9 to 2 times up to 7,000 digits) and two-prime entries at the widest digits
-(about 1.5 times in seven bands of sizes up to 868,000 digits; T69); and the card takes hunts from 2,000 digits,
+(squarings 1.44 to 1.74 times as fast in seven bands of sizes up to 868,000 digits; hunts 1.4 to 1.5 times in
+four of them and 1.11 in a fifth; T69, which failed one prediction); and the card takes hunts from 2,000 digits,
 where it made 5 to 8 times the processor's tests per second (T70).
-Work on the project pauses after 1.1.0. Planned for the next version, when it resumes: the points left open by
-T58 and T59 (`TESTS.md`), more speed work on the card, sieving on the processor while the card tests, a
+Planned for the next version: sieving deeper on the processor while the card tests (a 20,000-digit card hunt
+sieves for 12 minutes before its first test and then leaves the processor nearly idle; two designs are in
+`research/stage2_novel_ideas.md`, nothing of it is built or measured), the points left open by
+T58 and T59 (`TESTS.md`), more speed work on the card, a
 certificate for each kept single prime made beside the tests (T66 says what it costs between them), a start of
 the window without a console window, an option to go on with a hunt after the PC was shut down, and more of the
 window. Also in the plan, with no version set: a sieve on the graphics card, a bucket sieve

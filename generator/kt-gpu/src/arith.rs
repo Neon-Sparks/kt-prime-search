@@ -218,8 +218,9 @@ type Row = (u32, u32, usize, &'static [u32], u32, usize, usize);
 /// the sizes up to 10,480 digits keep it); T69's rows: two primes at the widest digits [`fits`] allows at each
 /// length from 2^12 to 2^18 (25, 24, 24, 23, 23, 22 and 22 bits), each after the row of 21 bits of its length and
 /// with that row's settings, so that the sizes between the two rows' limits take two primes, not three, at that
-/// length; and two rows of 2^11, two primes at 25 bits and three primes, for the sizes from 5,000 to about 9,200
-/// digits (work group and batch from a handful of timings); and T55's rows of three primes at 30 bits per digit, from 2^14 to
+/// length; and two rows of 2^11, two primes at 25 bits and three primes, for the sizes from about 3,980 to about 9,200
+/// digits (work group and batch from a handful of timings); T70's row of 2^10, two primes at 26 bits, for the
+/// sizes from [`MIN_DIGITS`] to about 3,980 digits; and T55's rows of three primes at 30 bits per digit, from 2^14 to
 /// 2^18 (outer passes, local stages, work group and batch measured at 60,000, 125,000, 250,000, 500,000 and
 /// 1,000,000 digits; the joined kernels' settings are [`JOIN`], as in every row). [`arith_for`] says which row a
 /// size takes. The longest rows are of length 2^[`MAX_LEN_LOG`].

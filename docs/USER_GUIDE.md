@@ -1,7 +1,7 @@
-# kt user guide (version 1.1.0)
+# kt user guide (version 1.2.0)
 
-This guide is for someone who has never used `kt`. It matches version 1.1.0. Type `kt --version` to see which
-version you have. Where the guide says "from 1.1.0", the downloads of 1.0.0 and earlier do not have it. If you
+This guide is for someone who has never used `kt`. It matches version 1.2.0. Type `kt --version` to see which
+version you have. Where the guide says "from 1.1.0" or "from 1.2.0", earlier downloads do not have it. If you
 have never used a program of this kind, the [beginner's guide](BEGINNERS_GUIDE.md) is the shorter way in.
 
 Contents: [What it does](#what-kt-does-and-what-it-does-not) ·
@@ -61,7 +61,7 @@ What it does not do:
   otherwise.
 - It does not promise a find. Large primes of these kinds are rare. At large sizes a search on one PC is
   expected to take years (see [Choosing a size](#choosing-a-size-and-what-to-expect)).
-- Version 1.0.0 was the first full release; this is 1.1.0. It is checked and tested, and it is still being
+- Version 1.0.0 was the first full release; this is 1.2.0. It is checked and tested, and it is still being
   developed.
 
 ## Install
@@ -76,7 +76,7 @@ more slowly.
 
 ### Windows
 
-**With the installer** (`kt-1.1.0-windows-x86_64-setup.exe`):
+**With the installer** (`kt-1.2.0-windows-x86_64-setup.exe`):
 
 1. Run the installer. It does not need administrator rights. It installs for your user only, into
    `%LOCALAPPDATA%\Programs\kt`.
@@ -101,21 +101,21 @@ people who write their own front end), `CHANGELOG.md`, the licence (`LICENSE.txt
 To remove `kt`: Windows Settings → Apps, or the Start-menu entry "Uninstall kt". The uninstaller also takes
 `kt` off your PATH. It does not delete `kt-results`: your records and certificates stay.
 
-**Without the installer** (`kt-1.1.0-windows-x86_64.zip`): unpack the zip anywhere and run `kt.exe` from that
+**Without the installer** (`kt-1.2.0-windows-x86_64.zip`): unpack the zip anywhere and run `kt.exe` from that
 folder (`kt gui` for the window). Nothing is written to the registry, and nothing is added to the PATH.
 
 Windows may warn that the installer or `kt.exe` comes from an unknown publisher, because the files are not
 signed. Check the file's SHA-256 first if you want to be sure it is the published file:
-`certutil -hashfile kt-1.1.0-windows-x86_64-setup.exe SHA256`, and compare with the SHA-256 file.
+`certutil -hashfile kt-1.2.0-windows-x86_64-setup.exe SHA256`, and compare with the SHA-256 file.
 
 ### Linux
 
-Download `kt-1.1.0-linux-x86_64.tar.gz`, check it with `sha256sum -c kt-1.1.0-SHA256SUMS.txt
+Download `kt-1.2.0-linux-x86_64.tar.gz`, check it with `sha256sum -c kt-1.2.0-SHA256SUMS.txt
 --ignore-missing`, then:
 
 ```
-tar -xzf kt-1.1.0-linux-x86_64.tar.gz
-cd kt-1.1.0-linux-x86_64
+tar -xzf kt-1.2.0-linux-x86_64.tar.gz
+cd kt-1.2.0-linux-x86_64
 install -D -m 755 kt ~/.local/bin/kt   # makes the folder if needed
 kt --version
 ```
@@ -144,8 +144,8 @@ sizes but does not use GMP at all (see [Checking a result independently](#checki
 on a graphics card). `kt` looks for the driver's OpenCL library each time it starts; the installer does not
 install one. On a PC with no graphics card, or no OpenCL, `kt` runs on the processor.
 
-Record hunts (the usual hunts, below) of the nine kinds of K·2^m ± 1 can use the card, from 5,000 digits (from
-1.2: 2,000 digits) up to about 75.7 million digits, with K below 2^47. The card tests the first number of each group; the other numbers
+Record hunts (the usual hunts, below) of the nine kinds of K·2^m ± 1 can use the card, from 2,000 digits (5,000
+up to 1.1.0) up to about 75.7 million digits, with K below 2^47. The card tests the first number of each group; the other numbers
 of a group are tested on the processor, and only for the few K whose first number is prime. Below that size,
 and for family hunts, the processor is used.
 
@@ -717,27 +717,27 @@ and `--reduce` unset: the load trial then picks the setting, and the card is use
 | 388,342 digits | 0.0555 | about 200 years |
 | 500,000 digits | 0.0212 | about 860 years |
 
-**Between 10,500 and 37,000 digits** (from 1.2, which is not released yet; test T68, short runs of 256 or 512
+**Between 10,500 and 37,000 digits** (from 1.2.0; test T68, short runs of 256 or 512
 tests a size): twin hunts on the same card made 52.3, 41.9, 22.3, 16.2, 9.51 and 8.20 tests per second at
 12,000, 15,000, 20,000, 25,000, 30,000 and 35,000 digits. Up to 1.1.0 these sizes made 18.8, 15.1, 11.3, 8.68,
 7.41 and 6.08: the card's size table had no entry for them and they ran on a longer transform than they need.
 
-**From 5,000 to 9,200 digits, and seven bands above** (from 1.2; test T69, short runs of 32 to 3,072 tests a
+**From 5,000 to 9,200 digits, and seven bands above** (from 1.2.0; test T69, short runs of 32 to 3,072 tests a
 size): at 5,000, 6,000 and 7,000 digits twin hunts made 448.5, 362.2 and 298.3 tests per second (up to 1.1.0:
 225.7, 186.0 and 160.6), and 135.6 at 8,500 digits (121.0). In the bands of about 12,900 to 15,400, 25,900 to
 29,600, 51,800 to 59,200, 103,600 to 113,400, 207,100 to 226,900, 414,300 to 434,000 and 828,600 to 868,000 digits
 the card now uses two primes where it used three: hunts made 53.5, 3.93, 0.95 and 0.226 tests per second at
 14,000, 56,000, 110,000 and 220,000 digits (38.4, 2.61, 0.64 and 0.152 before), and 7.38 against 6.62 at 28,000
-digits in a short run that met three primes (the card's own time there fell 1.5 times). A short run's rate
+digits in a short run that met three primes (the card's own time there fell 1.5 times; the run gained 1.11 times
+where 1.25 was predicted, so test T69 failed by its own rule). A short run's rate
 depends on how many primes it meets: each is followed by tests on the processor.
 
-**From 2,000 to 5,000 digits** (from 1.2; test T70, 10,240 or 20,480 tests a size): the card takes these sizes
+**From 2,000 to 5,000 digits** (from 1.2.0; test T70, 10,240 or 20,480 tests a size): the card takes these sizes
 too. Twin hunts made 2,540, 1,711, 561 and 554 tests per second on the card at 2,000, 3,000, 4,000 and 4,500
 digits; the processor with 12 threads made 452, 221, 109 and 97 in the same tests. The card's check and trial at
 the start of a hunt took 14 seconds at a size not run before (the card's programs are compiled for each size,
-and the card's driver keeps them) and about 2 seconds after that, so a hunt of a few seconds is quicker on the
-processor; `--device
-auto` measures both and takes the faster.
+and the card's driver keeps them) and about 2 seconds after that; the sieve before the first test comes on top on either device. For a hunt of
+only a few seconds the processor may be quicker; `--device auto` measures both and takes the faster.
 
 The expected times are averages: the hunt's own estimate at the measured rate (`expected time to next
 twin`; `TESTS.md` T52, and `logs/t52.log` and `logs/t54.log` converted from seconds). **Finding a twin at
@@ -764,13 +764,14 @@ window under the same tag.
 
 **Three primes on the card.** In some size bands the card works on shorter numbers by using three primes in
 its arithmetic instead of two: about 51,800 to 73,900, 103,600 to 147,900, 207,100 to 295,900, 414,300 to
-591,800, 828,600 to 1,183,700 and 1,657,200 to 2,367,400 digits, and above about 3.3 million digits. From 1.2 the
+591,800, 828,600 to 1,183,700 and 1,657,200 to 2,367,400 digits, and above about 3.3 million digits. From 1.2.0 the
 bands are about 7,700 to 9,200, 15,400 to 18,500, 29,600 to 37,000, 59,200 to 73,900, 113,400 to 147,900, 226,900
 to 295,900, 434,000 to 591,800 and 868,000 to 1,183,700 digits, then as before: below each band the card now
 holds the number with two primes at wider digits. It chooses
-this by itself; you choose nothing. In the four bands below 600,000 digits a squaring took 63% to 75% of the two-prime time on the RTX
-4070 (T55, timed with `kt bench` at 60,000, 125,000, 250,000 and 500,000 digits); the bands above were not compared. A hunt in those bands is
-expected to gain in about the same proportion, but no hunt with three primes has been timed yet. The hunt
+this by itself; you choose nothing. In the bands at 60,000, 125,000, 250,000 and 500,000 digits a squaring took 63% to 75% of the two-prime time on the RTX
+4070 (T55, timed with `kt bench`); the bands above were not compared. A hunt in those bands is
+expected to gain in about the same proportion. Hunts on three-prime entries were timed in T68 (for example 9.51
+and 8.20 tests per second at 30,000 and 35,000 digits), none yet in the bands from 60,000 digits up. The hunt
 rates in the table above were all measured with two primes; of their sizes, only 500,000 digits now uses three
 primes, where the squarings alone stand for about 0.030 tests per second instead of 0.021.
 
@@ -795,7 +796,7 @@ Things that help you choose:
   seconds to minutes.
 - A hunt prints `expected time to next …` every 30 seconds: run a few minutes at a size, read that line, and
   decide.
-- On the card, sizes from 5,000 (from 1.2: 2,000) to about 75.7 million digits are possible (K below 2^47).
+- On the card, sizes from 2,000 (5,000 up to 1.1.0) to about 75.7 million digits are possible (K below 2^47).
   Below that, the hunt runs on the processor.
 
 ## Commands and options
@@ -881,7 +882,7 @@ How the hunt runs (both modes):
 | `--primes` *n* | For the kinds of single primes (riesel, proth, gfermat, cyclo-plus, cyclo-minus, roof, gm-norm, em-norm and the four spiral kinds): the same as `--finds`. | as `--finds` |
 | `--minutes M` | Stop after M minutes of this session, counted from its start; a new tag's timing and sieve are included. A begun batch is finished first; on the card from 200,000 digits it is saved at its next passed check instead. | none |
 | `--max-tests` *n* | Stop after exactly this many tests of the first number of each group, in total (for twins the −1 tests). The tests of the other numbers are not counted. For K·2^m ± 1, `--depth auto` does not weigh this cap and sieves as for the whole window (in T58 a run of 300 tests at 5,000 digits on the card took 706 s, 701 s of it sieving): give a short capped run of these kinds a `--depth`. | none |
-| `--device auto`, `cpu` or `gpu` | Where the tests of the first number run. The proofs run on the processor; so do the tests of the other numbers, except for the powers of a base. **auto**: the graphics card where one is found, the hunt is one it can run, it passes its check and it makes more tests per second in its batch trial than the processor in its load trial; otherwise the processor, and one line says why. The two are compared only where the processor's load trial runs; where it does not (for example with `--threads` or `KT_SIMD` set), auto takes the card. **cpu**: the processor. **gpu**: the card `--card` names, for record hunts in the checked order inside the card's table (5,000 to about 75.7 million digits, K below 2^47); no card, or a failed check, is an error. The device may change when a tag is resumed. `gfermat`, `cyclo-plus`, `cyclo-minus` and `cyclo`: gpu runs the Fermat tests of their numbers on the card at n = 11 to 23 inside its limits on b ([the card's test for the powers of a base](#the-cards-test-for-the-powers-of-a-base)). The sparse and spiral kinds: gpu runs the powers of their tests on the card, on a path made for the form where its proved bound allows and on the general engine otherwise ([the graphics card](#the-graphics-card)), refused when the window has a number above its largest one, when the window has no number for the card to test, or when the card fails its check against GMP before the hunt. For these eleven kinds auto measures the processor (one test on each of the hunt's threads at once) and the card's short trial and takes the faster, the card when it makes at least 90% of the processor's rate; a resumed tag keeps the device of its last session ([`--device auto` for the newer kinds](#--device-auto-for-the-newer-kinds)). | auto |
+| `--device auto`, `cpu` or `gpu` | Where the tests of the first number run. The proofs run on the processor; so do the tests of the other numbers, except for the powers of a base. **auto**: the graphics card where one is found, the hunt is one it can run, it passes its check and it makes more tests per second in its batch trial than the processor in its load trial; otherwise the processor, and one line says why. The two are compared only where the processor's load trial runs; where it does not (for example with `--threads` or `KT_SIMD` set), auto takes the card. **cpu**: the processor. **gpu**: the card `--card` names, for record hunts in the checked order inside the card's table (2,000 to about 75.7 million digits, K below 2^47; from 5,000 up to 1.1.0); no card, or a failed check, is an error. The device may change when a tag is resumed. `gfermat`, `cyclo-plus`, `cyclo-minus` and `cyclo`: gpu runs the Fermat tests of their numbers on the card at n = 11 to 23 inside its limits on b ([the card's test for the powers of a base](#the-cards-test-for-the-powers-of-a-base)). The sparse and spiral kinds: gpu runs the powers of their tests on the card, on a path made for the form where its proved bound allows and on the general engine otherwise ([the graphics card](#the-graphics-card)), refused when the window has a number above its largest one, when the window has no number for the card to test, or when the card fails its check against GMP before the hunt. For these eleven kinds auto measures the processor (one test on each of the hunt's threads at once) and the card's short trial and takes the faster, the card when it makes at least 90% of the processor's rate; a resumed tag keeps the device of its last session ([`--device auto` for the newer kinds](#--device-auto-for-the-newer-kinds)). | auto |
 | `--card N` | With `--device gpu` or `auto`: the card's number in `kt devices`. A number with no card is an error. | 0 |
 | `--threads T` | Worker threads. Setting it switches the load trial off. | all logical processors |
 | `--depth` *n* or `auto` | Sieve bound. For K·2^m ± 1, `auto` stops when sieving costs more than testing, at most 2^40. For the other three families `auto` (from 1.0.0) sieves to 2^16, then doubles the bound stage by stage while a stage's predicted cost per removed candidate is below the time of a test (on the card its seconds per test times the threads), weighted by the share of the survivors the hunt will test (less with a target of finds, `--max-tests` or `--minutes`); it also stops where the sieve would pass half the predicted time of the tests, and at 2^62. Each stage's line and a line `cost rule: ...` say why the sieve went on or stopped. Every later window is sieved to the first window's depth. A hunt begun before 1.0.0 keeps the depth of the fixed rule it was begun with (2^20 × (D/100)², kept between 2^20 and 2^62). A bound you give is refused above 2^62 for these families: the arithmetic of the sieve needs primes below 2^63. At the deepest bound, 2^62, the sieve's shared list of primes takes about 150 MB, plus 8 MB for each thread. | auto |
@@ -1410,8 +1411,8 @@ the OpenCL loader (the library `libOpenCL.so.1`) and the OpenCL part of the driv
 reasons, in the program's own words:
 - `family hunts run on the processor only` — use `kt hunt record`.
 - `the card runs the checked order only` — leave `--chain` and `--reduce` at auto (or use `--chain checked`).
-- `… digits … is outside the card's table, which covers 5000 digits to … digits with K below 2^47` (from 1.2:
-  `2000 digits`) — choose a
+- `… digits … is outside the card's table, which covers 2000 digits to … digits with K below 2^47` (1.1.0 and
+  earlier said `5000 digits`) — choose a
   size in that range.
 - `the graphics card … failed its check at the hunt's size` — see "A failed check" below.
 - `the processor makes … tests/s in its load trial, the card … in its batch trial` — the processor is faster
@@ -1544,7 +1545,7 @@ certificate. Please report failed checks and other problems there too, with the 
 
 ## Versions and updates
 
-- `kt --version` prints the version. Certificates name the version that wrote them (`program = kt 1.1.0`). The
+- `kt --version` prints the version. Certificates name the version that wrote them (`program = kt 1.2.0`). The
   window shows it on its Help screen.
 - What changed in each version is in `CHANGELOG.md` and on the Releases page.
 - Versions 0.x are pre-releases.

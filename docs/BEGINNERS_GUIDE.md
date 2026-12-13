@@ -1,4 +1,4 @@
-# kt beginner's guide (version 1.1.0)
+# kt beginner's guide (version 1.2.0)
 
 This guide is for someone who has never used software that searches for prime numbers. It takes you from
 installing `kt` to your first find, and it explains every setting of the window in plain words. It does not
@@ -132,8 +132,8 @@ If unsure, take the first form of the family.
 **Size.** "Size of the largest number, in decimal digits." Seven buttons: **1,000**, **5,000**, **10,000**,
 **50,000**, **100,000**, **200,000** and **Other...**. **Other...** shows a **Digits** box where you type any
 number from 2 up. Small sizes give finds quickly; large ones take much longer. The line under the buttons gives
-the graphics card's range for this form and says "Processor: any size; above about 20,000 digits the processor
-is slow." If a range of b, k, p or a is given under More settings, that range sets the size and the digits are
+the graphics card's range for this form (from 1.2.0 the card takes the forms K·2^m ± 1 from 2,000 digits)
+and says "Processor: any size; above about 20,000 digits the processor is slow." If a range of b, k, p or a is given under More settings, that range sets the size and the digits are
 not used; the window says so. If unsure, press **1,000** for a first try; the user guide suggests 1,000 digits
 for single primes, and 5,000 or 10,000 for twins.
 

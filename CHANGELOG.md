@@ -2,7 +2,12 @@
 
 Each version's section is also the text of its release on GitHub.
 
-## In work for 1.2 (not released)
+## 1.2.0
+
+13 December 2026. The third full release. It changes only the graphics card's size table for K·2^m ± 1, and the
+texts: hunts on the card are faster at many sizes, and the card takes hunts from 2,000 digits. The tests of
+this release were short runs of twin hunts on one card (an RTX 4070) and one processor; one prediction of T69
+failed and is named below.
 
 - **Hunts between 10,500 and 37,000 digits on the graphics card are 1.3 to 2.8 times as fast.** The card's size
   table for K·2^m ∓ 1 had entries for 10,000 digits and for 50,000 digits and none between, so every size from
@@ -10,12 +15,13 @@ Each version's section is also the text of its release on GitHub.
   new: length 2^12 with two primes at 21 bits per digit (to about 12,900 digits), 2^12 with three primes (to
   18,500), 2^13 with two primes (to 25,900) and 2^13 with three primes (to 37,000). Measured with twin hunts on
   an RTX 4070, old build against new (T68): 52.3, 41.9, 22.3, 16.2, 9.51 and 8.20 tests per second at 12,000,
-  15,000, 20,000, 25,000, 30,000 and 35,000 digits, against 18.8, 15.1, 11.3, 8.68, 7.41 and 6.08; the same
+  15,000, 20,000, 25,000, 30,000 and 35,000 digits, against 18.8, 15.1, 11.3, 8.68, 7.41 and 6.08 (15,000 digits
+  now takes an entry of the next point); the same
   rate as before at 10,000 and 50,000 digits; the same primes in the same tests; no failed check. All nine kinds
   of K·2^m ± 1 share this table; only twins were timed. The other kinds' card arithmetic is unchanged. A hunt
   started with an earlier version continues with the new entries: its record does not depend on them.
-- **Hunts from 5,000 to 7,700 digits on the card are about twice as fast, and seven bands of sizes about 1.5
-  times.** Two more places where the card did more work than a size needs (T69). Sizes from 5,000 to about
+- **Hunts from 5,000 to 7,700 digits on the card are about twice as fast, and in seven bands of sizes a squaring
+  is 1.44 to 1.74 times as fast (hunts in four of the bands: 1.39 to 1.51 times; 1.11 at 28,000 digits).** Two more places where the card did more work than a size needs (T69). Sizes from 5,000 to about
   9,200 digits ran on the entry made for 10,000 digits; two entries of half that length are new (two primes at
   25 bits per digit to about 7,700 digits, three primes to 9,200). And the two-prime entries held 21 bits per
   digit at every length, where the arithmetic's own bounds allow 25 at length 2^12, 24 at 2^13 and 2^14, 23 at
@@ -25,7 +31,7 @@ Each version's section is also the text of its release on GitHub.
   4070: 448.5, 362.2 and 298.3 tests per second at 5,000, 6,000 and 7,000 digits against 225.7, 186.0 and 160.6;
   135.6 against 121.0 at 8,500; 53.5, 3.93, 0.95 and 0.226 at 14,000, 56,000, 110,000 and 220,000 digits against
   38.4, 2.61, 0.64 and 0.152; unchanged at 10,000, 20,000 and 50,000. At 28,000 digits a short run gained 1.11
-  where 1.25 was predicted (the card's own time fell 1.51 times; the run's three primes cost the same follow-up
+  where 1.25 was predicted (the card's own time fell 1.51 times; the run's three primes cost follow-up
   time on the processor in both builds), so T69 failed by its own rule. In the two largest bands only the
   squarings were timed (1.44 and 1.53 times faster at 425,000 and 850,000 digits). The same primes in the same
   tests; no failed check. Every size an entry held before keeps that entry.

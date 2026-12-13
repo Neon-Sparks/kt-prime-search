@@ -133,7 +133,8 @@ column where they differ.
 
 ## Open ideas and requests
 
-State on 13 Dec 2026: version 1.1.0 is the released one, and the author pauses the project after it. Since
+State on 13 Dec 2026 (evening): version 1.2.0 is the released one (the card's size table of T68 to T70, below);
+the pause announced after 1.1.0 ended the same day. Since
 1.0.0 the software's measured results are T61 to T66 (`TESTS.md`): the shown rate without proof time, the N − 1
 proof at about half the time (T62), a round of `roof`, `gm-norm` or `gspiral` on the card at 0.45, 0.35 and 0.70
 of its time at 10,000 digits (T63, T64), the shorter card trial (T65), and what a certificate for every single
@@ -259,17 +260,17 @@ Facts from `CHANGELOG.md`, `TESTS.md`, `LOG.md`, `research/spiral_cm_proof.md`, 
   0.98 and 1.19 at 5,000, 10,000 and 20,000 digits; two separate hunts starve the card's processor stages) and
   T68 (four new rows of the card's table: 1.28 to 2.78 times the tests a second between 12,000 and 35,000 digits,
   unchanged at 10,000 and 50,000). The card rates quoted for 1.1.0 at 9,999 and 50,000 digits and above stand; any
-  statement about sizes between them must use T68's figures. Not released.
+  statement about sizes between them must use T68's figures. Released in 1.2.0.
 - **T69 (13 Dec 2026), for the software paper:** rows of 2^11 and two-prime rows at the widest digits. Hunts 1.86
   to 1.99 times faster at 5,000 to 7,000 digits and about 1.5 times in the bands at 56,000, 110,000 and 220,000
   digits; **prediction 2 failed** at 28,000 digits (1.11 against 1.25; follow-up tests of three primes in both
   builds' time). The three-prime bands quoted from T55 have moved (README). A methods point for the paper: rates
   of short card runs depend on the primes met; state such comparisons on the card's own time or on long runs.
-  Not released.
+  Released in 1.2.0.
 - **T70 (13 Dec 2026), for the software paper:** the card takes K·2^m ± 1 from 2,000 digits (row of 2^10, two
   primes at 26 bits). Card against processor in the same tests: 5.6, 7.8, 5.2 and 5.7 times at 2,000 to 4,500
   digits; all predictions met (and set far too low). Any statement in the paper that the card starts at 5,000
-  digits, or where card and processor meet for these kinds, must use T70. Not released.
+  digits, or where card and processor meet for these kinds, must use T70. Released in 1.2.0.
 
 ## Rules for the paper and GitHub
 

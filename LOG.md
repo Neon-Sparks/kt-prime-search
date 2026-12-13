@@ -1805,3 +1805,21 @@ follows (H6 in `research/stage2_novel_ideas.md`): sieve the next window in the b
 this one, deeper than the rule or the cap allow today. Estimated 17% fewer card tests per twin at 20,000 digits
 for 2^44, 29% at 5,000 digits for 2^41.5 in place of 2^35; nothing of this is measured. A design has been asked
 of a separate agent; a test will be registered before any build.
+
+13 Dec 2026 (evening): **version 1.2.0 prepared, on the author's yes** ("Yes you can release 1.2 first as per
+your recommendation", after I recommended releasing the card speed-ups of T68 to T70 before building the
+background sieve of H6). The version is 1.2.0 in the three crates; README, both guides, the progress notes and
+the change log say 1.2.0 and no longer call it unreleased. The public texts were audited by a separate agent
+(Opus) against TESTS.md and the size table; its 14 points were applied. The ones that mattered: one option row
+and three passages of the user guide still led with the 5,000-digit limit; "no hunt with three primes has been
+timed yet" was no longer true (T68); "about 1.5 times in seven bands" overstated T69, whose hunts covered five
+of the seven bands (1.39 to 1.51 times in four, 1.11 in the fifth) with the two largest timed on squarings only;
+the user guide's T69 paragraph did not say the test had failed a prediction; three "in the development version"
+remarks about things released in 1.0.0. The audit found every rate, ratio and count about T68 to T70 equal to
+TESTS.md and no personal details. No program code changed since T70's commit except the version number and one
+comment of the size table.
+Suites on the release source (13 Dec, 16:50 to 17:54 UTC, nothing else on the PC or the card): kt-cli unit 65,
+front_end 18, gpu_commands 34, gui 12, icon 1, installed 1; kt-core 373 (19 ignored); kt-gpu lib 65, base_card
+16, base_hunts 6, card_vs_model 14, general_card 26, general_hunts 8, hunts 13, long_rows 1, sparse_card 14,
+spiral_card 19, trial 3, whole_tests 28; none failed; the linter clean. The comment of the size table was
+changed after that run; the linter and kt-gpu's 65 unit tests were run again on it.
