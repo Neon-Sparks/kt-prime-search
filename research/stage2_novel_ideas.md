@@ -822,3 +822,52 @@ own (the quantum-computing figures are from memory of the published estimates, n
 - **Nothing classical to take from it.** The sieve is the classical way of using the candidates' structure, and
   Grover gives nothing on top of structure that is already used. Not for the paper, except perhaps one
   sentence in an outlook.
+
+### H6, the processor sieves deeper while the card tests: what the code does today and two designs (13 Dec 2026)
+
+Read from the code by a separate agent (design only, nothing built) and checked against the hunt's lines of the
+same day; the arithmetic of the gains is mine and not measured.
+
+**Today, for K·2^m ∓ 1** (`kt-core/src/search.rs`, `run_sieve`): stages double from 2^16; the hunt stops after
+the first stage whose thread-seconds per removed pair exceed t·f, and never passes `AUTO_CAP` = 2^40. On a card
+hunt t is the card's wall seconds per test. The other families' rule (`costdepth.rs`, `card_value`) takes the
+card's seconds per test times the hunt's threads, which is the same saving in the sieve's unit; so the K·2^m
+rule values a removal on a card 12 times lower here than the newer rule would. The cap is a chosen bound, not a
+limit of the arithmetic: the sieve's Montgomery form takes primes below 2^63 and the prime generator's
+large-segment path begins above 2^52. **No test of this sieve goes beyond 2^40**; one against trial division near
+2^44 and 2^48 is needed before any deeper stage is trusted. Later windows are sieved in one stage to the first
+window's depth, in the foreground, when the window before is used up.
+
+**Why sieving deeper before the first test is not the answer.** A stage's cost is per prime and does not depend
+on the window's length (10^9 K at most, a 125 MB bitset), and doubles with each stage: 336 s for 2^39 to 2^40 on
+12 threads, so about 11, 22, 45 and 90 minutes for the next four. In wall time, with the whole window tested:
+at 20,000 digits (13.7 hours of tests in the window) stopping at 2^42 is best and gains about 5% for 33 more
+minutes before the first test; at 5,000 digits (40 minutes of tests) nothing; at 50,000 digits (72 hours) 2^44
+gains about 14% for 2.8 more hours of sieve; more above. But a hunt stopped after a tenth of its window has paid
+for removals it never used, and nobody wants to watch a sieve for an hour first. So the deeper stages belong in
+the background.
+
+**Design 1, the next window in the background** (the agent's, about 680 lines by its count): while the card
+tests window w, a thread with its own pool (8 of 12 threads, low priority, halved if the card's rate falls below
+0.95) sieves window w + 1 to the first window's depth and then on, stage by stage, while the next stage is
+predicted to end within 80% of the card's remaining time on window w, its removals are worth more card seconds
+than its wall seconds, and the bound is at most 2^48. After each stage the file is saved under the next
+window's name and the hunt's thread notes it in the record (`pending_window`); at the window's end the last
+finished stage is taken and the running one cancelled (a cancellable stage leaves the sieve as it was), so the
+card does not pause. Each window records its own depth and expected tests per find. Processor hunts and the
+other families stay as they are. Its weakness: nothing is gained before the second window, which begins after
+40 minutes at 5,000 digits but after 13.7 hours at 20,000 and after days at 50,000 digits and above, the sizes
+this is most wanted for.
+
+**Design 2, the window being tested, in the background** (mine, not worked out against the code): keep the
+first sieve's file, since the seeded order of the survivors is made from it; a second file holds the same
+window sieved deeper, stage by stage, by the background thread; the stage that prepares a batch drops the
+positions the deeper file has removed. Those positions are then neither tests nor finds, so `next_index` would
+no longer equal the −1 tests done: the record needs a count of positions skipped, and every place that takes a
+position for a test (the test cap, the spot checks, the progress figures) has to be looked at. Gains from the
+first hour at every size, and the sieve never makes the card wait; but it reaches further into the record than
+design 1.
+
+**Open, the author's or to be measured:** which design; how many threads the card's own stages need (one
+measurement at 20,000 digits); whether the K·2^m rule should take `card_value` for the first sieve as the other
+families do.
