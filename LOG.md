@@ -1442,6 +1442,12 @@ The author is trying the installed 1.0.0. Nothing is built until they say they h
   `basehunt.rs`), not the hunt's time, and neither its name nor the guide says so. To check: what it counts in
   each certificate format, where the hunt's whole time is shown, and how to make it clear without breaking the
   separate checker's reading of the format.
+- **The certificate does not show the prime itself (to be checked with the `seconds` line).** The same
+  certificate gives b and n on lines of their own and the number only as a formula in letters
+  (`member = b^(2^n)-b^(2^(n-1))+1 …`); nowhere does it say 21088764^4096 − 21088764^2048 + 1. To check: a
+  line with the number written out with its values in every certificate format (not its decimal digits, which
+  would be 30,000 characters here), whether both checkers accept a new line in old and new certificates, and
+  whether a command to write the decimal digits to a file is wanted.
 - **Five sieve items put into the build plan by the author (13 Dec 2026), no order or version set yet.** They
   asked which sieves are built in, then whether the five things not built are planned, and said all of them go
   into the plan, "each option should use the correct sieve": every kind and mode gets the sieve that fits it,
