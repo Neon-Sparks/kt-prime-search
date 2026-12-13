@@ -877,3 +877,38 @@ design 1.
 measurement at 20,000 digits). What the background sieve adds to the rule as it is: the stages past the cap
 without the wait before the first test, and stages the foreground rule rightly refuses (their wall time would
 add to the hunt's) but which cost a hunt nearly nothing on threads that are idle.
+
+**The choice (13 Dec 2026, late): design 2, in this form.** Read against `hunt_locked` and `staged_loop`.
+Design 1 is set aside: a window is never used up at the sizes the software is meant to reach. At 500,000 digits
+a card test takes 47 s and a window of 10^9 K is about 270 days of tests, so the next window never comes; and
+there the depth rule itself would go on to about 2^53 if the cap let it (my arithmetic from the 20,000-digit
+stage times: (40/52)² is 41% fewer tests per twin), after a sieve of about a month in the foreground. Only a
+sieve that deepens the window being tested gets any of that, and it gets it step by step from the first hour.
+
+What stands in the way of design 2 as first written is the test order: positions are the places of a seeded
+Fisher–Yates permutation of the first sieve's survivors, every position is one test, and a resume rebuilds the
+permutation from the sieve file. Skipping positions would touch every count. The form chosen avoids that:
+
+1. *An order that does not depend on the sieve.* For windows that are deepened, the test order is the
+   survivors sorted by a keyed hash of K (seed, window, K), ties by K. Removing survivors then leaves the order
+   of the rest unchanged, so a deeper sieve only makes the list shorter. A position is still "the tests done
+   before it"; `next_index` stays the count of tests. The record names the order of each window, so older
+   records and processor hunts keep the permutation, and every known-answer test of the suites stays as it is.
+2. *The background thread.* While a staged device (the card) tests, a thread with its own pool sieves a copy
+   of the window's sieve on, stage by stage (doubling bounds), with a stage that can be stopped. After a
+   finished stage the deeper sieve is written to a new file.
+3. *Taking a deeper sieve.* At a batch boundary the hunt sees that a stage is done, leaves the staged loop as it
+   does for any stop, drops from the untested rest of the order the K the deeper sieve removed, updates the
+   window's record (depth, stages, survivors, expected tests per find, sieve file, the last K tested) and goes
+   back in. The card pauses for one batch boundary per stage; stages are minutes to hours apart.
+4. *Resume.* The record holds the last K tested in the window; the order's rest is the survivors of the
+   window's newest file that come after that K in the hash order. A deeper file found beside an older record (a
+   stop between the two writes) is taken if its range and members fit and its depth is not lower.
+5. *When a stage is worth it:* while the bound is at most 2^48 (the range the sieve is checked for; primes above
+   2^52 use another path of the generator and are not covered), the bound is below N_min − 1, the predicted
+   stage ends before the window's tests do, and its predicted removals, at the card's seconds per test, are
+   worth at least a quarter of the stage's wall seconds (a chosen factor: the processor at its 65 W limit
+   against the card's power, not measured).
+
+Not in this step: the processor's own hunts (no idle threads), the other families, the next window sieved in
+the background, a lower first depth so that tests start sooner (worth looking at once this runs). Test T71.

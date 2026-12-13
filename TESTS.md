@@ -4384,3 +4384,48 @@ the two. Both give the same rate within about a tenth.
     expected the old limit were updated; the tests marked for long runs were not run); kt-cli's unit tests 65,
     `front_end` 18, `gpu_commands` 34, `gui` 12, `icon` 1 and `installed` 1 passed; clippy without warnings. Not
     run again: the card suites of the other families and kt-core's suites (no source of theirs changed).
+
+## T71: the processor sieves the window deeper while the card tests (H6)
+
+- **Registered:** 13 Dec 2026, before any of its runs and before the code exists beyond the sieve's own test
+  (`record_sieve_deep_stages_match_gmp`, commit `380d7da`). Old build: the release build of 1.2.0 (`de6d6fc`).
+  New build: `v2` with the background sieve as chosen in `research/stage2_novel_ideas.md` ("The choice").
+- **What is tried, and why:** on a card hunt the processor's threads are nearly idle while the card tests, and
+  the first sieve stops at the depth rule's bound or at the cap of 2^40 (a 20,000-digit hunt: 719 s of sieve to
+  2^40, then 13.7 hours of tests in the window). The new build sieves the window on in the background and takes
+  each finished stage at a batch boundary, so later tests are of fewer survivors. Expected tests per find go as
+  (ln N / ln B)²; nothing is gained for the tests already made.
+- **Method:** twin hunts on the RTX 4070 with 12 threads, `logs/t71.py`, PC otherwise idle.
+  1. *Does the card keep its rate?* `kt hunt record --kind twin --digits D --seed 71 --depth 2^32 --max-tests N
+     --device gpu` at D = 5,000 (N = 40,960) and D = 20,000 (N = 2,048), old build, new build with the
+     background sieve off, new build with it on. A start depth of 2^32 makes the background stages short enough
+     for several to finish inside a run of a few minutes. Rate: tests of K·2^m − 1 over the seconds of testing
+     without the seconds of proving; also the seconds inside the card's own calls.
+  2. *Does the sieve do its work?* From the same runs with it on: each background stage's bounds, wall seconds,
+     threads and removals; the survivors and the expected tests per twin after each stage that was taken; the
+     same figures from a foreground sieve of the same window to the same bounds (`kt sieve` or a hunt with
+     `--depth`), which must give the same survivor counts.
+  3. *A hunt as a user starts it:* D = 5,000 with the automatic depth, 12 minutes of tests, with it on: the
+     depth and the expected tests per twin at the first test and at the end.
+  4. The suites: kt-core's (the order by hash, the stage that can be stopped, a deepened hunt on the test
+     device against a foreground sieve to the same depth, stop and resume at every point of taking a stage),
+     kt-gpu's hunts, the card's self-test.
+- **Predictions** (each can fail):
+  1. With the background sieve on, the card's hunt makes at least 0.95 of the tests a second of the new build
+     with it off, at both sizes; with it off, the new build is within 5% of the old.
+  2. Every run ends with exit code 0 and no failed check; every −1 prime is proved as before.
+  3. After each taken stage the survivors left equal those of a foreground sieve of the window to that bound,
+     less the K already tested (exact, by count); the expected tests per twin after a stage to B is within 2% of
+     (32 / log2 B)² of its value at 2^32.
+  4. A background stage on its threads takes at most 1.8 times the wall seconds of the same stage in the
+     foreground on 12 threads.
+  5. The time from the hunt's start to its first test is within 1 s of the new build with the background sieve
+     off.
+  6. In step 3 at least one background stage is taken within the 12 minutes and the expected tests per twin at
+     the end is at least 4% below that at the first test.
+- **Failure:** any prediction not met. If 1 fails, fewer threads for the sieve are tried once (a deviation to be
+  recorded); if 3 fails, nothing of this is released.
+- **What it does not show:** the gain over a whole window or at large sizes (hours to months; only the stage
+  figures and the formula speak for it); the other kinds of K·2^m and the other families; processor hunts;
+  another card or processor; power drawn.
+
