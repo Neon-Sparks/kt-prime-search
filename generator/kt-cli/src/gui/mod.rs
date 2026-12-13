@@ -421,7 +421,7 @@ pub(crate) fn estimate_plan(v: &Value, rates: &[rates::Rate], today: &str) -> Re
     } else if by_range {
         return Ok(None);
     } else {
-        // The card's table, as `kt kinds --json` gives it: 5,000 digits up, for K of 40 bits.
+        // The card's table, as `kt kinds --json` gives it: 2,000 digits up, for K of 40 bits.
         let (lo, hi) = crate::front::card_digits(40);
         let (_, most) = crate::front::general_card_bits();
         let card_takes = (power2 && (lo..=hi).contains(&digits)) || (kind.sparse().is_some() && (20..=most).contains(&digits));

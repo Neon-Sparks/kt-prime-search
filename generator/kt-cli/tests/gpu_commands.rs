@@ -271,10 +271,10 @@ fn hunt_gpu_family_mode_refused() {
         let out = text(&o);
         assert_eq!(o.status.code(), Some(1), "{out}");
         assert!(out.contains("checked"), "{out}");
-        let o = kt(&["hunt", "record", "--digits", "3000", "--max-tests", "4", "--tag", "s", "--results", r, "--device", "gpu"], no_card);
+        let o = kt(&["hunt", "record", "--digits", "1500", "--max-tests", "4", "--tag", "s", "--results", r, "--device", "gpu"], no_card);
         let out = text(&o);
         assert_eq!(o.status.code(), Some(1), "{out}");
-        assert!(out.contains("table") && out.contains("5000 digits"), "{out}");
+        assert!(out.contains("table") && out.contains("2000 digits"), "{out}");
     }
     assert!(!dir.join("sieve").exists() || std::fs::read_dir(dir.join("sieve")).unwrap().next().is_none(), "no sieve");
     std::fs::remove_dir_all(&dir).ok();
@@ -298,9 +298,9 @@ fn hunt_gpu_takes_the_large_rows() {
         let o = kt(&["hunt", "record", "--digits", "80000000", "--max-tests", "4", "--tag", "h", "--results", r, "--device", "gpu"], no_card);
         let out = text(&o);
         assert_eq!(o.status.code(), Some(1), "{out}");
-        assert!(out.contains("outside the card's table, which covers 5000 digits to "), "{out}");
+        assert!(out.contains("outside the card's table, which covers 2000 digits to "), "{out}");
         assert!(!out.contains("no graphics card"), "{out}");
-        let top: u64 = out.split("5000 digits to ").nth(1).and_then(|s| s.split(' ').next()).and_then(|s| s.parse().ok()).unwrap();
+        let top: u64 = out.split("2000 digits to ").nth(1).and_then(|s| s.split(' ').next()).and_then(|s| s.parse().ok()).unwrap();
         assert!((75_700_000..75_800_000).contains(&top), "{out}");
     }
     assert!(!dir.join("sieve").exists() || std::fs::read_dir(dir.join("sieve")).unwrap().next().is_none(), "no sieve");

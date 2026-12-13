@@ -4324,3 +4324,54 @@ the two. Both give the same rate within about a tenth.
 - **What it does not show:** the other kinds of K·2^m; sizes below 2,000 digits or rows shorter than 2^10;
   whether the start-up of the card pays for a short hunt (the whole run's seconds are given, not judged);
   another card or processor.
+- **Result** (13 Dec 2026, 15:00 to 15:30 UTC, PC otherwise idle during the timed parts; `logs/t70.log`,
+  `results/stage2/t70_summary.json`).
+  - Step 1, microseconds per squaring per number (K·2^m − 1, each checked against GMP): length 2^10 with two
+    primes at 26 bits ran at once: 0.0597 at 3,000 digits with a work group of 128 and a batch of 2,048; work
+    groups of 64, 32 and 256: 0.0507, 0.0564 and 0.0799; with 64, batches of 1,024 and 4,096: 0.0573 and 0.0492;
+    0.0505 at 3,900 digits; K·2^m + 1 at 3,000 digits 0.0509. The row is 26 bits, work group 64, batch 2,048 (the
+    hunt's own trial tries 1,024 and 4,096 beside it). It holds up to 3,979 digits; the row of 2^11 at 25 bits,
+    which took 5,000 digits before, takes the sizes from there: 0.1058 at 4,300 digits. **The three-prime
+    candidate of 2^10 was left out:** 0.1080 at 4,300 digits with a work group of 128 and 0.1019 with 64, which
+    is 4% under the row of 2^11 at best and inside what two such timings differ by; `kt bench --primes 3` still
+    reaches it.
+  - Step 2, tests of K·2^m − 1 a second in twin hunts of the new build, the same tests on both devices:
+
+    | size | tests | processor | card | card ÷ processor | primes K·2^m − 1, both | whole run with its start, processor and card |
+    |---|---|---|---|---|---|---|
+    | 2,000 digits | 20,480 | 452.1 | 2,540.0 | 5.62 | 136 | 54 s, 28 s |
+    | 3,000 digits | 20,480 | 220.5 | 1,710.9 | 7.76 | 84 | 111 s, 30 s |
+    | 4,000 digits | 10,240 | 108.9 | 561.1 | 5.15 | 41 | 123 s, 58 s |
+    | 4,500 digits | 10,240 | 96.5 | 554.3 | 5.74 | 21 | 143 s, 66 s |
+
+    The card took the row of 2^10 at 2,000 and 3,000 digits (batches of 2,048 and 4,096 by its trial) and the row
+    of 2^11 at 4,000 and 4,500. Control at 5,000 digits, old build and new on the card: 519.2 and 517.4 tests a
+    second (1.00), 19 primes each. No twin in any run. The seconds inside the card's own calls were 91% to 97% of
+    the seconds of testing, so the follow-up of the primes did not shape these rates.
+  - Step 3: the card's hunt made over 1.5 times the processor's tests a second at 2,000 digits and at every size
+    above, so **`MIN_DIGITS` is 2,000**.
+  - Step 4: `kt selftest --device gpu` passed on the new build (14.2 s).
+  - Predictions: **1** met. **2** met (ten runs, exit code 0, 143,360 checked tests, no failed check, the same
+    primes counted by both devices at every size, no twin on either). **3** met (5.15 and 5.74 where 2 was
+    predicted, 7.76 where 1.5 was; at 2,000 digits, without a prediction, 5.62). **4** met (1.00). **5** met. The
+    test passed.
+  - Deviations: the hunts of step 2 do not keep the primes they meet, so for the suites' known primes the first
+    768 tests of the processor's hunts at 2,000 and 3,000 digits were run again with `--keep-singles`, and the
+    same at 3,900 digits, a size step 2 did not have (ten primes, each proved by the Lucas–Lehmer–Riesel test).
+    The predictions of 2 and 1.5 times were far too low: they were set from T67's processor rate at 5,000 digits
+    without working out what the row of 2^10 would make.
+  - What stays open: whether the card should go below 2,000 digits (the kernels' work per number no longer
+    falls with the size at a fixed length, so a row of 2^9 would be needed; the start of a card hunt costs 20 to
+    45 s here, most of it the sieve's start and the card's check and trial, which a hunt of seconds does not
+    earn back; `--device auto` still decides by its trials).
+  - New tests in the suites: the table's choice from 2,000 to 5,000 digits, the row's limits and both signs
+    (`arith_for_below_5000_digits`); the row on the card for both signs as the model and 200 squarings as GMP at
+    2,100, 3,000 and 3,900 digits (`card_row_of_2_10_equals_model`); 24 whole tests with the processor's verdicts
+    at 2,100 and at 3,900 digits; ten known primes of 2,000, 3,000 and 3,900 digits pass on the row and with
+    three primes, their neighbours fail as on the processor. Tests that pinned the old limit (a form of 3,000
+    digits refused, the texts naming 5000 digits) now use the new one.
+  - Suites on the final source (15:35 to 16:05 UTC): kt-gpu unit tests 65 passed; `card_vs_model` 14, `hunts` 13,
+    `long_rows` 1, `trial` 3 and `whole_tests` 28 passed (`trial` and `whole_tests` after two tests that still
+    expected the old limit were updated; the tests marked for long runs were not run); kt-cli's unit tests 65,
+    `front_end` 18, `gpu_commands` 34, `gui` 12, `icon` 1 and `installed` 1 passed; clippy without warnings. Not
+    run again: the card suites of the other families and kt-core's suites (no source of theirs changed).

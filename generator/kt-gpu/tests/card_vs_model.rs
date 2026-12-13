@@ -713,3 +713,13 @@ fn card_wide_rows_and_2_11_equal_model() {
     rows_as_model_and_gmp(&mut card, &mut rng, &short, LANES, 200);
     rows_as_model_and_gmp(&mut card, &mut rng, &[(220_000, 2, 23, 16), (425_000, 2, 22, 17), (850_000, 2, 22, 18)], 2, 0);
 }
+
+/// T70's row as the table takes it: length 2^10 with two primes at 26 bits per digit, at the card's smallest size
+/// (2,100 digits here: every K of the batch is inside the table), at 3,000 digits and near the row's end (3,900 digits): both signs as the model, and 200
+/// squarings of K·2^m − 1 as GMP.
+#[test]
+fn card_row_of_2_10_equals_model() {
+    let Some(mut card) = card() else { return };
+    let mut rng = Rng(70);
+    rows_as_model_and_gmp(&mut card, &mut rng, &[(2_100, 2, 26, 10), (3_000, 2, 26, 10), (3_900, 2, 26, 10)], LANES, 200);
+}

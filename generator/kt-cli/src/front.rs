@@ -10,11 +10,11 @@ use kt_core::search::{self, HuntRecord, Need, Target};
 use serde_json::{json, Value};
 use std::path::Path;
 
-/// The digits of the card's table for K of `k_bits` bits: 5,000 to the digits of K·2^m at the longest length built
+/// The digits of the card's table for K of `k_bits` bits: the card's smallest size to the digits of K·2^m at the longest length built
 /// (the card's limits of the first member of a candidate).
 pub(crate) fn card_digits(k_bits: u32) -> (u64, u64) {
     let k = (rug::Integer::from(1) << k_bits) - 1u32;
-    (5000, kt_core::family::Form { k, m: kt_gpu::arith::largest_m() }.digits())
+    (kt_gpu::arith::MIN_DIGITS, kt_core::family::Form { k, m: kt_gpu::arith::largest_m() }.digits())
 }
 
 /// The four families of kinds in plain words, as `kt kinds --json` names them (`group_name`): the kinds of K·2^m ± 1,

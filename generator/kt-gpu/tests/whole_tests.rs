@@ -310,15 +310,17 @@ fn retested_lane_keeps_processor_counts() {
     assert_eq!(failures(&r), 1 + failures(&p));
 }
 
-/// A form below 5,000 digits inside a batch of one m (a small K) is answered by the processor, the rest of the
-/// batch by the card; no error.
+/// A form below the card's smallest size (2,000 digits) inside a batch of one m (a small K) is answered by the
+/// processor, the rest of the batch by the card; no error. At m = 6,630 K = 3 makes 1,997 digits and a K of four
+/// digits or more at least 2,000.
 #[test]
 fn form_outside_table_goes_to_processor() {
     let Some(dev) = device() else { return };
-    let mut ks = card_ks(71, 8, M5K);
+    let m = 6_630;
+    let mut ks = card_ks(71, 8, m);
     ks[0] = 3;
-    let fs = forms(&ks, M5K);
-    assert!(fs[0].digits() < 5000 && !dev.accepts(&fs[0]) && dev.accepts(&fs[1]));
+    let fs = forms(&ks, m);
+    assert!(fs[0].digits() < kt_gpu::arith::MIN_DIGITS && !dev.accepts(&fs[0]) && fs[1..].iter().all(|f| dev.accepts(f)));
     let r = dev.fermat(&fs).expect("a form outside the table goes to the processor, not an error");
     let p = cpu().fermat(&fs).unwrap();
     assert_eq!(verdicts(&r), verdicts(&p));
@@ -768,13 +770,15 @@ fn m_at(digits: u64) -> u32 {
     (guess.saturating_sub(64)..).find(|&m| Form { k: k.clone(), m }.digits() >= digits).unwrap()
 }
 
-/// T68's rows of 2^12 and 2^13 and T69's rows (length 2^11, and two primes at the widest digits at 2^12 and 2^13)
-/// through the whole test, as the table takes them: at each size the card's verdicts for 24 random candidates are
+/// T68's rows of 2^12 and 2^13, T69's rows (length 2^11, and two primes at the widest digits at 2^12 and 2^13) and
+/// T70's row of 2^10 through the whole test, as the table takes them: at each size the card's verdicts for 24 random candidates are
 /// the processor's, with no failed check.
 #[test]
 fn verdicts_equal_processor_at_the_rows_of_2_12_and_2_13() {
     let Some(dev) = device() else { return };
-    let sizes: [(u64, u32, u32, u32); 8] = [
+    let sizes: [(u64, u32, u32, u32); 10] = [
+        (2_100, 2, 26, 10),
+        (3_900, 2, 26, 10),
         (6_000, 2, 25, 11),
         (8_500, 3, 30, 11),
         (12_000, 2, 21, 12),
@@ -801,8 +805,13 @@ type KnownPrimes = (u32, &'static [u64], (u32, u32), u32);
 /// Lucas–Lehmer–Riesel test; the two of 5,000 digits are the smaller numbers of the twins T67's hunt proved (at
 /// length 2^12). The card's test with the new rows passes each of them and gives the processor's verdict for a
 /// neighbour of each: as the table takes these sizes (two primes: 25 bits at 2^11 and at 2^12, 21 and 24 bits at
-/// 2^13), and with three primes (2^11, 2^12, 2^13 and 2^13).
-const T68_PRIMES: [KnownPrimes; 4] = [
+/// 2^13), and with three primes (2^11, 2^12, 2^13 and 2^13). T70's row of 2^10 (two primes at 26 bits): six primes
+/// of 2,000 digits, two of 3,000 and two of 3,900, met by the processor's hunts of T70 and proved there by the
+/// Lucas–Lehmer–Riesel test; with three primes these take length 2^10 as well.
+const T68_PRIMES: [KnownPrimes; 7] = [
+    (6602, &[965055253905, 964864214835, 964821855777, 964926783093, 965012367357, 964953772707], (26, 10), 10),
+    (9924, &[965166706977, 964664161587], (26, 10), 10),
+    (12914, &[964812746943, 965303344053], (26, 10), 10),
     (16568, &[707829629793, 707883502383], (25, 11), 11),
     (43142, &[761569761303, 761601688995, 760860049593], (25, 12), 12),
     (61414, &[761494240617, 761084134995, 761714749803], (21, 13), 13),

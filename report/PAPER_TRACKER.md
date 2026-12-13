@@ -266,6 +266,10 @@ Facts from `CHANGELOG.md`, `TESTS.md`, `LOG.md`, `research/spiral_cm_proof.md`, 
   builds' time). The three-prime bands quoted from T55 have moved (README). A methods point for the paper: rates
   of short card runs depend on the primes met; state such comparisons on the card's own time or on long runs.
   Not released.
+- **T70 (13 Dec 2026), for the software paper:** the card takes K·2^m ± 1 from 2,000 digits (row of 2^10, two
+  primes at 26 bits). Card against processor in the same tests: 5.6, 7.8, 5.2 and 5.7 times at 2,000 to 4,500
+  digits; all predictions met (and set far too low). Any statement in the paper that the card starts at 5,000
+  digits, or where card and processor meet for these kinds, must use T70. Not released.
 
 ## Rules for the paper and GitHub
 

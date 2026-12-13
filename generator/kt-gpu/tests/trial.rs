@@ -104,7 +104,7 @@ fn trial_refuses_a_size_outside_the_table() {
         return;
     }
     let mut card = Card::open(0).unwrap();
-    let e = batch_trial(&mut card, &Form { k: Integer::from(P10K), m: 9_000 }, 1.0).unwrap_err();
+    let e = batch_trial(&mut card, &Form { k: Integer::from(P10K), m: 3_000 }, 1.0).unwrap_err();
     assert!(e.contains("table"), "{e}");
     assert_eq!(card.calls(), 0);
 }

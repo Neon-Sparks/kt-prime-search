@@ -29,6 +29,15 @@ Each version's section is also the text of its release on GitHub.
   time on the processor in both builds), so T69 failed by its own rule. In the two largest bands only the
   squarings were timed (1.44 and 1.53 times faster at 425,000 and 850,000 digits). The same primes in the same
   tests; no failed check. Every size an entry held before keeps that entry.
+- **The graphics card takes hunts of K·2^m ± 1 from 2,000 digits (before: 5,000).** The limit of 5,000 digits was
+  set when the card and the processor met near there; with the entries above the card is far ahead at that
+  size. A new entry of length 2^10 (two primes at 26 bits per digit) holds 2,000 to about 4,000 digits, and the
+  entry of 2^11 takes the sizes from there. Measured with twin hunts (T70; an RTX 4070 against the test PC's
+  processor with 12 threads, the same tests on both): 2,540 against 452 tests per second at 2,000 digits, 1,711 against 221 at
+  3,000, 561 against 109 at 4,000 and 554 against 97 at 4,500; the same primes, no failed check; unchanged at
+  5,000 digits. The card's check and trial at a hunt's start cost 20 to 45 seconds. `--device auto` still
+  measures both devices and takes the faster; messages that named 5000 digits as the start of the card's table
+  now name 2000, and `kt kinds --json` gives 2000 as the card's lower limit for these kinds.
 
 ## 1.1.0
 

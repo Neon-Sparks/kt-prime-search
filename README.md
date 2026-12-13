@@ -70,7 +70,8 @@ criterion), and its certificate holds the curve, the point and the point's order
 | `gmult` | \|(1 + i)^j·(a + b·i)^L − i\|² (1 ≤ j ≤ 64, L a power of 2) | an elliptic-curve proof |
 | `espiral` | Norm((a + b·ω)^L + ω), ω = (−1 + √−3)/2 (L = 2^k or 3·2^k) | an elliptic-curve proof |
 
-The nine kinds of K·2^m ± 1 run on the processor, and on a graphics card from 5,000 digits up (the card tests the
+The nine kinds of K·2^m ± 1 run on the processor, and on a graphics card from 5,000 digits up (from 2,000 digits
+in the development branch, T70; the card tests the
 first number of each candidate; the other numbers are tested and every find is proved on the processor). The
 eleven newer kinds run on the processor or, where the card takes them, on the card: it makes the Fermat tests of
 `gfermat`, `cyclo-plus`, `cyclo-minus` and both numbers of `cyclo` at levels n from 11 to 23, for every b below 2^31
@@ -176,6 +177,14 @@ shutdown, and a launcher without a console window (on Windows a console window s
   in both builds. Controls at 10,000, 20,000 and 50,000 digits: 1.00. The same primes in the same tests; no
   failed check in 33,728 tests. Short runs (32 to 3,072 tests a size), one kind, one card; no hunt in the two
   largest bands.
+- **The card from 2,000 digits, after 1.1.0** (T70, 13 Dec 2026; in the development branch, not in a release
+  yet): the card took K·2^m ± 1 from 5,000 digits only, a limit set when card and processor met near there. With
+  an entry of a quarter of the 10,000-digit length for 2,000 to about 4,000 digits, twin hunts on the card made
+  2,540, 1,711, 561 and 554 tests per second at 2,000, 3,000, 4,000 and 4,500 digits, where the processor (12
+  threads) made 452, 221, 109 and 97 in the same tests: 5.6, 7.8, 5.2 and 5.7 times. The same primes on both
+  devices (136, 84, 41 and 21), no failed check in 143,360 tests; unchanged at 5,000 digits. A card hunt's start
+  (the card's check and trial) costs 20 to 45 seconds, so runs of a few seconds gain nothing. One kind, one card,
+  one processor; `--device auto` still measures both and takes the faster.
 - **Three primes on the card** (T55): in some size bands (about 51,800 to 73,900, 103,600 to 147,900, 207,100
   to 295,900, 414,300 to 591,800, 828,600 to 1,183,700 and 1,657,200 to 2,367,400 digits, and above about 3.3
   million) the card's arithmetic uses three primes at half the transform length, by itself. After 1.1.0 (T68, T69) the bands are about 7,700 to 9,200, 15,400 to 18,500, 29,600 to 37,000, 59,200 to 73,900, 113,400 to 147,900, 226,900 to 295,900, 434,000 to 591,800 and 868,000 to 1,183,700 digits, then as before. In the four bands below 600,000 digits a squaring took 63% to 75% of the two-prime time (timed
@@ -276,7 +285,7 @@ faster, otherwise on the processor), and stops when three pairs are proven. Add 
 | `--depth auto` or `2^36`, `1e11` | sieve depth; `auto` stops when sieving costs more than testing, at most 2^40 for K·2^m ± 1 and 2^62 for the other kinds |
 | `--reduce auto` | the arithmetic: `vfft` (own transform, 8 numbers per thread), `fft` (own squaring, one number per thread), `special` (GMP), `generic` (GMP, general reduction); `auto` picks |
 | `--chain checked` or `plain` | `checked` (the default for new `vfft` hunts): Fermat test with the Gerbicz check, then LLR and Proth with GMP for the probable primes. `plain`: LLR directly, with 1 test in 100 repeated with GMP |
-| `--device auto`, `cpu` or `gpu` | where the tests run. `auto` (the default) takes the graphics card if one is found, the hunt is one the card can run (a record hunt in the checked order, 5,000 digits or more), the card passes its check at the hunt's size and makes more tests per second in a short trial than the processor; otherwise the hunt runs on the processor and says why in one line. For the eleven newer kinds (in the development version) it compares the card's short trial with the processor's tests per second and takes the card when the two are close; a hunt too small to gain from the card runs on the processor, and a resumed hunt keeps its device. `gpu` asks for the card and stops with an error if it cannot be used; `cpu` keeps to the processor |
+| `--device auto`, `cpu` or `gpu` | where the tests run. `auto` (the default) takes the graphics card if one is found, the hunt is one the card can run (a record hunt in the checked order, 5,000 digits or more; 2,000 in the development branch), the card passes its check at the hunt's size and makes more tests per second in a short trial than the processor; otherwise the hunt runs on the processor and says why in one line. For the eleven newer kinds (in the development version) it compares the card's short trial with the processor's tests per second and takes the card when the two are close; a hunt too small to gain from the card runs on the processor, and a resumed hunt keeps its device. `gpu` asks for the card and stops with an error if it cannot be used; `cpu` keeps to the processor |
 | `--card N` | which graphics card, by its number in `kt devices` (default 0); also on `kt bench --device gpu` and `kt selftest --device gpu`. A number with no card is an error |
 
 **How long?** Measured on the PC above on the processor with 12 threads, in runs of three pairs each, time per pair: about 3 s at
@@ -346,7 +355,8 @@ single primes a hunt for pairs, triples or chains meets on its way; the program'
 In work for 1.2 (the development branch, not released): the card's size table has entries for the sizes between
 10,500 and 37,000 digits, where hunts now make 1.3 to 2.8 times the tests per second (T68); entries of half the
 length for 5,000 to 9,200 digits (1.9 to 2 times up to 7,000 digits) and two-prime entries at the widest digits
-(about 1.5 times in seven bands of sizes up to 868,000 digits; T69).
+(about 1.5 times in seven bands of sizes up to 868,000 digits; T69); and the card takes hunts from 2,000 digits,
+where it made 5 to 8 times the processor's tests per second (T70).
 Work on the project pauses after 1.1.0. Planned for the next version, when it resumes: the points left open by
 T58 and T59 (`TESTS.md`), more speed work on the card, sieving on the processor while the card tests, a
 certificate for each kept single prime made beside the tests (T66 says what it costs between them), a start of

@@ -1,0 +1,15 @@
+== 15:18:37 2000 digits cpu: exit 0, 20480 tests in 45.3 s of testing (452.1 tests/s), whole run 54.4 s, card None s, 136 prime, twins [], checks 20480, failed 0; None, batch None
+== 15:19:05 2000 digits gpu: exit 0, 20480 tests in 8.1 s of testing (2540.0 tests/s), whole run 28.1 s, card 7.7874589 s, 136 prime, twins [], checks 20480, failed 0; d = 26, length 2^10, outer passes [], 10 local stages, work group 64, batch 2048
+== 15:19:05 2000 digits: gpu makes 5.62 times the tests a second of cpu
+== 15:20:56 3000 digits cpu: exit 0, 20480 tests in 92.9 s of testing (220.5 tests/s), whole run 111.1 s, card None s, 84 prime, twins [], checks 20480, failed 0; None, batch None
+== 15:21:27 3000 digits gpu: exit 0, 20480 tests in 12.0 s of testing (1710.9 tests/s), whole run 30.4 s, card 10.8136035 s, 84 prime, twins [], checks 20480, failed 0; d = 26, length 2^10, outer passes [], 10 local stages, work group 64, batch 4096
+== 15:21:27 3000 digits: gpu makes 7.76 times the tests a second of cpu
+== 15:23:30 4000 digits cpu: exit 0, 10240 tests in 94.1 s of testing (108.9 tests/s), whole run 123.4 s, card None s, 41 prime, twins [], checks 10240, failed 0; None, batch None
+== 15:24:28 4000 digits gpu: exit 0, 10240 tests in 18.2 s of testing (561.1 tests/s), whole run 58.0 s, card 17.7342719 s, 41 prime, twins [], checks 10240, failed 0; d = 25, length 2^11, outer passes [], 11 local stages, work group 128, batch 512
+== 15:24:28 4000 digits: gpu makes 5.15 times the tests a second of cpu
+== 15:26:51 4500 digits cpu: exit 0, 10240 tests in 106.1 s of testing (96.5 tests/s), whole run 142.9 s, card None s, 21 prime, twins [], checks 10240, failed 0; None, batch None
+== 15:27:57 4500 digits gpu: exit 0, 10240 tests in 18.5 s of testing (554.3 tests/s), whole run 65.6 s, card 17.7829476 s, 21 prime, twins [], checks 10240, failed 0; d = 25, length 2^11, outer passes [], 11 local stages, work group 128, batch 1024
+== 15:27:57 4500 digits: gpu makes 5.74 times the tests a second of cpu
+== 15:29:00 5000 digits old: exit 0, 10240 tests in 19.7 s of testing (519.2 tests/s), whole run 63.4 s, card 18.5127136 s, 19 prime, twins [], checks 10240, failed 0; d = 25, length 2^11, outer passes [], 11 local stages, work group 128, batch 2048
+== 15:30:03 5000 digits new: exit 0, 10240 tests in 19.8 s of testing (517.4 tests/s), whole run 62.5 s, card 18.5775395 s, 19 prime, twins [], checks 10240, failed 0; d = 25, length 2^11, outer passes [], 11 local stages, work group 128, batch 2048
+== 15:30:03 5000 digits: new makes 1.00 times the tests a second of old

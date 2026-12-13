@@ -144,9 +144,9 @@ sizes but does not use GMP at all (see [Checking a result independently](#checki
 on a graphics card). `kt` looks for the driver's OpenCL library each time it starts; the installer does not
 install one. On a PC with no graphics card, or no OpenCL, `kt` runs on the processor.
 
-Record hunts (the usual hunts, below) of the nine kinds of K·2^m ± 1 can use the card, from 5,000 digits up to
-about 75.7 million digits, with K below 2^47. The card tests the first number of each group; the other numbers
-of a group are tested on the processor, and only for the few K whose first number is prime. Below 5,000 digits,
+Record hunts (the usual hunts, below) of the nine kinds of K·2^m ± 1 can use the card, from 5,000 digits (from
+1.2: 2,000 digits) up to about 75.7 million digits, with K below 2^47. The card tests the first number of each group; the other numbers
+of a group are tested on the processor, and only for the few K whose first number is prime. Below that size,
 and for family hunts, the processor is used.
 
 Hunts of `gfermat`, `cyclo-plus`, `cyclo-minus` and `cyclo` can also use the card, with `--device gpu`: the card
@@ -731,6 +731,12 @@ the card now uses two primes where it used three: hunts made 53.5, 3.93, 0.95 an
 digits in a short run that met three primes (the card's own time there fell 1.5 times). A short run's rate
 depends on how many primes it meets: each is followed by tests on the processor.
 
+**From 2,000 to 5,000 digits** (from 1.2; test T70, 10,240 or 20,480 tests a size): the card takes these sizes
+too. Twin hunts made 2,540, 1,711, 561 and 554 tests per second on the card at 2,000, 3,000, 4,000 and 4,500
+digits; the processor with 12 threads made 452, 221, 109 and 97 in the same tests. The card's check and trial at
+the start of a hunt take 20 to 45 seconds, so a hunt of a few seconds is quicker on the processor; `--device
+auto` measures both and takes the faster.
+
 The expected times are averages: the hunt's own estimate at the measured rate (`expected time to next
 twin`; `TESTS.md` T52, and `logs/t52.log` and `logs/t54.log` converted from seconds). **Finding a twin at
 large sizes takes a very long time.** From 200,000 digits up, the expected wait on this PC is years to
@@ -787,8 +793,8 @@ Things that help you choose:
   seconds to minutes.
 - A hunt prints `expected time to next …` every 30 seconds: run a few minutes at a size, read that line, and
   decide.
-- On the card, sizes from 5,000 to about 75.7 million digits are possible (K below 2^47). Below that, the hunt
-  runs on the processor.
+- On the card, sizes from 5,000 (from 1.2: 2,000) to about 75.7 million digits are possible (K below 2^47).
+  Below that, the hunt runs on the processor.
 
 ## Commands and options
 
@@ -1402,7 +1408,8 @@ the OpenCL loader (the library `libOpenCL.so.1`) and the OpenCL part of the driv
 reasons, in the program's own words:
 - `family hunts run on the processor only` — use `kt hunt record`.
 - `the card runs the checked order only` — leave `--chain` and `--reduce` at auto (or use `--chain checked`).
-- `… digits … is outside the card's table, which covers 5000 digits to … digits with K below 2^47` — choose a
+- `… digits … is outside the card's table, which covers 5000 digits to … digits with K below 2^47` (from 1.2:
+  `2000 digits`) — choose a
   size in that range.
 - `the graphics card … failed its check at the hunt's size` — see "A failed check" below.
 - `the processor makes … tests/s in its load trial, the card … in its batch trial` — the processor is faster

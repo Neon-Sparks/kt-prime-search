@@ -588,7 +588,7 @@ impl CardDevice {
     }
 }
 
-/// Whether the card takes a form: inside its table (5,000 digits to the longest length built), K odd and below 2^47,
+/// Whether the card takes a form: inside its table (2,000 digits to the longest length built), K odd and below 2^47,
 /// and for K·2^m + 1 (`plus`) the row holding that sign too (every row of the table does).
 fn card_takes(form: &Form, plus: bool) -> bool {
     form.check_proth_range().is_ok() && arith_for(form).is_some_and(|a| fits_signed(a.primes, a.d, a.len, form.m, plus))
@@ -630,7 +630,7 @@ impl FermatDevice for CardDevice {
         self.s.name.clone()
     }
 
-    /// Forms inside the card's table (5,000 digits to the longest length built) with K below 2^47.
+    /// Forms inside the card's table (2,000 digits to the longest length built) with K below 2^47.
     fn accepts(&self, form: &Form) -> bool {
         self.takes(form)
     }
@@ -826,12 +826,12 @@ mod tests {
     /// card; a batch whose m is above the longest length goes to the processor whole. Needs no card.
     #[test]
     fn forms_outside_the_table_are_routed_to_the_processor() {
-        // At m = 16,568 a 40-bit K makes 5,000 digits, K = 3 only 4,989.
-        let m = 16568;
+        // At m = 6,604 a 40-bit K makes 2,000 digits, K = 3 only 1,989.
+        let m = 6604;
         let k40 = ((1u64 << 39) + 1..).step_by(2).find(|&k| !has_3_or_5(k, m, false)).unwrap();
         assert!(!has_3_or_5(3, m, false));
         let fs = [form(3, m), form(k40, m), form((1 << 47) + 1, m)];
-        assert!(fs[0].digits() < 5000 && fs[1].digits() >= 5000);
+        assert!(fs[0].digits() < crate::arith::MIN_DIGITS && fs[1].digits() >= crate::arith::MIN_DIGITS);
         let (card, cpu) = route(&fs);
         assert_eq!(card, vec![(1, k40)]);
         assert_eq!(cpu, vec![0, 2]);

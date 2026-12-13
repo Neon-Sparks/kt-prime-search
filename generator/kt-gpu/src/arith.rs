@@ -33,8 +33,10 @@ pub const J2: usize = 5;
 pub const LB: usize = 16;
 /// K must be below 2^47.
 pub const K_BITS: u32 = 47;
-/// The smallest size the card takes, in decimal digits.
-pub const MIN_DIGITS: u64 = 5_000;
+/// The smallest size the card takes, in decimal digits: 2,000 since T70 (the row of length 2^10 with two primes at
+/// 26 bits per digit holds 2,000 to about 3,980 digits; there the card made 5 to 8 times the processor's tests a
+/// second). 5,000 before.
+pub const MIN_DIGITS: u64 = 2_000;
 /// How far above 2^d a digit may be on the card (the bound the table is sized with).
 pub const DIGIT_SLACK: u64 = 1 << 12;
 
@@ -229,7 +231,8 @@ type Row = (u32, u32, usize, &'static [u32], u32, usize, usize);
 /// there the coefficients' bound leaves at most 20 bits per digit, and with so few K·2^m + 1 no longer fits
 /// ([`fits_signed`]: a value after the carries, up to 2^d + len, must stay at most 2(2^d − 1)), so those sizes take
 /// the three-prime rows, which hold both signs.
-const TABLE: [Row; 32] = [
+const TABLE: [Row; 33] = [
+    (2, 26, 1 << 10, &[], 10, 64, 2048),
     (2, 25, 1 << 11, &[], 11, 128, 1024),
     (2, 17, 1 << 12, &[], 12, 256, 1024),
     (2, 21, 1 << 12, &[], 12, 256, 1024),
@@ -352,7 +355,7 @@ pub fn fits_signed(primes: u32, d: u32, len: usize, m: u32, plus: bool) -> bool 
     fits(primes, d, len, m) && (!plus || (tmax <= 2 * ((1u128 << d) - 1) && (3 * NK as u128 + 1) * tmax * tmax < 1u128 << 64))
 }
 
-/// The arithmetic for a form, or None when the card's table has no row for it (below 5,000 digits, or above
+/// The arithmetic for a form, or None when the card's table has no row for it (below [`MIN_DIGITS`], or above
 /// the longest length) or K is 2^47 or more. With two primes a size takes the first row of the table that holds
 /// it: the smallest length, and at one length the narrowest digits of the rows there.
 /// Three primes are taken where their row (the first of the table's three-prime rows that fits) is half the length
@@ -728,7 +731,7 @@ pub(crate) mod tests {
             assert!(e.contains("2^24") && e.contains(&largest_m().to_string()) && e.contains("roots of unity"), "{e}");
         }
         assert!(arith_tuned(&form(1 << 47, 33178), &Tuning::default()).unwrap_err().contains("2^47"));
-        assert!(arith_tuned(&form(K, 9_930), &Tuning::default()).unwrap_err().contains("5000 digits"));
+        assert!(arith_tuned(&form(K, 3_000), &Tuning::default()).unwrap_err().contains("2000 digits"));
         // Joined kernels' columns that do not divide.
         let e = arith_tuned(&form(K, m200), &Tuning { jw: Some(48), ..t(&[4], 12) }).unwrap_err();
         assert!(e.contains("48"), "{e}");
@@ -872,13 +875,38 @@ pub(crate) mod tests {
         assert_eq!(local_memory_need(&arith_for(&form(K, SIZES[2])).unwrap()), 8 * 16 * 66);
     }
 
+    /// T70: below 5,000 digits. Two primes at 26 bits per digit at length 2^10 from [`MIN_DIGITS`] to the row's last
+    /// m (about 3,980 digits), then the row of 2^11 as from 5,000 digits (T69); nothing below the limit.
+    #[test]
+    fn arith_for_below_5000_digits() {
+        let row = |d, len_log: u32, lwg, batch| Arith { primes: 2, d, len: 1 << len_log, outer: vec![], local: len_log, lwg, batch, join: JOIN };
+        let (row10, row11) = (row(26, 10, 64, 2048), row(25, 11, 128, 1024));
+        let at = |m: u32| arith_for(&form(K, m));
+        assert_eq!(MIN_DIGITS, 2_000);
+        let first = m_for(K, MIN_DIGITS);
+        assert_eq!(at(first - 1), None, "below the limit");
+        let last10 = largest_m_of(&row10);
+        println!("2^10: two primes at 26 bits from {} to {} digits (m = {first} to {last10})", form(K, first).digits(), form(K, last10).digits());
+        assert!((3_900..4_100).contains(&form(K, last10).digits()));
+        for m in [first, m_for(K, 3_000), last10] {
+            assert_eq!(at(m), Some(row10.clone()), "m = {m}");
+            assert!(fits_signed(2, 26, 1 << 10, m, true), "K*2^m + 1 at m = {m}");
+        }
+        for m in [last10 + 1, m_for(K, 4_500), m_for(K, 5_000)] {
+            assert_eq!(at(m), Some(row11.clone()), "m = {m}");
+        }
+        // The timing tool below the limit says where the card starts.
+        let e = arith_tuned(&form(K, first - 1), &Tuning::default()).unwrap_err();
+        assert!(e.contains("2000 digits"), "{e}");
+    }
+
     #[test]
     fn arith_for_refuses() {
         // K = 2^47 (and above).
         assert_eq!(arith_for(&form(1 << 47, 33178)), None);
         assert_eq!(arith_for(&form((1 << 47) + 1, 33178)), None);
-        // 3,000 digits: below the table (5,000 digits).
-        assert_eq!(arith_for(&form(K, 9_930)), None);
+        // 914 digits: below the table (2,000 digits).
+        assert_eq!(arith_for(&form(K, 3_000)), None);
         // Above the longest length built (2^24 at 30 bits with three primes: about 75.7 million digits).
         assert_eq!(arith_for(&form(K, 300_000_000)), None);
         let top = largest_m();
@@ -954,7 +982,8 @@ pub(crate) mod tests {
         let wide = TABLE.iter().find(|r| r.0 == 2 && r.1 == 21 && r.2 == 1 << 12).map(row_arith).expect("the row of 21 bits");
         let (last17, last21, last25, last30) = (limit(2, 1 << 12), largest_m_of(&wide), largest_m_of(&top2(1 << 12)), limit(3, 1 << 12));
         assert!(last17 < last21 && last21 < last25 && last25 < last30);
-        // Length 2^11 (T69) below it: two primes from 5,000 digits, then three primes, then 2^12 at 17 bits.
+        // Length 2^11 (T69) below it: two primes from about 4,000 digits (below, the row of 2^10, T70), then three
+        // primes, then 2^12 at 17 bits.
         let (last11, last11_3) = (limit(2, 1 << 11), limit(3, 1 << 11));
         assert!(last11 < last11_3 && last11_3 < last17);
         for m in [16_700, last11] {
@@ -982,6 +1011,7 @@ pub(crate) mod tests {
         );
         // The two-prime rows bit for bit (T49's and T53's, then the two rows of 2^19 and 2^20).
         let old = [
+            (26, 1 << 10, &[][..], 10, 64, 2048),
             (25, 1 << 11, &[][..], 11, 128, 1024),
             (17, 1 << 12, &[][..], 12, 256, 1024),
             (21, 1 << 12, &[][..], 12, 256, 1024),
@@ -1006,6 +1036,9 @@ pub(crate) mod tests {
             .map(|&(d, len, outer, local, lwg, batch)| Arith { primes: 2, d, len, outer: outer.to_vec(), local, lwg, batch, join: JOIN })
             .collect();
         assert_eq!(rows(2), want);
-        assert_eq!(rows(3), (11..=24).map(row3).collect::<Vec<_>>());
+        // Three primes: the table's rows from 2^11; at 2^10, where the table has none (T70: no faster than the
+        // two-prime row of 2^11), the two-prime row's settings, which only `--primes 3` of the timing tool takes.
+        let ten = Arith { primes: 3, d: 30, ..row2(1 << 10) };
+        assert_eq!(rows(3), std::iter::once(ten).chain((11..=24).map(row3)).collect::<Vec<_>>());
     }
 }

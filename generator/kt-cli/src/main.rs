@@ -634,7 +634,7 @@ struct HuntOpts {
     /// kinds of a base b, the tests of later members run on the processor). auto (default): the graphics card where one is found, the hunt is one
     /// it can run (as for gpu), it passes its check and it makes more tests per second in its batch trial than the
     /// processor in its load trial; otherwise the processor, and one line says why. cpu: the processor. gpu: the graphics card
-    /// that --card names, for record hunts in the checked order inside the card's table (5000 to about 75,700,000
+    /// that --card names, for record hunts in the checked order inside the card's table (2000 to about 75,700,000
     /// digits, K below 2^47); the card's kernels are checked at the hunt's size and a short batch trial picks the
     /// batch and gives the test time the sieve depth is set by; no card, or a failed check, is an error. The device
     /// may change when a tag is resumed. The kinds of a base b: gpu runs the Fermat tests of every member of
@@ -1411,10 +1411,11 @@ fn card_refusal(cfg: &HuntConfig, plan: &search::Plan, existing: Option<&HuntRec
     if kt_gpu::arith_for(&first).is_none() || kt_gpu::arith_for(&last).is_none() {
         let top = Form { k: last.k.clone(), m: kt_gpu::arith::largest_m() }.digits();
         return Ok(Some(format!(
-            "{} digits (K of up to {} bits) is outside the card's table, which covers 5000 digits to {top} digits \
+            "{} digits (K of up to {} bits) is outside the card's table, which covers {} digits to {top} digits \
              with K below 2^{}",
             plan.digits,
             last.k.significant_bits(),
+            kt_gpu::arith::MIN_DIGITS,
             kt_gpu::arith::K_BITS
         )));
     }

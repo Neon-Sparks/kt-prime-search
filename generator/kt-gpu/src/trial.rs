@@ -64,11 +64,12 @@ pub fn batch_trial(card: &mut Card, form: &Form, secs: f64) -> Result<DeviceRepo
 pub fn batch_trial_signed(card: &mut Card, form: &Form, plus: bool, secs: f64) -> Result<DeviceReport> {
     let a = arith_for(form).ok_or_else(|| {
         format!(
-            "the graphics card has no row of its table for {} digits (K = {}, m = {}); its table covers 5000 digits \
+            "the graphics card has no row of its table for {} digits (K = {}, m = {}); its table covers {} digits \
              to the longest length built, K odd and below 2^{K_BITS}",
             form.digits(),
             form.k,
-            form.m
+            form.m,
+            crate::arith::MIN_DIGITS
         )
     })?;
     let (k0, m) = (form.k.to_u64().expect("below 2^47"), form.m);

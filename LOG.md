@@ -1759,3 +1759,16 @@ what each allows. Open from here: whether the card should take sizes below 5,000
 hold up to about 4,600 digits with three primes; the limit of 5,000 was set when the card met the processor
 there, T59); and the order of the follow-up tests of a twin hunt (the +1 partner could be tested before the
 −1 number is proved, since it is composite nearly every time).
+
+13 Dec 2026 (late afternoon): **T70**, the card below 5,000 digits. The limit of 5,000 dated from T59, when card
+and processor met near there; T69 doubled the card's rate at that size and nobody had asked the limit again. A
+row of length 2^10 (two primes at 26 bits, to 3,979 digits) ran at once and passed the check against GMP at
+0.051 microseconds per squaring per number, half the row of 2^11. Twin hunts, the same 10,240 or 20,480 tests on
+both devices: the card 5.62, 7.76, 5.15 and 5.74 times the processor's tests a second at 2,000, 3,000, 4,000 and
+4,500 digits (2,540 and 1,711 a second at the first two), the same primes on both, no failed check, 1.00 at the
+5,000-digit control. All five predictions met; the limit is 2,000 digits. A three-prime row of 2^10 was timed
+and left out (4% at best over the row of 2^11). My predictions (2 times, 1.5 times) were far too low: I took
+T67's processor rate and did not work out the card's side. Lesson of T68 to T70 together: each limit and each
+row of the card's table was right when it was set and stayed while everything round it moved; after a change of
+this kind the neighbouring limits need asking again. Not done: sizes below 2,000 digits (a row of 2^9); whether
+the 20 to 45 s a card hunt needs to start can be cut (the check and the trial run at every new tag).
