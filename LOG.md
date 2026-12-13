@@ -1823,3 +1823,10 @@ front_end 18, gpu_commands 34, gui 12, icon 1, installed 1; kt-core 373 (19 igno
 16, base_hunts 6, card_vs_model 14, general_card 26, general_hunts 8, hunts 13, long_rows 1, sparse_card 14,
 spiral_card 19, trial 3, whole_tests 28; none failed; the linter clean. The comment of the size table was
 changed after that run; the linter and kt-gpu's 65 unit tests were run again on it.
+
+13 Dec 2026, 19:00 UTC: **version 1.2.0 published.** Release commit `de6d6fc` on `v2`; its public build passed
+(Linux and Windows, tests included); tag `v1.2.0` pushed 18:30 UTC; the tag's build passed and made the release:
+a full release, the newest, with the Windows installer, the Windows zip, the Linux archive and the SHA-256
+file, and the change log's 1.2.0 section as its text (checked through the public interface). `main` is still
+at 1.1.0: its fast-forward waits for the author's word, as does installing 1.2.0 on the test PC. Next: the
+background sieve of H6 (`research/stage2_novel_ideas.md`).
