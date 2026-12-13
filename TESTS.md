@@ -4164,3 +4164,53 @@ the two. Both give the same rate within about a tenth.
     `gpu_commands` 34 passed; clippy without warnings. Not run again: the card suites of the other families
     (their settings are pinned by the two tests above), kt-core's and the rest of kt-cli's suites (no source of
     theirs changed).
+
+## T69: the widest digits for the card's two-prime rows, and rows of length 2^11
+
+- **Registered:** 13 Dec 2026, before any of its runs. Old build: the release build of `v2` at `837cef7` (T68's
+  new build; a copy kept outside the repository). New build: the same with more rows in the table of
+  `kt-gpu/src/arith.rs`.
+- **What is tried, and why:** T68 found sizes that ran on a longer transform than they need. Two more places of
+  the same kind, read off the table's own bounds (`fits`), not measured yet:
+  1. *Wider digits with two primes.* The two-prime rows hold 21 bits per digit at every length from 2^12 to
+     2^20. The bound on the coefficients (the number of digits times the square of a digit must stay below the
+     product of the two primes) allows 25 bits at 2^12, 24 at 2^13 and 2^14, 23 at 2^15 and 2^16 and 22 at 2^17
+     and 2^18 (21 at 2^19 and 2^20, as now). A row at the widest digits holds larger numbers at the same length:
+     up to about 15,390 digits at 2^12 (now 12,930), 29,570 at 2^13 (25,870), 59,160 at 2^14 (51,770), 113,400
+     at 2^15 (103,550), 226,850 at 2^16 (207,130), 434,000 at 2^17 (414,280) and 868,000 at 2^18 (828,570). The
+     sizes between each pair of figures run today on three primes at the same length, which do about half as
+     much work again per squaring.
+  2. *Length 2^11.* The shortest row is 2^12, sized for 10,000 digits, and takes every size from 5,000 digits.
+     A row of 2^11 with two primes at 25 bits would hold up to about 7,680 digits, and one with three primes at
+     30 bits up to about 9,210.
+  Candidate rows: the seven two-prime rows of point 1, each with the passes, local stages, work group and batch
+  of the present row of its length and placed after it (so every size a present two-prime row holds keeps that
+  row); and the two rows of 2^11 of point 2, all eleven stages local. The rule of `arith_for` is not changed.
+- **Method:**
+  1. `kt bench --device gpu` (2,000 squarings, median of three runs, each checked against GMP by the tool) at
+     6,000 and 8,500 digits (2^11), 14,000, 28,000, 56,000, 110,000, 220,000, 425,000 and 850,000 digits (wider
+     digits), with the old build and with the candidate rows; for the rows of 2^11 a handful of work groups and
+     batches. A candidate row goes into the table only if its squarings are faster than what its sizes take in
+     the old build, and only if the tool's check against GMP passes.
+  2. Hunts, old build against new, with `logs/t69.py`: `kt hunt record --kind twin --digits D --seed 69 --depth
+     1e7 --max-tests N --device gpu` at 5,000, 6,000 and 7,000 digits (N = 3,072), 8,500 (2,048), 14,000
+     (1,024), 28,000 (512), 56,000 (256), 110,000 (64) and 220,000 digits (32), and as controls at 10,000
+     (3,072), 20,000 (512) and 50,000 digits (128), whose rows do not change. The rate is the tests of K·2^m − 1
+     over the seconds of testing. The bands at 2^17 and 2^18 get no hunt (a test there takes minutes); step 1's
+     timings stand for them.
+  3. `kt selftest --device gpu` on the new build, and the table's and the card's tests in the suites for each
+     new row (both signs against the model, squarings against GMP, whole tests with the processor's verdicts).
+- **Predictions** (each can fail):
+  1. Every run ends with exit code 0 and no failed check, and at each size the old and the new build find the
+     same number of primes K·2^m − 1 among the same tests.
+  2. Wider digits: the new build makes at least 1.25 times the old build's tests a second at 14,000, 28,000,
+     56,000, 110,000 and 220,000 digits.
+  3. Length 2^11: the new build makes at least 1.3 times the old build's tests a second at 5,000, 6,000 and
+     7,000 digits. (At 8,500 digits, where only three primes hold the number at 2^11, the gain is reported
+     without a prediction: three primes at 2^11 may be no faster than two at 2^12.)
+  4. At 10,000, 20,000 and 50,000 digits the two builds are within 5% of each other.
+  5. The card's self-test passes on the new build.
+- **Failure:** any prediction not met. A candidate row that is not faster in step 1, or that the kernels cannot
+  run, is left out; the sizes it would have served are then judged by what they take instead.
+- **What it does not show:** the other kinds of K·2^m (they share the table); whether the card should take sizes
+  below 5,000 digits (not tried here); hunts in the bands at 2^17 and 2^18; another card; a thorough tuning.
