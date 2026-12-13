@@ -35,7 +35,8 @@ Each version's section is also the text of its release on GitHub.
   entry of 2^11 takes the sizes from there. Measured with twin hunts (T70; an RTX 4070 against the test PC's
   processor with 12 threads, the same tests on both): 2,540 against 452 tests per second at 2,000 digits, 1,711 against 221 at
   3,000, 561 against 109 at 4,000 and 554 against 97 at 4,500; the same primes, no failed check; unchanged at
-  5,000 digits. The card's check and trial at a hunt's start cost 20 to 45 seconds. `--device auto` still
+  5,000 digits. The card's check and trial at a hunt's start took 14 seconds at a size not run before and about 2 seconds after
+  that (the card's programs are compiled for each size and kept by its driver). `--device auto` still
   measures both devices and takes the faster; messages that named 5000 digits as the start of the card's table
   now name 2000, and `kt kinds --json` gives 2000 as the card's lower limit for these kinds.
 

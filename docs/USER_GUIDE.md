@@ -734,7 +734,9 @@ depends on how many primes it meets: each is followed by tests on the processor.
 **From 2,000 to 5,000 digits** (from 1.2; test T70, 10,240 or 20,480 tests a size): the card takes these sizes
 too. Twin hunts made 2,540, 1,711, 561 and 554 tests per second on the card at 2,000, 3,000, 4,000 and 4,500
 digits; the processor with 12 threads made 452, 221, 109 and 97 in the same tests. The card's check and trial at
-the start of a hunt take 20 to 45 seconds, so a hunt of a few seconds is quicker on the processor; `--device
+the start of a hunt took 14 seconds at a size not run before (the card's programs are compiled for each size,
+and the card's driver keeps them) and about 2 seconds after that, so a hunt of a few seconds is quicker on the
+processor; `--device
 auto` measures both and takes the faster.
 
 The expected times are averages: the hunt's own estimate at the measured rate (`expected time to next

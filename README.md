@@ -182,9 +182,9 @@ shutdown, and a launcher without a console window (on Windows a console window s
   an entry of a quarter of the 10,000-digit length for 2,000 to about 4,000 digits, twin hunts on the card made
   2,540, 1,711, 561 and 554 tests per second at 2,000, 3,000, 4,000 and 4,500 digits, where the processor (12
   threads) made 452, 221, 109 and 97 in the same tests: 5.6, 7.8, 5.2 and 5.7 times. The same primes on both
-  devices (136, 84, 41 and 21), no failed check in 143,360 tests; unchanged at 5,000 digits. A card hunt's start
-  (the card's check and trial) costs 20 to 45 seconds, so runs of a few seconds gain nothing. One kind, one card,
-  one processor; `--device auto` still measures both and takes the faster.
+  devices (136, 84, 41 and 21), no failed check in 143,360 tests; unchanged at 5,000 digits. At a size it has not run
+  before, a card hunt's start takes about 14 seconds (the card's programs are compiled for the size; about 2
+  seconds at a size run before), so a hunt of a few seconds gains nothing. One kind, one card, one processor; `--device auto` still measures both and takes the faster.
 - **Three primes on the card** (T55): in some size bands (about 51,800 to 73,900, 103,600 to 147,900, 207,100
   to 295,900, 414,300 to 591,800, 828,600 to 1,183,700 and 1,657,200 to 2,367,400 digits, and above about 3.3
   million) the card's arithmetic uses three primes at half the transform length, by itself. After 1.1.0 (T68, T69) the bands are about 7,700 to 9,200, 15,400 to 18,500, 29,600 to 37,000, 59,200 to 73,900, 113,400 to 147,900, 226,900 to 295,900, 434,000 to 591,800 and 868,000 to 1,183,700 digits, then as before. In the four bands below 600,000 digits a squaring took 63% to 75% of the two-prime time (timed

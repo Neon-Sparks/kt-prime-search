@@ -4364,6 +4364,15 @@ the two. Both give the same rate within about a tenth.
     falls with the size at a fixed length, so a row of 2^9 would be needed; the start of a card hunt costs 20 to
     45 s here, most of it the sieve's start and the card's check and trial, which a hunt of seconds does not
     earn back; `--device auto` still decides by its trials).
+  - **Correction (13 Dec 2026, an hour later):** the sentence above on the start of a card hunt is wrong about
+    where the time goes. Measured after T70 with short hunts (not registered; the hunts' own start-up lines):
+    the card's check and trial took 1.9 s at 2,000 digits and 2.1 s at 5,000 (sizes run before) and 14.2 s at
+    2,345 digits, a size never run (check 3.4 s, trial 10.8 s), then 1.8 s when the same hunt was started
+    again. The card's programs are compiled with the size and the batch in them, two programs for each of the
+    check's batch and the trial's three, and the card's driver keeps what it compiled. The rest of the 20 to 45 s
+    in the table's last column is the sieve of the whole range of K to 10^7 before the first test (4.7 s for 160
+    million K at 2,000 digits, 40 s for 1,000 million K at 5,000), which the processor's runs paid as well
+    (their column shows it), and at 2,000, 4,000 and 4,500 digits about 13 s of first compiles.
   - New tests in the suites: the table's choice from 2,000 to 5,000 digits, the row's limits and both signs
     (`arith_for_below_5000_digits`); the row on the card for both signs as the model and 200 squarings as GMP at
     2,100, 3,000 and 3,900 digits (`card_row_of_2_10_equals_model`); 24 whole tests with the processor's verdicts

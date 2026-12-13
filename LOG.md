@@ -1772,3 +1772,21 @@ T67's processor rate and did not work out the card's side. Lesson of T68 to T70 
 row of the card's table was right when it was set and stayed while everything round it moved; after a change of
 this kind the neighbouring limits need asking again. Not done: sizes below 2,000 digits (a row of 2^9); whether
 the 20 to 45 s a card hunt needs to start can be cut (the check and the trial run at every new tag).
+
+13 Dec 2026 (early evening): **two points looked at and set aside, and one statement of mine corrected.**
+(1) *A card hunt's start.* I had written in T70's result, the README, the user guide and the change log that the
+card's check and trial cost 20 to 45 s. That was read off whole-run times without looking at the steps. The
+hunt's own start-up line says: 1.9 to 2.1 s at a size run before (check 0.3 s, trial 1.6 to 1.8 s), 14.2 s at a
+size never run (check 3.4 s, trial 10.8 s), 1.8 s on the second start. The card's programs carry the size and
+the batch as compiled-in constants, so each of the check's batch and the trial's three batches builds its own
+two programs (about 1.6 s each); the driver keeps them. The rest of the 20 to 45 s was the sieve of the whole K
+range to 10^7, which both devices pay. Texts corrected; T70's entry has a correction note. What could cut the
+14 s: building the missing programs at once on several threads, or passing the batch to the kernels as an
+argument so that the trial builds once. Not done: 12 s once per new size is nothing against a hunt, and the
+second means touching every kernel. (2) *The order of a twin hunt's follow-up tests* (the +1 partner before the
+proof of the −1 number). Set aside: in T70's hunts of ten batches or more the card's own calls were 91% to 97%
+of the testing time, with a prime every 150 to 540 tests, so the follow-up on the processor already runs
+beside the card and does not hold it; only runs of one or two batches (T68, T69) show it. Changing the order
+would also make the count of −1 primes a count of probable primes unless each is still proved, for no gain in a
+long hunt. Lesson: T69's failed prediction and my wrong start-up sentence have the same cause: a whole-run
+figure of a short run taken for the thing itself.
