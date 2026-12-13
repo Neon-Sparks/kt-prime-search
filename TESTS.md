@@ -4017,3 +4017,29 @@ the two. Both give the same rate within about a tenth.
   any number of the list today. The largest prime of these runs: 713959235169·2^33176 − 1 (10,000 digits),
   proved with a certificate that `kt recheck` accepted; it was made in a scratch folder for the timing and is
   not kept.
+
+## T67: a twin hunt on the processor and one on the card, each alone and both at once
+
+- **Registered:** 13 Dec 2026, before any of its runs. Build: the release build of `v2` at this commit's parent
+  plus nothing else (the source of 1.1.0). The author asked on 13 Dec 2026 for ideas to find more primes per
+  hour; the first one (H1 in `research/stage2_novel_ideas.md`) is to let the processor test while the card
+  tests. Before anything is built, this measures what two separate hunts started at the same time already give,
+  which a user can do today with two tags.
+- **Question:** how many twin tests a second do the processor and the card make alone, and how many each when
+  both hunt at once, at 5,000, 10,000 and 20,000 digits, at the 65 W limit?
+- **Method:** with `logs/t67.py`: `kt hunt record --kind twin --digits D --depth 1e7 --device cpu` (seed 67)
+  and `--device gpu` (seed 68), each alone for `--minutes 1`, then both started together for `--minutes 3`.
+  The rate of a run is its tests of K·2^m − 1 over its seconds of testing (the record's `test_seconds` less the
+  session's `proof_seconds`). Nothing else runs on the PC.
+- **Predictions** (each can fail):
+  1. Every run ends with exit code 0 and no failed check.
+  2. Alone, the card makes more tests a second than the processor at all three sizes.
+  3. Side by side the card keeps at least 85% of its rate alone and the processor at least 60% of its own.
+  4. Both together make at least 1.25 times the tests of the faster device alone at 5,000 digits and at least
+     1.10 times at 20,000 digits.
+- **Failure:** any prediction not met. If prediction 4 fails, testing on both devices at once is not worth
+  building for twins at these sizes, and the processor's time on a card hunt goes to sieving instead.
+- **What it does not show:** one hunt that feeds both devices (two hunts cover two ranges and start up twice);
+  the two hunts do not begin testing at the same second (the card's check and trial take longer), so the first
+  part of the processor's three minutes is undisturbed and its side-by-side rate is flattered a little; other
+  kinds; sizes above 20,000 digits; a deeper sieve, which changes neither rate.
