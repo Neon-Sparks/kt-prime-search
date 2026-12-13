@@ -4,8 +4,27 @@ Each version's section is also the text of its release on GitHub.
 
 ## 1.1.0
 
-In work; not released yet.
+13 December 2026. The second full release. New people start with the beginner's guide (`BEGINNERS_GUIDE.md`);
+the user guide (`USER_GUIDE.md`) describes everything below. The tests of this release were kept short: the
+suites of the processor and the command line ran on the final source, the long suites of the graphics card ran
+on the source before the first two points below (the new option changes nothing in a hunt started without
+it), and T66 was cut short (`TESTS.md`).
 
+- **A hunt for pairs, triples or chains can keep the single primes it meets.** New option `--keep-singles`, and
+  in the window the tick box "Keep the single primes this hunt meets" under More settings, for the eight kinds
+  with more than one number per candidate (`twin`, `sophie`, `cunningham2`, `twin-sophie`, `chain3`, `chain3-2`,
+  `bitwin`, `cyclo`). Each number the hunt found prime, where the candidate as a whole is not a find, is written
+  to `<tag>.singles.txt` in the results folder: the number, its digits, its form and the test that decided it
+  (the Lucas–Lehmer–Riesel test, Proth's test or the N − 1 test, as for a find). The `single` event gives the
+  same to other programs. These primes get no certificate; `kt prove` gives one for any of them. Measured (T66):
+  at 3,000 digits a twin hunt on the processor met one such prime per 150 tests, and a certificate for each
+  would have cost 29% of the testing time, which is why the list has none. The list is far shorter than a hunt
+  for single primes would give, because the hunt's sieve drops a candidate when any of its numbers has a small
+  factor. A kind of one number refuses the option. Off by default; costs no test.
+- **A beginner's guide.** `docs/BEGINNERS_GUIDE.md`, for people who have never used a program of this kind: what
+  the program does, installing, a first hunt step by step, every setting of the window with what to choose when
+  unsure, what the screen shows while a hunt runs, what a find and its certificate are, and common questions.
+  It is in both downloads, and the Windows installer adds the Start-menu entry **kt beginner's guide**.
 - **The certificate names its prime and the hunt that found it.** After the proof, every certificate of the five
   formats now has one `number` line per number of the find, with the values filled in (`3*2^954-1`,
   `21088764^4096-21088764^2048+1`, `2^200-9*2^100+1`, `|(34+118i)^4-i|^2`), and then the settings of the hunt:

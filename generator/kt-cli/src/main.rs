@@ -665,6 +665,15 @@ struct HuntOpts {
     /// --a-lo/--a-hi).
     #[arg(long, value_parser = ["auto", "on", "off"], default_value = "auto")]
     next_window: String,
+    /// Keep the single primes the hunt meets (1.1.0). For the kinds with more than one number per candidate
+    /// (twin, sophie, cunningham2, twin-sophie, chain3, chain3-2, bitwin, cyclo): every number of a candidate that
+    /// the hunt found prime, where the candidate as a whole is not a find, is written to <tag>.singles.txt in the
+    /// results folder: the number, its digits, its form and the test that decided it. These primes get no
+    /// certificate (kt prove gives one for any of them). The hunt's sieve drops a candidate when any of its
+    /// numbers has a small factor, so this list holds far fewer primes than a hunt for single primes of the same
+    /// form would find. Costs no test. Refused for a kind of one number, where every prime met is a find.
+    #[arg(long)]
+    keep_singles: bool,
     /// text (default): the lines for people on standard output. json: one JSON object per line on standard output
     /// for every event of the hunt (see docs/PROGRESS_JSON.md), and the lines for people on standard error. Either
     /// way the hunt keeps <results>/<tag>.status.json up to date and stops when `stop` is written into
@@ -1608,6 +1617,7 @@ fn started_settings(t: &Target, o: &HuntOpts, threads: usize) -> serde_json::Val
         "device": o.device,
         "card": o.card,
         "next_window": o.next_window,
+        "keep_singles": o.keep_singles,
     });
     match &t.mode {
         ModeSpec::Record { k_bits, k_count, exact } => {
@@ -1634,8 +1644,21 @@ fn hunt_tag(o: &HuntOpts, default_tag: String) -> String {
     tag
 }
 
+/// `--keep-singles` for a hunt of a kind with `members` numbers per candidate: refused for one number.
+fn keep_singles(o: &HuntOpts, members: usize) -> Result<bool, String> {
+    if o.keep_singles && members < 2 {
+        return Err(format!(
+            "--keep-singles: kind {} has one number per candidate, so every prime it meets is a find; the option is for the \
+             kinds of pairs, triples and chains (kt kinds lists them)",
+            o.kind.name()
+        ));
+    }
+    Ok(o.keep_singles)
+}
+
 fn cmd_hunt(t: Target, o: &HuntOpts, tag: String) -> Result<(), String> {
     let kind = power2(o.kind, "kt hunt family")?;
+    let keep = keep_singles(o, o.kind.member_count())?;
     let results = o.results.clone().unwrap_or_else(default_results);
     let threads = threads_or_all(o.threads);
     emit(
@@ -1668,6 +1691,7 @@ fn cmd_hunt(t: Target, o: &HuntOpts, tag: String) -> Result<(), String> {
     cfg.reduce = o.reduce;
     cfg.chain = o.chain;
     cfg.spot_check = o.spot_check;
+    cfg.keep_singles = keep;
     cfg.next_window = match o.next_window.as_str() {
         "on" => Some(true),
         "off" => Some(false),
@@ -1968,6 +1992,7 @@ fn base_auto(cfg: &mut HuntConfig, spec: &BaseSpec, index: usize) -> Result<Opti
 fn cmd_hunt_base(t: Target, spec: BaseSpec, o: &HuntOpts, tag: String) -> Result<(), String> {
     let kind = spec.kind;
     let any = AnyKind::Base(kind);
+    let keep = keep_singles(o, any.member_count())?;
     if o.device == "gpu" {
         if let Some(why) = front::base_card_refusal(&t, &spec)? {
             return Err(format!("--device gpu: {why}; use --device cpu"));
@@ -2008,6 +2033,7 @@ fn cmd_hunt_base(t: Target, spec: BaseSpec, o: &HuntOpts, tag: String) -> Result
     cfg.max_tests = o.max_tests;
     cfg.batch = o.batch;
     cfg.reduce = o.reduce;
+    cfg.keep_singles = keep;
     cfg.next_window = match o.next_window.as_str() {
         "on" => Some(true),
         "off" => Some(false),
@@ -2230,6 +2256,7 @@ fn prove_sparse(kind: &'static SparseKind, level: u32, c: u64, cert: Option<&Pat
 fn cmd_hunt_sparse(t: Target, spec: SparseSpec, o: &HuntOpts, tag: String) -> Result<(), String> {
     let kind = spec.kind;
     let any = AnyKind::Sparse(kind);
+    keep_singles(o, any.member_count())?;
     let sample = if o.device == "gpu" {
         let s = front::sparse_card_sample(&kt_core::sparsehunt::plan_sparse(&t, &spec)?)
             .map_err(|why| format!("--device gpu: {why}; use --device cpu"))?;
@@ -2396,6 +2423,7 @@ fn prove_spiral(kind: &'static SpiralKind, p: SpiralParams, cert: Option<&Path>,
 fn cmd_hunt_spiral(t: Target, spec: SpiralSpec, o: &HuntOpts, tag: String) -> Result<(), String> {
     let kind = spec.kind;
     let any = AnyKind::Spiral(kind);
+    keep_singles(o, any.member_count())?;
     let sample = if o.device == "gpu" {
         let s = front::spiral_card_sample(&kt_core::spiralhunt::plan_spiral(&t, &spec)?)
             .map_err(|why| format!("--device gpu: {why}; use --device cpu"))?;

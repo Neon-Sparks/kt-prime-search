@@ -204,6 +204,46 @@ fn a_hunt_says_how_long_its_start_took() {
     }
 }
 
+/// 1.1.0, `--keep-singles`: a hunt of a kind with more than one number writes each number it found prime on its
+/// own to `<tag>.singles.txt`, says so in one line and in a `single` event each; a kind of one number refuses the
+/// option, since every prime it meets is a find.
+#[test]
+fn a_hunt_keeps_single_primes_where_asked() {
+    for (i, kind) in ["twin", "cyclo"].into_iter().enumerate() {
+        let dir = results(&format!("singles{i}"));
+        let r = dir.to_str().unwrap();
+        let o = kt(&["hunt", "record", "--kind", kind, "--digits", "300", "--tag", "s", "--results", r, "--finds", "1", "--device", "cpu", "--progress", "json", "--keep-singles"]);
+        assert_eq!(o.status.code(), Some(0), "{kind}: {}", text(&o));
+        let ev = events(&o.stdout);
+        let singles: Vec<&serde_json::Value> = ev.iter().filter(|e| e["event"] == "single").collect();
+        assert!(!singles.is_empty(), "{kind}: no single event in {:?}", names(&ev));
+        let list = std::fs::read_to_string(dir.join("s.singles.txt")).unwrap_or_else(|e| panic!("{kind}: the list: {e}"));
+        let lines: Vec<&str> = list.lines().filter(|l| !l.starts_with('#')).collect();
+        assert_eq!(lines.len(), singles.len(), "{kind}: {list}");
+        for (l, e) in lines.iter().zip(&singles) {
+            let f: Vec<&str> = l.split('\t').collect();
+            assert_eq!((f[0], f[1], f[2], f[3]), (e["text"].as_str().unwrap(), e["digits"].to_string().as_str(), e["label"].as_str().unwrap(), e["test"].as_str().unwrap()), "{kind}");
+        }
+        assert_eq!(singles.last().unwrap()["kept"], lines.len() as u64, "{kind}");
+        let err = String::from_utf8_lossy(&o.stderr);
+        assert!(err.lines().any(|l| l == "[s] the single primes this hunt meets are kept in s.singles.txt"), "{kind}: {err}");
+        // Without the option: no list and no such event.
+        let o = kt(&["hunt", "record", "--kind", kind, "--digits", "300", "--tag", "n", "--results", r, "--finds", "1", "--device", "cpu", "--progress", "json"]);
+        assert_eq!(o.status.code(), Some(0), "{kind}: {}", text(&o));
+        assert!(!dir.join("n.singles.txt").exists() && !names(&events(&o.stdout)).contains(&"single"), "{kind}");
+        std::fs::remove_dir_all(&dir).ok();
+    }
+    for kind in ["riesel", "cyclo-plus", "roof", "gspiral"] {
+        let dir = results("singles_refused");
+        let o = kt(&["hunt", "record", "--kind", kind, "--digits", "300", "--tag", "s", "--results", dir.to_str().unwrap(), "--finds", "1", "--device", "cpu", "--keep-singles"]);
+        let out = text(&o);
+        assert_ne!(o.status.code(), Some(0), "{kind}: {out}");
+        assert!(out.contains("--keep-singles") && out.contains("one number"), "{kind}: {out}");
+        assert!(!dir.join("s.json").exists(), "{kind}: refused before the hunt begins");
+        std::fs::remove_dir_all(&dir).ok();
+    }
+}
+
 /// Without `--progress json` standard output has the human lines and no JSON.
 #[test]
 fn human_output_without_progress_option() {

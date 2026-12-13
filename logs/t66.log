@@ -1,0 +1,5 @@
+== 09:32:32 riesel 3000 digits: exit 0, wall 23.4 s, 5 finds, 1.011 s proving (0.202 s each), 5 certificates accepted, failed checks 0, largest 713959040357*2^9924-1
+== 09:34:38 twin 3000 digits on cpu: exit 0, wall 125.9 s, 6000 tests of K*2^m-1, 40 prime (one per 150), 0 twins [], 27.7 s of testing, checks 6000, failed 0; proofs would be 29.1% of the testing time
+== 09:35:21 riesel 3000 digits: exit 0, wall 23.3 s, 5 finds, 1.006 s proving (0.201 s each), 5 certificates accepted, failed checks 0, largest 713959040357*2^9924-1
+== 09:37:28 twin 3000 digits on cpu: exit 0, wall 126.5 s, 6000 tests of K*2^m-1, 40 prime (one per 150), 0 twins [], 27.8 s of testing, checks 6000, failed 0; proofs would be 29.0% of the testing time
+== 09:45:23 riesel 10000 digits: exit 0, wall 442.2 s, 5 finds, 21.528 s proving (4.306 s each), 5 certificates accepted, failed checks 0, largest 713959235169*2^33176-1

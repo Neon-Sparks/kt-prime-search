@@ -1799,6 +1799,9 @@ pub const PART_SECS: f64 = 60.0;
 
 pub struct HuntConfig {
     pub target: Target,
+    /// 1.1.0: write the single primes a hunt for pairs, triples or chains meets to `<tag>.singles.txt`
+    /// (`crate::singles`). No effect for a kind of one member.
+    pub keep_singles: bool,
     /// What is searched for ([`crate::kind`]); the twin kind by default. Stored in the record of a new tag (as
     /// nothing for twin), and a resume with another kind is refused.
     pub kind: &'static dyn Kind,
@@ -1899,6 +1902,7 @@ pub enum Fault {
 impl HuntConfig {
     pub fn new(target: Target, tag: &str, results: &Path) -> HuntConfig {
         HuntConfig {
+            keep_singles: false,
             target,
             kind: crate::kind::twin(),
             depth: DepthRule::Auto,
@@ -2970,6 +2974,14 @@ fn hunt_locked(
     }
     let json_path = cfg.results.join(format!("{}.json", cfg.tag));
     let certs = cfg.results.join("certs");
+    // 1.1.0: the list of single primes met, for a kind of more than one member and where asked for.
+    let singles = std::cell::RefCell::new(if cfg.keep_singles && plan.kind.members().len() > 1 {
+        let list = crate::singles::Singles::open(&cfg.results, &cfg.tag)?;
+        say(&format!("[{}] the single primes this hunt meets are kept in {}", cfg.tag, crate::singles::file_name(&cfg.tag)));
+        Some(list)
+    } else {
+        None
+    });
     let (mut rec, sieve, prior_total) = if json_path.exists() {
         let mut rec = read_record(&json_path)?;
         if rec.kind_name() != plan.kind.name() {
@@ -3463,6 +3475,21 @@ fn hunt_locked(
                 }
                 let first_prime = tested.first().is_some_and(|t| t.0);
                 let found = tested.len() == kind_members.len() && tested.iter().all(|t| t.0);
+                // A member found prime where the whole group is not a find: a single prime, kept where asked for.
+                if let Some(list) = singles.borrow_mut().as_mut().filter(|_| !found && tested.iter().any(|t| t.0)) {
+                    let form = plan.form_of(at(idx))?;
+                    for (mb, _) in kind_members.iter().zip(tested).filter(|(_, t)| t.0) {
+                        let (text, digits) = (mb.text(&form), mb.value(&form).to_string_radix(10).len());
+                        match list.keep(&text, digits, &mb.label(), crate::kind::proof_name(*mb)) {
+                            Ok(true) => emit(
+                                "single",
+                                serde_json::json!({ "text": text, "digits": digits, "label": mb.label(), "test": crate::kind::proof_name(*mb), "index": idx, "kept": list.len() }),
+                            ),
+                            Ok(false) => {}
+                            Err(e) => return Ok(Err(e)),
+                        }
+                    }
+                }
                 rec.next_index = idx as u64 + 1;
                 rec.fft_fallbacks += out.stats.fft_fallbacks;
                 rec.max_fft_error = rec.max_fft_error.max(out.stats.max_error);
@@ -3956,6 +3983,43 @@ mod tests {
         cfg.max_tests = Some(4);
         let err = hunt(&cfg, &AtomicBool::new(false)).expect_err("resume with another sizing rule is refused");
         assert!(err.contains("exact_digits"), "{err}");
+        let _ = std::fs::remove_dir_all(&results);
+    }
+
+    /// 1.1.0, `keep_singles`: a twin hunt writes every K*2^m-1 it found prime whose K*2^m+1 is not to the list
+    /// `<tag>.singles.txt`, once each also over a restart; without the option there is no list.
+    #[test]
+    fn a_twin_hunt_keeps_the_single_primes_it_meets() {
+        let results = temp_results("singles");
+        let mut cfg = config(record_target(1), "s", &results, 4);
+        cfg.keep_singles = true;
+        cfg.twins = Some(2);
+        cfg.max_tests = Some(40);
+        let first = hunt(&cfg, &AtomicBool::new(false)).unwrap();
+        cfg.max_tests = None;
+        let rec = hunt(&cfg, &AtomicBool::new(false)).unwrap();
+        assert!(rec.tests_minus > first.tests_minus && rec.twins.len() == 2, "{} tests, {} twins", rec.tests_minus, rec.twins.len());
+        let text = std::fs::read_to_string(results.join("s.singles.txt")).expect("the list");
+        let lines: Vec<&str> = text.lines().filter(|l| !l.starts_with('#')).collect();
+        assert_eq!(lines.len() as u64, rec.minus_primes - rec.twins.len() as u64, "{text}");
+        assert!(lines.len() >= 2, "{text}");
+        let mut seen = std::collections::HashSet::new();
+        for l in &lines {
+            let f: Vec<&str> = l.split('\t').collect();
+            assert_eq!((f.len(), f[2], f[3]), (4, "K*2^m-1", "the Lucas–Lehmer–Riesel test"), "{l}");
+            assert!(seen.insert(f[0]), "{} twice", f[0]);
+            let (k, m) = f[0].strip_suffix("-1").and_then(|x| x.split_once("*2^")).expect("K*2^m-1");
+            let base = Integer::from_str_radix(k, 10).unwrap() << m.parse::<u32>().unwrap();
+            let (minus, plus) = (Integer::from(&base - 1u32), Integer::from(&base + 1u32));
+            assert_ne!(minus.is_probably_prime(30), rug::integer::IsPrime::No, "{l}");
+            assert_eq!(plus.is_probably_prime(30), rug::integer::IsPrime::No, "{l}: a twin is a find, not a single prime");
+            assert_eq!(f[1].parse::<usize>().unwrap(), minus.to_string_radix(10).len(), "{l}");
+            assert!(!rec.twins.iter().any(|t| t.k == k), "{l}");
+        }
+        // Without the option: no list.
+        let off = config(record_target(1), "off", &results, 4);
+        hunt(&off, &AtomicBool::new(false)).unwrap();
+        assert!(!results.join("off.singles.txt").exists());
         let _ = std::fs::remove_dir_all(&results);
     }
 

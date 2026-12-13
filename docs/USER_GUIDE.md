@@ -1,8 +1,8 @@
-# kt user guide (version 1.0.0)
+# kt user guide (version 1.1.0)
 
-This guide is for someone who has never used `kt`. It matches version 1.0.0. Type `kt --version` to see which
-version you have. Where the guide says "from 1.1.0", it describes the version in work, which is not released
-yet: a program built from the source code has it, the downloads of 1.0.0 do not.
+This guide is for someone who has never used `kt`. It matches version 1.1.0. Type `kt --version` to see which
+version you have. Where the guide says "from 1.1.0", the downloads of 1.0.0 and earlier do not have it. If you
+have never used a program of this kind, the [beginner's guide](BEGINNERS_GUIDE.md) is the shorter way in.
 
 Contents: [What it does](#what-kt-does-and-what-it-does-not) ·
 [Install](#install) · [The window](#the-window) · [Kinds of prime](#kinds-of-prime) ·
@@ -61,7 +61,8 @@ What it does not do:
   otherwise.
 - It does not promise a find. Large primes of these kinds are rare. At large sizes a search on one PC is
   expected to take years (see [Choosing a size](#choosing-a-size-and-what-to-expect)).
-- Version 1.0.0 is the first full release. It is checked and tested, and it is still being developed.
+- Version 1.0.0 was the first full release; this is 1.1.0. It is checked and tested, and it is still being
+  developed.
 
 ## Install
 
@@ -75,7 +76,7 @@ more slowly.
 
 ### Windows
 
-**With the installer** (`kt-1.0.0-windows-x86_64-setup.exe`):
+**With the installer** (`kt-1.1.0-windows-x86_64-setup.exe`):
 
 1. Run the installer. It does not need administrator rights. It installs for your user only, into
    `%LOCALAPPDATA%\Programs\kt`.
@@ -85,12 +86,14 @@ more slowly.
    - **kt** opens [the window](#the-window).
    - **kt command line** opens a command window in `kt-results`, with `kt` ready to use and a short welcome
      text.
-   - **kt user guide** opens this guide; **Uninstall kt** removes the program.
+   - **kt user guide** opens this guide; **kt beginner's guide** (from 1.1.0) opens the
+     [beginner's guide](BEGINNERS_GUIDE.md); **Uninstall kt** removes the program.
    From 1.1.0 the entries **kt** and **kt command line**, the window and the program's file show the program's
    icon: the letters kt on dark blue.
 4. At the end the installer offers to open the window at once.
 
-Installed files: `kt.exe`, this guide (`USER_GUIDE.md`), `PROGRESS_JSON.md` (the machine-readable output, for
+Installed files: `kt.exe`, this guide (`USER_GUIDE.md`), the beginner's guide (`BEGINNERS_GUIDE.md`, from 1.1.0),
+`PROGRESS_JSON.md` (the machine-readable output, for
 people who write their own front end), `CHANGELOG.md`, the licence (`LICENSE.txt`), the certificate checker
 (`recheck_cert.py`) and `welcome.cmd` (the welcome text). If the build needed other DLLs, they are beside
 `kt.exe`. No OpenCL library is installed.
@@ -98,21 +101,21 @@ people who write their own front end), `CHANGELOG.md`, the licence (`LICENSE.txt
 To remove `kt`: Windows Settings → Apps, or the Start-menu entry "Uninstall kt". The uninstaller also takes
 `kt` off your PATH. It does not delete `kt-results`: your records and certificates stay.
 
-**Without the installer** (`kt-1.0.0-windows-x86_64.zip`): unpack the zip anywhere and run `kt.exe` from that
+**Without the installer** (`kt-1.1.0-windows-x86_64.zip`): unpack the zip anywhere and run `kt.exe` from that
 folder (`kt gui` for the window). Nothing is written to the registry, and nothing is added to the PATH.
 
 Windows may warn that the installer or `kt.exe` comes from an unknown publisher, because the files are not
 signed. Check the file's SHA-256 first if you want to be sure it is the published file:
-`certutil -hashfile kt-1.0.0-windows-x86_64-setup.exe SHA256`, and compare with the SHA-256 file.
+`certutil -hashfile kt-1.1.0-windows-x86_64-setup.exe SHA256`, and compare with the SHA-256 file.
 
 ### Linux
 
-Download `kt-1.0.0-linux-x86_64.tar.gz`, check it with `sha256sum -c kt-1.0.0-SHA256SUMS.txt
+Download `kt-1.1.0-linux-x86_64.tar.gz`, check it with `sha256sum -c kt-1.1.0-SHA256SUMS.txt
 --ignore-missing`, then:
 
 ```
-tar -xzf kt-1.0.0-linux-x86_64.tar.gz
-cd kt-1.0.0-linux-x86_64
+tar -xzf kt-1.1.0-linux-x86_64.tar.gz
+cd kt-1.1.0-linux-x86_64
 install -D -m 755 kt ~/.local/bin/kt   # makes the folder if needed
 kt --version
 ```
@@ -325,6 +328,10 @@ names, also when it has been moved, for example into OneDrive; it is the folder 
 `~/kt-results` on Linux, unless you choose another folder in Settings, on New hunt, or with `kt gui --results`.
 Note that this differs from the command line, which without `--results` writes to `kt-results` in the folder
 you start it from (see [Where files are written](#where-files-are-written)).
+
+From 1.1.0 More settings ends, for the forms with more than one number, with the tick box **Keep the single
+primes this hunt meets** (`--keep-singles`; see [kt hunt record and kt hunt family](#kt-hunt-record-and-kt-hunt-family)).
+A hunt started with it goes on keeping its list when it is continued from the window.
 
 **What the window does not have yet.** Most options of a hunt are not in More settings: the number of K, the
 next window, the sieve depth, the arithmetic, the order of the tests, spot checks, the speed trial, the batch,
@@ -826,6 +833,7 @@ The range (record):
 | `--j J` | gmult: the power j of the multiplier (1 + i)^j, 1 to 64. | 1 |
 | `--a-lo` *n*, `--a-hi` *n* | The spiral kinds: the range of a, from a-lo up to (not including) a-hi, below 2^31. Needs `--l` and `--b`; the range then sets the size. | a window of the row in the band of a with exactly D digits, placed by the seed |
 | `--next-window auto`, `on` or `off` | What the hunt does when every survivor of its window is tested and no target or cap is reached. **on**: it sieves the next window (as many candidates, next to the windows before: first upwards, then downwards from the first window; to the first window's depth) and goes on with the same tag and record. For the powers of a base, roof and the spiral kinds the windows stay inside the band of the size; gm-norm and em-norm go on upwards in p. **off**: it stops with `range used up` (`survivors exhausted` in the record and the JSON). **auto**: on, unless `--k-count`, or a range of b, k, p or a, is given. May change when a tag is resumed. | auto |
+| `--keep-singles` | From 1.1.0, for the kinds with more than one number per candidate (`twin`, `sophie`, `cunningham2`, `twin-sophie`, `chain3`, `chain3-2`, `bitwin`, `cyclo`): each number the hunt found prime, where the candidate as a whole is not a find, is written to `<tag>.singles.txt` in the results folder (see [Where files are written](#where-files-are-written)). For a twin hunt these are the K·2^m − 1 that are prime while K·2^m + 1 is not. No certificate is written for them; `kt prove` gives one for any of them. The list is far shorter than a hunt for single primes of the same form would give: the sieve drops a candidate when any of its numbers has a small factor, and a later number is only tested when the ones before it are prime. Costs no test. Give it again when the tag is resumed (the window does that by itself). Refused for a kind of one number. | off |
 
 The range (family; twins only):
 
@@ -1079,6 +1087,7 @@ The files in the results folder:
 | File | What it is |
 |---|---|
 | `<tag>.json` | The record: settings, counts, the position reached, and the finds. It is also the checkpoint. For every kind, its finds are under the field name `twins` (a name kept from the first record format). |
+| `<tag>.singles.txt` | Only with `--keep-singles` (from 1.1.0): the single primes the hunt met. Three lines of explanation that begin with `#`, then one line per prime with four fields separated by tabs: the number written out, its decimal digits, its form, and the test that decided it. Each was found prime by the same test the hunt uses for its finds; none has a certificate. A prime is written once, also when the hunt is stopped and continued. |
 | `sieve/<tag>.sieve` | The candidates (K, b, k, p or a) left after the sieve of the first window. Needed to resume. |
 | `sieve/<tag>.w<N>.sieve` | The same for window N, once the hunt has moved on; only the current window's file is kept. |
 | `certs/<tag>_<K>_<m>.cert` | One certificate per proven find: `<tag>_<b>_<n>` for the powers of a base, `<tag>_<k>_<m>` for roof, `<tag>_<p>` for gm-norm and em-norm, `<tag>_<a>_<b>_<L>` for the spiral kinds. A certificate that fails its own re-check is renamed `….cert.failed`, and the find is listed as rejected. |
@@ -1509,7 +1518,7 @@ certificate. Please report failed checks and other problems there too, with the 
 
 ## Versions and updates
 
-- `kt --version` prints the version. Certificates name the version that wrote them (`program = kt 1.0.0`). The
+- `kt --version` prints the version. Certificates name the version that wrote them (`program = kt 1.1.0`). The
   window shows it on its Help screen.
 - What changed in each version is in `CHANGELOG.md` and on the Releases page.
 - Versions 0.x are pre-releases.

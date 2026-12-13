@@ -65,6 +65,7 @@ Name: "{userdocs}\kt-results"; Flags: uninsneveruninstall
 Name: "{group}\kt"; Filename: "{app}\kt.exe"; Parameters: "gui"; WorkingDir: "{userdocs}\kt-results"; Comment: "The kt window: start and watch prime searches"; Flags: runminimized
 Name: "{group}\kt command line"; Filename: "{cmd}"; Parameters: "/k ""{app}\welcome.cmd"""; WorkingDir: "{userdocs}\kt-results"; Comment: "A command window in the kt results folder"; IconFilename: "{app}\kt.exe"
 Name: "{group}\kt user guide"; Filename: "{win}\notepad.exe"; Parameters: """{app}\USER_GUIDE.md"""
+Name: "{group}\kt beginner's guide"; Filename: "{win}\notepad.exe"; Parameters: """{app}\BEGINNERS_GUIDE.md"""
 Name: "{group}\Uninstall kt"; Filename: "{uninstallexe}"
 
 [Run]

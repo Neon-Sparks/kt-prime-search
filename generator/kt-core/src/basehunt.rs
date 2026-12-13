@@ -1168,6 +1168,14 @@ pub(crate) fn hunt_base_locked(
     let next_window = cfg.next_window.unwrap_or(!plan.explicit);
     let json_path = cfg.results.join(format!("{}.json", cfg.tag));
     let certs = cfg.results.join("certs");
+    // 1.1.0: the list of single primes met, for a kind of more than one member and where asked for.
+    let mut singles = if cfg.keep_singles && kind.members().len() > 1 {
+        let list = crate::singles::Singles::open(&cfg.results, &cfg.tag)?;
+        say(&format!("[{}] the single primes this hunt meets are kept in {}", cfg.tag, crate::singles::file_name(&cfg.tag)));
+        Some(list)
+    } else {
+        None
+    };
     let settings = plan.settings(&cfg.depth);
     // The processor's path, when a new tag has chosen it already (the cost rule needs its test time).
     let mut chosen: Option<(BasePath, String)> = None;
@@ -1561,6 +1569,20 @@ pub(crate) fn hunt_base_locked(
                     }
                 }
                 let first_prime = out.tested.first().is_some_and(|t| t.1);
+                // A member proved prime where the whole group is not a find: a single prime, kept where asked for.
+                if let Some(list) = singles.as_mut().filter(|_| out.proofs.len() < kind.members().len()) {
+                    for &(m, _) in out.tested.iter().filter(|t| t.1) {
+                        let (text, digits) = (m.text(b, plan.n), m.value(b, plan.n).to_string_radix(10).len());
+                        match list.keep(&text, digits, m.label(), m.proof_name()) {
+                            Ok(true) => emit(
+                                "single",
+                                serde_json::json!({ "text": text, "digits": digits, "label": m.label(), "test": m.proof_name(), "index": idx, "kept": list.len() }),
+                            ),
+                            Ok(false) => {}
+                            Err(e) => return Err(fail(&mut rec, e)),
+                        }
+                    }
+                }
                 rec.next_index = idx as u64 + 1;
                 rec.fermat_prp += u64::from(out.prp);
                 rec.fermat_pseudoprimes += u64::from(out.prp && !first_prime);
@@ -1803,6 +1825,37 @@ mod tests {
         cfg.verbose = false;
         cfg.depth = DepthRule::Fixed(1 << 14);
         cfg
+    }
+
+    /// 1.1.0, `keep_singles`: a cyclo hunt writes every b^(2^n)-b^(2^(n-1))+1 it proved prime whose −1 number is
+    /// not prime to the list `<tag>.singles.txt`.
+    #[test]
+    fn a_cyclo_hunt_keeps_the_single_primes_it_meets() {
+        use crate::kind::base::BaseMember;
+        let (n, lo, hi) = (3, 2, 3000);
+        let results = temp_results("singles");
+        let mut cfg = config(ranged(&CYCLO, n, lo, hi), 0, "s", &results);
+        cfg.keep_singles = true;
+        let rec = hunt(&cfg, &AtomicBool::new(false)).unwrap();
+        let (plus, minus) = (BaseMember::CycloPlus, BaseMember::CycloMinus);
+        let want: Vec<String> = (lo..hi)
+            .filter(|&b| prp(&plus.value(b, n)) && !prp(&minus.value(b, n)))
+            .map(|b| format!("{}\t{}\t{}\t{}", plus.text(b, n), plus.value(b, n).to_string_radix(10).len(), plus.label(), plus.proof_name()))
+            .collect();
+        let text = std::fs::read_to_string(results.join("s.singles.txt")).expect("the list");
+        // The hunt's sieve drops a b when either number has a small factor, so the hunt meets only part of the
+        // range's +1 primes: every listed number is one of them, none twice, and their count is that of the −1
+        // tests that did not end in a find (a −1 number is tested only after its +1 number was proved prime).
+        let got: Vec<&str> = text.lines().filter(|l| !l.starts_with('#')).collect();
+        let all: std::collections::HashSet<&str> = want.iter().map(String::as_str).collect();
+        let distinct: std::collections::HashSet<&str> = got.iter().copied().collect();
+        assert!(got.iter().all(|l| all.contains(l)), "{got:?}");
+        assert_eq!(distinct.len(), got.len());
+        assert!(got.len() < want.len(), "the sieve for the pair leaves fewer");
+        let want = got;
+        assert!(want.len() >= 10 && !rec.twins.is_empty(), "{} single primes, {} finds", want.len(), rec.twins.len());
+        assert_eq!(want.len() as u64 + rec.twins.len() as u64, rec.tests_minus, "every +1 prime is a find or a single prime");
+        let _ = std::fs::remove_dir_all(&results);
     }
 
     fn ranged(kind: &'static BaseKind, n: u32, lo: u64, hi: u64) -> BaseSpec {

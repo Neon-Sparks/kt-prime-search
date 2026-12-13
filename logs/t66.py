@@ -51,7 +51,8 @@ def main():
                           "largest": "%s*2^%d-1" % (max(finds, key=lambda f: int(f["k"]))["k"], finds[0]["m"])}
         say("riesel %d digits: exit %d, wall %.1f s, %d finds, %.3f s proving (%.3f s each), %d certificates accepted, failed checks %d, largest %s" % (
             digits, p.returncode, wall, len(finds), ses["proof_seconds"], per_proof, accepted, rec["gerbicz_failures"], fact["riesel"]["largest"]))
-        for device in ("cpu", "gpu"):
+        # The card's twin hunt begins at 5,000 digits: below that only the processor is measured.
+        for device in ("cpu", "gpu") if digits >= 5000 else ("cpu",):
             folder = os.path.join(work, "twin_%d_%s" % (digits, device))
             p, wall = run(["hunt", "record", "--kind", "twin", "--digits", str(digits), "--seed", "66", "--max-tests", str(tests), "--device", device,
                            "--tag", "t", "--results", folder, "--progress", "json"])

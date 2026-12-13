@@ -1,6 +1,6 @@
 Install: copy the program to a folder on your PATH, for example  install -D -m 755 kt ~/.local/bin/kt
 (-D makes the folder if needed; the folder must be on your PATH, or run kt by its full path.)
-Then run  kt --version  and read USER_GUIDE.md; the certificate checker needs Python 3 and gmpy2 (pip install gmpy2).
+Then run  kt --version  and read BEGINNERS_GUIDE.md (if this is your first program of this kind) or USER_GUIDE.md; the certificate checker needs Python 3 and gmpy2 (pip install gmpy2).
 
 The window: run  kt gui  in a terminal. It serves a page on this computer only (127.0.0.1) and opens it in your
 default web browser through xdg-open, so a browser and xdg-open must be installed. With  kt gui --no-open  it only

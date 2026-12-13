@@ -50,7 +50,7 @@
       <button class="btn" type="button" id="welcome-go">Begin</button>
       <button class="btn out" type="button" id="welcome-skip">Skip</button>
     </div>
-    <p class="small muted gap-top">You can change all of this later in Settings.</p>
+    <p class="small muted gap-top">You can change the folder later in Settings.</p>
   </div>
 </section>
 
@@ -228,6 +228,11 @@
               <div class="check"><input type="checkbox" id="exact" checked><label for="exact"><b>Exactly this many digits</b></label></div>
               <div class="h">Every number found has exactly the size asked for. Without it, some may have one digit fewer.</div>
               <div class="o">--exact-digits</div>
+            </div>
+            <div class="opt" id="opt-singles">
+              <div class="check"><input type="checkbox" id="keep-singles"><label for="keep-singles"><b>Keep the single primes this hunt meets</b></label></div>
+              <div class="h">A hunt for pairs, triples or chains often finds one of the numbers prime on its own. With this box ticked, each such prime is written to a list in the results folder (the hunt's name with .singles.txt). They get no certificate; any of them can be proved under Tools, Prove a number. The list is short: the hunt only tests numbers that could still be a whole pair, triple or chain. It costs no time.</div>
+              <div class="o">--keep-singles</div>
             </div>
           </div>
         </details>
@@ -531,7 +536,7 @@
   <div class="panel">
     <h2>First steps</h2>
     <ol class="steps">
-      <li>On <b>New hunt</b>, pick how many primes together (Single, Double, Triple or Quadruple) and then the form. The forms are grouped by family: multiples of a power of two plus or minus 1 (K·2<sup>m</sup> ± 1), powers of a base b, and sums of a few powers of 2 or 3.</li>
+      <li>On <b>New hunt</b>, pick how many primes together (Single, Double, Triple or Quadruple) and then the form. The forms are grouped by family: multiples of a power of two plus or minus 1 (K·2<sup>m</sup> ± 1), powers of a base b, sums of a few powers of 2 or 3, and spirals on the square and triangular grids.</li>
       <li>Pick a size. Small sizes give finds quickly; large ones take much longer. <b>Before you start</b> shows the expected time per find once the speed of this PC is measured.</li>
       <li>Leave the device on Automatic, choose when to stop, and press <b>Start hunt</b>.</li>
       <li><b>Running</b> shows the hunt. Every find is proved by the program and gets a certificate in the results folder.</li>

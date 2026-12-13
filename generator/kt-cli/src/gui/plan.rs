@@ -18,6 +18,8 @@ pub struct HuntForm {
     pub seed: u64,
     pub k_bits: u32,
     pub exact_digits: bool,
+    /// 1.1.0: keep the single primes the hunt meets (`--keep-singles`; forms of more than one number).
+    pub keep_singles: bool,
     pub threads: Option<usize>,
     /// The size fields of the kind's family under More settings.
     pub size: SizeFields,
@@ -393,6 +395,7 @@ pub fn form_from_json(v: &Value) -> Result<HuntForm, Vec<FieldError>> {
         },
     };
     let exact_digits = v["exact_digits"].as_bool().unwrap_or(true);
+    let keep_singles = v["keep_singles"].as_bool().unwrap_or(false);
     let mut size = SizeFields::default();
     if let Ok(any) = kt_core::kind::any_by_name(&kind) {
         if !any.devices().contains(&"gpu") && device == "gpu" {
@@ -436,7 +439,7 @@ pub fn form_from_json(v: &Value) -> Result<HuntForm, Vec<FieldError>> {
         }
     }
     if errors.is_empty() {
-        Ok(HuntForm { kind, digits, device, card, stop, tag, seed, k_bits, exact_digits, threads, size })
+        Ok(HuntForm { kind, digits, device, card, stop, tag, seed, k_bits, exact_digits, keep_singles, threads, size })
     } else {
         Err(errors)
     }
@@ -471,11 +474,17 @@ pub fn hunt_args(f: &HuntForm, results: &Path) -> Vec<String> {
     if f.k_bits != 40 && kind.is_some_and(|k| k.power2().is_some()) {
         a.extend(["--k-bits".to_string(), f.k_bits.to_string()]);
     }
+    // The single primes met are kept: forms of more than one number only (the program refuses it for the others).
+    if f.keep_singles && kind.is_some_and(|k| k.member_count() > 1) {
+        a.push(KEEP_SINGLES.to_string());
+    }
     a.extend(device_args(&f.device, f.card, f.threads));
     a.extend(f.stop.args());
     a.extend(["--tag".to_string(), f.tag.clone(), "--results".to_string(), results.display().to_string()]);
     a
 }
+
+const KEEP_SINGLES: &str = "--keep-singles";
 
 /// What may change when a hunt is continued (H4 of the design): the stop rules, the device and the threads.
 #[derive(Clone, Debug, PartialEq)]
@@ -516,6 +525,13 @@ pub fn continue_args(started: &[String], c: &ContinueForm, results: &Path) -> Ve
         }
         a.push(s.clone());
         i += 1;
+    }
+    // A hunt that keeps its single primes goes on keeping them: its list is in the results folder (the program
+    // makes the file when a hunt with the option begins).
+    let tag = a.iter().position(|x| x == "--tag").and_then(|at| a.get(at + 1)).cloned();
+    if let Some(tag) = tag.filter(|t| !a.iter().any(|x| x == KEEP_SINGLES) && results.join(kt_core::singles::file_name(t)).exists()) {
+        let _ = tag;
+        a.push(KEEP_SINGLES.to_string());
     }
     a.extend(device_args(&c.device, c.card, c.threads));
     a.extend(c.stop.args());
@@ -771,6 +787,35 @@ mod tests {
             strings(&["hunt", "record", "--kind", "riesel", "--digits", "300", "--device", "cpu", "--finds", "none", "--minutes=5", "--tag", "r", "--results", "new"])
         );
         assert_eq!(display_command_of(&strings(&["py", "-3", "C:\\a b\\x.py"])), "py -3 \"C:\\a b\\x.py\"");
+    }
+
+    /// 1.1.0: the tick box "Keep the single primes this hunt meets" gives `--keep-singles` for a form with more
+    /// than one number; a hunt continued from its record keeps the option when its list exists.
+    #[test]
+    fn the_tick_box_keeps_single_primes() {
+        let flag = "--keep-singles".to_string();
+        let mut v = form();
+        assert!(!hunt_args(&form_from_json(&v).unwrap(), Path::new("res")).contains(&flag), "not ticked");
+        v["keep_singles"] = json!(true);
+        let a = hunt_args(&form_from_json(&v).unwrap(), Path::new("res"));
+        assert!(a.contains(&flag), "{a:?}");
+        let mut argv = vec!["kt".to_string()];
+        argv.extend(a);
+        assert!(crate::parse_cli(argv).is_ok(), "the command parses as kt parses it");
+        v["kind"] = json!("riesel");
+        assert!(!hunt_args(&form_from_json(&v).unwrap(), Path::new("res")).contains(&flag), "a form of one number");
+        let dir = std::env::temp_dir().join(format!("kt_plan_singles_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let rec = json!({ "tag": "x", "settings": { "mode": "record", "kind": "chain3", "digits": 300, "k_bits": 40, "seed": 9,
+                          "exact_digits": false, "depth": "100000" } });
+        let c = ContinueForm { device: "cpu".into(), card: 0, threads: None, stop: StopRules::default() };
+        assert!(!args_from_record(&rec, &c, &dir).unwrap().contains(&flag), "no list, no option");
+        std::fs::write(dir.join(kt_core::singles::file_name("x")), "# list\n").unwrap();
+        let a = args_from_record(&rec, &c, &dir).unwrap();
+        assert_eq!(a.iter().filter(|x| **x == flag).count(), 1, "{a:?}");
+        // A command that has the option already is not given it twice.
+        assert_eq!(continue_args(&a, &c, &dir).iter().filter(|x| **x == flag).count(), 1);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

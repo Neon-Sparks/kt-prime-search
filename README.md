@@ -12,9 +12,9 @@ each find that a separate small Python program re-checks. The first family runs 
 card; the other three can use a graphics card for the tests of their numbers too, with every proof on the processor. It can be used through a window (`kt gui`) or from the command
 line.
 
-**Status (12 Dec 2026): version 1.0.0, the first full release of `kt`; development goes on.** An earlier program
+**Status (13 Dec 2026): version 1.1.0, the second full release of `kt`; work on it pauses for a while after this version.** An earlier program
 (7 Dec 2026) reached 5,000 digits; `kt`, the program in this repository (called version 2 in the paper and the
-notes), has proven twins of 10,000 digits. Version 1.0.0 has
+notes), has proven twins of 10,000 digits. Version 1.1.0 has
 ready-made downloads for Windows and Linux (see [Install](#install)), 20 kinds of prime in four families, and a
 window front end, and runs the tests of the first family, and with `--device gpu` those of the powers of a base, on a graphics card
 through OpenCL where one is found.
@@ -33,11 +33,12 @@ automatically on Windows and Linux, and its fastest arithmetic on the processor 
 
 ## Install
 
-Ready-made downloads (the newest is 1.0.0, the first full release; 0.2.0 to 0.7.0 were pre-releases) are on the
+Ready-made downloads (the newest is 1.1.0; 1.0.0 was the first full release, 0.2.0 to 0.7.0 were pre-releases) are on the
 [Releases page](https://github.com/Neon-Sparks/kt-prime-search/releases): an installer and a zip for
-Windows, a tar.gz for Linux, and a file with the SHA-256 of each. The Windows installer adds a Start-menu entry
-**kt** that opens the window, and **kt command line** for typed commands. The
-[user guide](docs/USER_GUIDE.md) explains installing, the window, the kinds of prime, every command and option,
+Windows, a tar.gz for Linux, and a file with the SHA-256 of each. The Windows installer adds the Start-menu entries **kt** (opens the window), **kt command line** (for typed commands), **kt user guide** and **kt beginner's guide**. If you have never used a program of
+this kind, start with the [beginner's guide](docs/BEGINNERS_GUIDE.md): it goes from installing to a first find
+and explains every setting of the window in plain words. The
+[user guide](docs/USER_GUIDE.md) is the full reference: installing, the window, the kinds of prime, every command and option,
 and how to check a result. On the command line, an installed program writes a hunt's files to a folder
 `kt-results` in the folder the hunt is started from, unless `--results` or the environment variable
 `KT_RESULTS` names another; the window uses `Documents\kt-results` on Windows and `~/kt-results` on Linux. To
@@ -297,6 +298,7 @@ good k gives many more twins in a range of c, but not more twins per hour (test 
 | `logs/` | the output of the runs, and the scripts that started them where a run had one |
 | `TESTS.md`, `LOG.md`, `report/PAPER_TRACKER.md` | the tests with predictions and results; the dated log; where each result's evidence lives |
 | `research/` | notes on prior work and on ideas, with how far each source was read |
+| `docs/BEGINNERS_GUIDE.md` | the beginner's guide: first steps and every setting of the window in plain words |
 | `docs/USER_GUIDE.md` | the user guide |
 | `docs/PROGRESS_JSON.md` | the machine-readable output (`--progress json`, `--json`, the status, control and lock files) that the window and other programs read |
 | `installer/` | the files that make the Windows installer and the Linux download |
@@ -310,15 +312,18 @@ the window's second stage (0.4.0), the four spiral kinds with their elliptic-cur
 test for the powers of a base with deeper sieves for the eleven newer kinds (0.6.0), and the card's test
 for `cyclo-minus` and both numbers of `cyclo` (0.7.0), and the card's test for the sparse and spiral kinds with a
 measured choice between the card and the processor (1.0.0) have been built.
-Built on the branch `v2` for 1.1, not released yet: every certificate names its prime written out and the
-settings of the hunt that found it, the seed among them; the rate a hunt shows is the rate of its tests, without
-the time of its proofs; a hunt says how long each step of its start took; the proof of a `gfermat` or
-`cyclo-plus` prime takes about half the time (T62); and a round of a `roof`, `gm-norm` or `gspiral` hunt on the
-card takes less than half the time, or 0.7 of it for `gspiral`, at 10,000 digits (T63, T64) (`CHANGELOG.md`).
-Planned for 1.1 and later: the points left open by T58 and T59 (`TESTS.md`), more speed work on the card, more of
-the window, an option (a tick box in the window) to keep the single primes a hunt for twins meets on its way, and
-a guide for people who have never used a program of this kind, in plain English, that explains every setting of
-the window. Also in the plan, with no version set: a sieve on the graphics card, a bucket sieve
+Version 1.1.0 (13 Dec 2026) added: every certificate names its prime written out and the settings of the hunt
+that found it, the seed among them; the rate a hunt shows is the rate of its tests, without the time of its
+proofs; a hunt says how long each step of its start took; the proof of a `gfermat` or `cyclo-plus` prime takes
+about half the time (T62); a round of a `roof`, `gm-norm` or `gspiral` hunt on the card takes less than half the
+time, or 0.7 of it for `gspiral`, at 10,000 digits (T63, T64); an option (a tick box in the window) to keep the
+single primes a hunt for pairs, triples or chains meets on its way; the program's icon; and a
+[beginner's guide](docs/BEGINNERS_GUIDE.md) in plain English (`CHANGELOG.md`).
+Work on the project pauses after 1.1.0. Planned for the next version, when it resumes: the points left open by
+T58 and T59 (`TESTS.md`), more speed work on the card, sieving on the processor while the card tests, a
+certificate for each kept single prime made beside the tests (T66 says what it costs between them), a start of
+the window without a console window, an option to go on with a hunt after the PC was shut down, and more of the
+window. Also in the plan, with no version set: a sieve on the graphics card, a bucket sieve
 for great depths, reading and writing the sieve files of other programs, a P − 1 step before the test, and a new
 mode for one fixed K with m varying, each kind and mode with the sieve that fits it
 (`research/sieve_techniques.md`, section 9). The ideas

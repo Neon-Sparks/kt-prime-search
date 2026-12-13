@@ -253,6 +253,22 @@ fn the_page_has_the_programs_icon() {
     assert_eq!(g.get_bytes("/kt.png?t=0000").0, 403);
 }
 
+/// 1.1.0: the hunt form has the tick box that keeps the single primes a hunt meets, and the page sends it with
+/// the form (`keep_singles`), from which the server makes `--keep-singles` (unit test in `gui/plan.rs`).
+#[test]
+fn the_page_has_the_keep_singles_box() {
+    let g = Gui::start("singlesbox", &[]);
+    let tok = g.token.clone();
+    let (st, page) = g.raw("GET", &format!("/?t={tok}"), &[("Host", &g.host())], "");
+    assert_eq!(st, 200, "{page}");
+    assert!(page.contains(r#"<input type="checkbox" id="keep-singles">"#) && page.contains("Keep the single primes this hunt meets"), "{page}");
+    assert!(page.contains(r#"id="opt-singles""#) && page.contains("--keep-singles"), "{page}");
+    let (st, js) = g.raw("GET", &format!("/app.js?t={tok}"), &[("Host", &g.host())], "");
+    assert_eq!(st, 200);
+    assert!(js.contains("keep_singles: $('keep-singles').checked"), "the form sends the box");
+    assert!(js.contains("$('opt-singles').hidden = !(k && k.members && k.members.length > 1)"), "shown for forms of more than one number");
+}
+
 #[test]
 fn kinds_devices_and_estimate_through_the_api() {
     let g = Gui::start("estimate", &[]);

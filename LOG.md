@@ -1654,3 +1654,43 @@ side by side, so that the hunt was no longer counted as too small and gave anoth
 The icon's changes do not touch that code. It joins the two other tests that depend on the machine's load in
 the list for 1.1.
 
+### 13 Dec 2026 (midday): 1.1 cut down to what fits in hours; the single primes option; the beginner's guide
+
+The author asked for 1.1 on GitHub within five hours, not the three to five days the full list would have
+taken, and for no long test runs; and said the project then pauses for a while. What 1.1.0 holds is therefore
+what was built by the morning, plus two things:
+
+- **Keeping single primes** (`--keep-singles`, a tick box under More settings). New module `singles.rs` in
+  `kt-core` (the list `<tag>.singles.txt`, each prime once, also over a stop and a continue), wired into the
+  hunt of K·2^m and the hunt of the powers of a base, the only two with kinds of more than one number. Tests
+  first, each seen failing: the list itself; a twin hunt (as many lines as −1 primes that are not twins, each
+  prime by GMP, its +1 not); a `cyclo` hunt; the command (file, `single` events, the line, refusal for four
+  kinds of one number); the window's form and its page. My first expectation for the `cyclo` test was wrong:
+  I expected every prime b^(2^n) − b^(2^(n−1)) + 1 of the range in the list, but the hunt's sieve drops a b when
+  either number has a small factor, so the hunt meets only part of them. The test now says that, and the texts
+  say the list is short. No certificate per single prime: T66 measured that it would cost 29% of a twin hunt's
+  testing time at 3,000 digits on the processor (my prediction of 5% failed), so that part moved to the next
+  version.
+- **The beginner's guide** (`docs/BEGINNERS_GUIDE.md`), drafted by a separate agent from the window's own page
+  and the user guide, then checked by me against the page. It is in both downloads and has a Start-menu entry.
+
+T66 was not carried out as registered (the card does not take twins below 5,000 digits; the PC was in use;
+stopped by hand at 10,000 digits); its result in `TESTS.md` says so.
+
+Moved to the next version, in the order I would take them: the card's arithmetic tuning; the three sieve points
+of T58 and T59; sieving on the processor while the card tests; a certificate for each kept single prime, made
+beside the tests; proving a find while the card goes on testing; proving several bases side by side; a start
+of the window without a console window; going on after a shutdown; the slow `kt estimate --digits 100000`;
+and the three tests that depend on the machine's load (`threads_run_at_once`,
+`sparse_and_spiral_hunts_on_the_card`, `auto_small_newer_hunts_take_the_processor`).
+
+Checks for 1.1.0 (13 Dec 2026, 10:07 to 10:31 UTC, on the final source apart from wording in the guides and two
+lines of the window's page, after which the window's tests ran again): the linter gave no warning; `kt-core` 373
+passed, none failed; `kt-cli` 65 unit, 18 front end, 34 card commands, 12 window, 1 icon and 1 installed, all
+passed. A twin hunt on the card with `--keep-singles` (5,000 digits, 3,000 tests, sieve depth 10^7) listed seven
+single primes, as many as the record counts; GMP finds all seven prime and none of their +1 partners. The
+largest: 1045832652213·2^16568 − 1 (5,000 digits; in the list, no certificate, made in a scratch folder and not
+kept). Not run again for this release: the eleven long suites of `kt-gpu` (last run 08:05 to 09:10 UTC on the
+source before the option and the guide). The public texts were audited by a separate agent; of its seventeen
+points sixteen were taken, and one (naming the N + 1 test for the list) does not apply, because a number of
+`cyclo` is listed alone only when it is the plus number.

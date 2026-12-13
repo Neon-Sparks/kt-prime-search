@@ -314,6 +314,8 @@
     ['opt-l', 'opt-zb', 'opt-a'].forEach(function (id) { $(id).hidden = g !== 'spiral'; });
     $('opt-j').hidden = !(g === 'spiral' && k && k.has_j);
     $('opt-kbits').hidden = g !== 'power2'; $('opt-exact').hidden = g !== 'power2';
+    // Keeping single primes: the forms of more than one number (pairs, triples, chains).
+    $('opt-singles').hidden = !(k && k.members && k.members.length > 1);
   }
 
   function fieldNumber(id) { var v = $(id).value.trim(); return v === '' ? null : Number(v); }
@@ -494,6 +496,7 @@
       seed: seed === '' ? 0 : Number(seed), k_bits: kb === '' ? 40 : Number(kb),
       exact_digits: $('exact').checked, threads: threadsValue($('threads')),
       low_priority: $('low-priority').checked,
+      keep_singles: $('keep-singles').checked,
     };
     var size = sizeJson();
     Object.keys(size).forEach(function (key) { f[key] = size[key]; });
@@ -668,7 +671,7 @@
     var v = Number($('digits-other').value);
     if (v >= 2 && Math.floor(v) === v) { S.digits = v; sizeChanged(); }
   });
-  ['device', 'stop-time', 'stop-amount', 'stop-unit', 'stop-finds', 'stop-count', 'seed', 'kbits', 'exact', 'threads', 'low-priority',
+  ['device', 'stop-time', 'stop-amount', 'stop-unit', 'stop-finds', 'stop-count', 'seed', 'kbits', 'exact', 'keep-singles', 'threads', 'low-priority',
    'size-n', 'size-b-lo', 'size-b-hi', 'size-m', 'size-k-lo', 'size-k-hi', 'size-p-lo', 'size-p-hi'].forEach(function (id) {
     $(id).addEventListener('input', formChanged);
     $(id).addEventListener('change', formChanged);

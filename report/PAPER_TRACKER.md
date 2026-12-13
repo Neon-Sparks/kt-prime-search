@@ -133,6 +133,15 @@ column where they differ.
 
 ## Open ideas and requests
 
+State on 13 Dec 2026: version 1.1.0 is the released one, and the author pauses the project after it. Since
+1.0.0 the software's measured results are T61 to T66 (`TESTS.md`): the shown rate without proof time, the N − 1
+proof at about half the time (T62), a round of `roof`, `gm-norm` or `gspiral` on the card at 0.45, 0.35 and 0.70
+of its time at 10,000 digits (T63, T64), the shorter card trial (T65), and what a certificate for every single
+prime a twin hunt meets would cost (T66: 29% of the testing time at 3,000 digits on the processor; not carried
+out as registered, see its result). T66 is the only one of these with a failed prediction. What moved to the
+next version is listed in `LOG.md` (13 Dec 2026, midday). For the paper nothing changes: its tables rest on
+T1 to T60.
+
 The current list of ideas, each with its expected gain and status, is in `research/stage2_novel_ideas.md`
 ("Ideas after T27b and T34"). Requests of the author of 8 Dec 2026: an optional graphical front end; when the
 work is complete, a full rewrite of the paper from the new material, audited by a separate reviewer before

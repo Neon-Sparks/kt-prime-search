@@ -14,6 +14,7 @@ pub mod progress;
 pub mod primes;
 pub mod proof;
 pub mod sieve;
+pub mod singles;
 pub mod sparsehunt;
 pub mod spiralhunt;
 pub mod vsq;

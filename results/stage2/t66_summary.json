@@ -1,0 +1,27 @@
+[
+ {
+  "digits": 3000,
+  "riesel": {
+   "exit": 0,
+   "finds": 5,
+   "proof_seconds": 1.0059762,
+   "per_proof": 0.20119524000000003,
+   "rechecked": 5,
+   "failed_checks": 0,
+   "m": null,
+   "largest": "713959040357*2^9924-1"
+  },
+  "cpu": {
+   "exit": 0,
+   "tests_minus": 6000,
+   "minus_primes": 40,
+   "twins": 0,
+   "testing_seconds": 27.7802545,
+   "checks": 6000,
+   "failed_checks": 0,
+   "tests_per_prime": 150.0,
+   "share": 0.2896953157862539,
+   "twin_found": []
+  }
+ }
+]

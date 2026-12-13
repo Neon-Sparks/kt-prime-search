@@ -3987,4 +3987,33 @@ the two. Both give the same rate within about a tenth.
 - **What it does not show:** larger sizes (the primes get rarer and each proof longer; the share is not
   measured there); the other kinds with more than one member; a proof made on the processor while the card goes
   on testing, which would hide part of the cost on a card hunt and is not built.
+- **Result** (13 Dec 2026, 09:30 to 09:55 UTC; `logs/t66.log`, `results/stage2/t66_summary.json` for the size
+  that was finished). Not carried out as registered, in three points:
+  1. A twin hunt on the card at 3,000 digits does not exist: the card's table for twins begins at 5,000 digits,
+     and the first run ended there with the program's refusal. `logs/t66.py` was changed after the registration
+     to leave the card out below 5,000 digits, and the run was started again.
+  2. The PC was not idle: builds and unit tests of the option itself ran during the second run. The two runs
+     of the 3,000-digit part agree within 1% (0.202 and 0.201 s for one proof, 27.7 and 27.8 s of testing), so
+     that part is taken as measured; the one figure at 10,000 digits is a disturbed one.
+  3. The second run was stopped by hand during the twin hunt at 10,000 digits on the processor, when the author
+     asked for 1.1 within hours and for no long tests. The twin hunts at 10,000 digits and every run on the card
+     were not made.
 
+  | size | one proof with certificate | twin hunt on the processor | share |
+  |---|---|---|---|
+  | 3,000 digits | 0.202 s and 0.201 s (five finds each) | 6,000 tests of K·2^m − 1 in 27.7 s and 27.8 s of testing; 40 prime, one per 150; no twin | 29.1% and 29.0% |
+  | 10,000 digits | 4.31 s (five finds; PC in use) | not run | not measured |
+
+  Predictions: **1** met for the runs that ended (three `riesel` hunts and two twin hunts with exit code 0, no
+  failed check among 12,000 checked tests, all fifteen certificates accepted by `kt recheck`); the registered
+  runs are not complete. **2** met at 3,000 digits on the processor (one per 150); the card and 10,000 digits
+  not measured. **3 failed:** 29% at 3,000 digits against the 5% predicted. I had set one proof against one
+  test's processor time; but twelve threads make the tests side by side (4.6 ms of wall time each), while a
+  proof with its certificate and the check of it is 0.2 s on its own, the time of 44 tests. **4** not measured.
+  The test failed by its own rule.
+- **What follows for 1.1.0:** the option keeps the list and writes no certificate (`--keep-singles`: the number,
+  its digits, its form and the test that decided it). That costs no test. A certificate for each single prime,
+  made beside the tests instead of between them, is on the list for a later version; `kt prove` gives one for
+  any number of the list today. The largest prime of these runs: 713959235169·2^33176 − 1 (10,000 digits),
+  proved with a certificate that `kt recheck` accepted; it was made in a scratch folder for the timing and is
+  not kept.
