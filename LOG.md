@@ -1707,3 +1707,9 @@ install and removal ran on GitHub's runner only).
 
 The author pauses the project after this version. Nothing is running: no hunt, no test, no agent. The list for
 the next version is in the entry above (13 Dec 2026, midday).
+
+13 Dec 2026, later: on the author's yes, the published installer of 1.1.0 was downloaded (its SHA-256 equals
+the release's list) and installed on this PC over 1.0.0. `kt --version` says 1.1.0; the beginner's guide and
+its Start-menu entry are there; a twin hunt of 300 digits with `--keep-singles` by the installed program found
+861500095725·2^954 ∓ 1, listed 19 single primes, and `kt recheck` accepted its certificate (a check in a
+temporary folder, not kept).
