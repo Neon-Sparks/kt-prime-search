@@ -777,3 +777,20 @@ probe; none is a result, and each needs a registered test before it is claimed.
 - **For scale, seen today (unregistered):** the trial on the hunt's own path gave `roof` 14.1 tests a second on the
   three-term path against 8.2 on the general engine at 10,000 digits, and `gspiral` 19.7 on the base-z path
   against 8.4. T59 measures those two kinds against the processor.
+
+### Ideas on the rate of finds, asked by the author on 13 Dec 2026 (after 1.1.0; none measured, none started)
+
+The frame (Section 0) still holds: at a given size, the chance that one tested number is prime is fixed by the
+form's constant and by how deep the sieve went. So finds per hour can only rise through more tests per second,
+fewer tests per find (a deeper or cheaper sieve, factoring before the test), a form with a better constant, or
+hardware that now stands idle. Already in these notes and not repeated here: small K (3d), sizes just under a
+transform length (4c, A1), the sieve on the card and the bucket sieve (4a, `sieve_techniques.md` Section 9),
+P − 1 before the test, many m (4b). New on 13 Dec 2026, in the order I would measure them:
+
+| | Idea | Why it could pay | State |
+|---|---|---|---|
+| H1 | **Processor and card test at once in one hunt.** Today a hunt's first tests run on one device, and on a card hunt the processor only proves. | Linear: the processor's rate is added to the card's. Figures in hand, not a comparison at one size: the processor made 217 twin tests a second at 3,000 digits (T66), the card 195 at 5,000 digits (the check of 13 Dec 2026, a debug build). Worth most at 5,000 to 20,000 digits; at large sizes the card is far ahead and the processor is better used to sieve deeper (the point already on the next version's list). Which use wins at which size is one measurement. | not measured |
+| H2 | **The level n of a base kind chosen by yield, not by the smallest n.** For b^(2^n) + 1 the chance of a prime at a given size depends on n through a known constant (Dubner and Gallot's C_n), which changes from level to level, and the cost of a test changes with n too. | The hunt could take the n with the best constant times tests per second at the size asked for. The constants must be read from the source first, not quoted from memory; the same question for the cyclotomic forms has no table I know of and would need its constant computed. | not read, not measured |
+| H3 | **The cheap neighbours of a single prime.** When a twin hunt finds K·2^m − 1 prime and the +1 number is not, test K·2^(m+1) − 1 and K·2^(m−1) − 1 as well: either makes a Sophie Germain pair. | Rough estimate at 3,000 digits: K is a multiple of 3, so the neighbour is prime with chance about 2.6 / ln N, about 1 in 2,600 a test, against about 1 in 21,000 for an ordinary first test of the hunt; a few percent more pairs for under 1% more tests. Small, and nearly free now that the single primes are already at hand (`--keep-singles`). | estimate only |
+| H4 | **An adviser: which kind finds most at this size on this PC.** `kt estimate` already works out the time per find of one kind; a table over all kinds at one size would point a user to the kind with the most finds per hour. | No test gets faster; a user who wants finds, not one fixed kind, gets more of them. | not built |
+| H5 | **Several cards at once**, for systems with more than one. | Linear in the number of cards. Nothing here can test it: this PC has one card. | not built, not testable here |
