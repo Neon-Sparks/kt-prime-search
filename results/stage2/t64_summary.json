@@ -1,0 +1,656 @@
+[
+ {
+  "kind": "roof",
+  "old": [
+   3.204834675,
+   3.22036885,
+   3.289152625
+  ],
+  "new": [
+   2.39281105,
+   2.408873925,
+   2.439810025
+  ],
+  "promise": {
+   "old": [
+    2.1981833815148155,
+    2.3189692,
+    2.3729188
+   ],
+   "new": [
+    1.699939413129809,
+    2.3026082,
+    2.286111
+   ]
+  },
+  "primes": {
+   "old": [
+    [],
+    [],
+    []
+   ],
+   "new": [
+    [],
+    [],
+    []
+   ]
+  },
+  "runs": [
+   {
+    "build": "old",
+    "exit": 0,
+    "wall": 16.070411299995612,
+    "tests": 128,
+    "test_seconds": 12.8193387,
+    "per_call": 3.204834675,
+    "card_per_call": 2.389727175,
+    "trial_rate": 14.55747517204325,
+    "promise": 2.1981833815148155,
+    "checks": 128,
+    "failed": 0,
+    "found": [],
+    "session": {
+     "started_utc": "2026-12-13T07:42:05Z",
+     "threads": 12,
+     "tests_minus": 128,
+     "seconds": 14.0518986,
+     "stop": "test cap",
+     "batch": 32,
+     "spot_check": 0,
+     "simd": "card",
+     "device": "NVIDIA GeForce RTX 4070",
+     "card_tests": 128,
+     "card_to_processor": 0,
+     "proof_seconds": 0.0,
+     "card_seconds": 9.5589087
+    }
+   },
+   {
+    "build": "new",
+    "exit": 0,
+    "wall": 12.81794350000564,
+    "tests": 128,
+    "test_seconds": 9.5712442,
+    "per_call": 2.39281105,
+    "card_per_call": 2.3908541750000003,
+    "trial_rate": 18.824200293752735,
+    "promise": 1.699939413129809,
+    "checks": 128,
+    "failed": 0,
+    "found": [],
+    "session": {
+     "started_utc": "2026-12-13T07:42:21Z",
+     "threads": 12,
+     "tests_minus": 128,
+     "seconds": 10.8073931,
+     "stop": "test cap",
+     "batch": 32,
+     "spot_check": 0,
+     "simd": "card",
+     "device": "NVIDIA GeForce RTX 4070",
+     "card_tests": 128,
+     "card_to_processor": 0,
+     "proof_seconds": 0.0,
+     "card_seconds": 9.563416700000001
+    }
+   },
+   {
+    "build": "old",
+    "exit": 0,
+    "wall": 29.7158250999928,
+    "tests": 128,
+    "test_seconds": 12.8814754,
+    "per_call": 3.22036885,
+    "card_per_call": 2.409227275,
+    "trial_rate": 13.799234590955326,
+    "promise": 2.3189692,
+    "checks": 128,
+    "failed": 0,
+    "found": [],
+    "session": {
+     "started_utc": "2026-12-13T07:42:47Z",
+     "threads": 12,
+     "tests_minus": 128,
+     "seconds": 14.0983094,
+     "stop": "test cap",
+     "batch": 32,
+     "spot_check": 0,
+     "simd": "card",
+     "device": "NVIDIA GeForce RTX 4070",
+     "card_tests": 128,
+     "card_to_processor": 0,
+     "proof_seconds": 0.0,
+     "card_seconds": 9.6369091
+    }
+   },
+   {
+    "build": "new",
+    "exit": 0,
+    "wall": 26.440875700005563,
+    "tests": 128,
+    "test_seconds": 9.6354957,
+    "per_call": 2.408873925,
+    "card_per_call": 2.406789325,
+    "trial_rate": 13.897283958252212,
+    "promise": 2.3026082,
+    "checks": 128,
+    "failed": 0,
+    "found": [],
+    "session": {
+     "started_utc": "2026-12-13T07:43:17Z",
+     "threads": 12,
+     "tests_minus": 128,
+     "seconds": 10.9367683,
+     "stop": "test cap",
+     "batch": 32,
+     "spot_check": 0,
+     "simd": "card",
+     "device": "NVIDIA GeForce RTX 4070",
+     "card_tests": 128,
+     "card_to_processor": 0,
+     "proof_seconds": 0.0,
+     "card_seconds": 9.6271573
+    }
+   },
+   {
+    "build": "old",
+    "exit": 0,
+    "wall": 30.044116899982328,
+    "tests": 128,
+    "test_seconds": 13.1566105,
+    "per_call": 3.289152625,
+    "card_per_call": 2.4742708,
+    "trial_rate": 13.485501484500862,
+    "promise": 2.3729188,
+    "checks": 128,
+    "failed": 0,
+    "found": [],
+    "session": {
+     "started_utc": "2026-12-13T07:43:43Z",
+     "threads": 12,
+     "tests_minus": 128,
+     "seconds": 14.3949814,
+     "stop": "test cap",
+     "batch": 32,
+     "spot_check": 0,
+     "simd": "card",
+     "device": "NVIDIA GeForce RTX 4070",
+     "card_tests": 128,
+     "card_to_processor": 0,
+     "proof_seconds": 0.0,
+     "card_seconds": 9.8970832
+    }
+   },
+   {
+    "build": "new",
+    "exit": 0,
+    "wall": 26.538753200002247,
+    "tests": 128,
+    "test_seconds": 9.7592401,
+    "per_call": 2.439810025,
+    "card_per_call": 2.4379115000000002,
+    "trial_rate": 13.997570546661995,
+    "promise": 2.286111,
+    "checks": 128,
+    "failed": 0,
+    "found": [],
+    "session": {
+     "started_utc": "2026-12-13T07:44:13Z",
+     "threads": 12,
+     "tests_minus": 128,
+     "seconds": 10.9806781,
+     "stop": "test cap",
+     "batch": 32,
+     "spot_check": 0,
+     "simd": "card",
+     "device": "NVIDIA GeForce RTX 4070",
+     "card_tests": 128,
+     "card_to_processor": 0,
+     "proof_seconds": 0.0,
+     "card_seconds": 9.751646000000001
+    }
+   }
+  ],
+  "median_old": 3.22036885,
+  "median_promise_old": 2.3189692,
+  "median_new": 2.408873925,
+  "median_promise_new": 2.286111,
+  "new_over_old": 0.7480118077157528
+ },
+ {
+  "kind": "gm-norm",
+  "old": [
+   3.186232525,
+   3.27503965,
+   3.3235476999999998
+  ],
+  "new": [
+   2.454323325,
+   2.614509175,
+   2.396149175
+  ],
+  "promise": {
+   "old": [
+    1.9653538666295793,
+    2.2069602886901087,
+    2.2192392554296503
+   ],
+   "new": [
+    2.436637,
+    2.5596772592531782,
+    2.2520954107187094
+   ]
+  },
+  "primes": {
+   "old": [
+    [],
+    [],
+    []
+   ],
+   "new": [
+    [],
+    [],
+    []
+   ]
+  },
+  "runs": [
+   {
+    "build": "old",
+    "exit": 0,
+    "wall": 16.617521400010446,
+    "tests": 128,
+    "test_seconds": 12.7449301,
+    "per_call": 3.186232525,
+    "card_per_call": 2.3695809500000005,
+    "trial_rate": 16.28205512673266,
+    "promise": 1.9653538666295793,
+    "checks": 128,
+    "failed": 0,
+    "found": [],
+    "session": {
+     "started_utc": "2026-12-13T07:44:27Z",
+     "threads": 12,
+     "tests_minus": 128,
+     "seconds": 13.948538,
+     "stop": "test cap",
+     "batch": 32,
+     "spot_check": 0,
+     "simd": "card",
+     "device": "NVIDIA GeForce RTX 4070",
+     "card_tests": 128,
+     "card_to_processor": 0,
+     "proof_seconds": 0.0,
+     "card_seconds": 9.478323800000002
+    }
+   },
+   {
+    "build": "new",
+    "exit": 0,
+    "wall": 44.03621359998942,
+    "tests": 128,
+    "test_seconds": 9.8172933,
+    "per_call": 2.454323325,
+    "card_per_call": 2.452000425,
+    "trial_rate": 13.132854832295495,
+    "promise": 2.436637,
+    "checks": 128,
+    "failed": 0,
+    "found": [],
+    "session": {
+     "started_utc": "2026-12-13T07:45:14Z",
+     "threads": 12,
+     "tests_minus": 128,
+     "seconds": 11.0315997,
+     "stop": "test cap",
+     "batch": 32,
+     "spot_check": 0,
+     "simd": "card",
+     "device": "NVIDIA GeForce RTX 4070",
+     "card_tests": 128,
+     "card_to_processor": 0,
+     "proof_seconds": 0.0,
+     "card_seconds": 9.8080017
+    }
+   },
+   {
+    "build": "old",
+    "exit": 0,
+    "wall": 17.1815806000086,
+    "tests": 128,
+    "test_seconds": 13.1001586,
+    "per_call": 3.27503965,
+    "card_per_call": 2.45945775,
+    "trial_rate": 14.49958124030989,
+    "promise": 2.2069602886901087,
+    "checks": 128,
+    "failed": 0,
+    "found": [],
+    "session": {
+     "started_utc": "2026-12-13T07:45:28Z",
+     "threads": 12,
+     "tests_minus": 128,
+     "seconds": 14.3360293,
+     "stop": "test cap",
+     "batch": 32,
+     "spot_check": 0,
+     "simd": "card",
+     "device": "NVIDIA GeForce RTX 4070",
+     "card_tests": 128,
+     "card_to_processor": 0,
+     "proof_seconds": 0.0,
+     "card_seconds": 9.837831
+    }
+   },
+   {
+    "build": "new",
+    "exit": 0,
+    "wall": 14.738731699995697,
+    "tests": 128,
+    "test_seconds": 10.4580367,
+    "per_call": 2.614509175,
+    "card_per_call": 2.61223975,
+    "trial_rate": 12.501576081250356,
+    "promise": 2.5596772592531782,
+    "checks": 128,
+    "failed": 0,
+    "found": [],
+    "session": {
+     "started_utc": "2026-12-13T07:45:45Z",
+     "threads": 12,
+     "tests_minus": 128,
+     "seconds": 11.8856337,
+     "stop": "test cap",
+     "batch": 32,
+     "spot_check": 0,
+     "simd": "card",
+     "device": "NVIDIA GeForce RTX 4070",
+     "card_tests": 128,
+     "card_to_processor": 0,
+     "proof_seconds": 0.0,
+     "card_seconds": 10.448959
+    }
+   },
+   {
+    "build": "old",
+    "exit": 0,
+    "wall": 17.228774199989857,
+    "tests": 128,
+    "test_seconds": 13.294190799999999,
+    "per_call": 3.3235476999999998,
+    "card_per_call": 2.5001504999999997,
+    "trial_rate": 14.419355606525048,
+    "promise": 2.2192392554296503,
+    "checks": 128,
+    "failed": 0,
+    "found": [],
+    "session": {
+     "started_utc": "2026-12-13T07:46:00Z",
+     "threads": 12,
+     "tests_minus": 128,
+     "seconds": 14.4126877,
+     "stop": "test cap",
+     "batch": 32,
+     "spot_check": 0,
+     "simd": "card",
+     "device": "NVIDIA GeForce RTX 4070",
+     "card_tests": 128,
+     "card_to_processor": 0,
+     "proof_seconds": 0.0,
+     "card_seconds": 10.000601999999999
+    }
+   },
+   {
+    "build": "new",
+    "exit": 0,
+    "wall": 13.562958700000308,
+    "tests": 128,
+    "test_seconds": 9.5845967,
+    "per_call": 2.396149175,
+    "card_per_call": 2.3937794250000004,
+    "trial_rate": 14.208989480506895,
+    "promise": 2.2520954107187094,
+    "checks": 128,
+    "failed": 0,
+    "found": [],
+    "session": {
+     "started_utc": "2026-12-13T07:46:17Z",
+     "threads": 12,
+     "tests_minus": 128,
+     "seconds": 10.7929704,
+     "stop": "test cap",
+     "batch": 32,
+     "spot_check": 0,
+     "simd": "card",
+     "device": "NVIDIA GeForce RTX 4070",
+     "card_tests": 128,
+     "card_to_processor": 0,
+     "proof_seconds": 0.0,
+     "card_seconds": 9.575117700000002
+    }
+   }
+  ],
+  "median_old": 3.27503965,
+  "median_promise_old": 2.2069602886901087,
+  "median_new": 2.454323325,
+  "median_promise_new": 2.436637,
+  "new_over_old": 0.7494026293696933
+ },
+ {
+  "kind": "gspiral",
+  "old": [
+   2.43035325,
+   2.43501065,
+   2.4153959
+  ],
+  "new": [
+   1.7304196,
+   1.610098025,
+   1.689352425
+  ],
+  "promise": {
+   "old": [
+    1.5420147,
+    1.3142205945860128,
+    1.274749317710824
+   ],
+   "new": [
+    1.7153687,
+    1.5512149999999998,
+    1.6183100000000004
+   ]
+  },
+  "primes": {
+   "old": [
+    [],
+    [],
+    []
+   ],
+   "new": [
+    [],
+    [],
+    []
+   ]
+  },
+  "runs": [
+   {
+    "build": "old",
+    "exit": 0,
+    "wall": 26.07084939998458,
+    "tests": 128,
+    "test_seconds": 9.721413,
+    "per_call": 2.43035325,
+    "card_per_call": 1.6134922999999999,
+    "trial_rate": 20.75207194847105,
+    "promise": 1.5420147,
+    "checks": 128,
+    "failed": 0,
+    "found": [],
+    "session": {
+     "started_utc": "2026-12-13T07:46:43Z",
+     "threads": 12,
+     "tests_minus": 128,
+     "seconds": 10.7603588,
+     "stop": "test cap",
+     "batch": 32,
+     "spot_check": 0,
+     "simd": "card",
+     "device": "NVIDIA GeForce RTX 4070",
+     "card_tests": 128,
+     "card_to_processor": 0,
+     "proof_seconds": 0.0,
+     "card_seconds": 6.4539691999999995
+    }
+   },
+   {
+    "build": "new",
+    "exit": 0,
+    "wall": 23.437474400008796,
+    "tests": 128,
+    "test_seconds": 6.9216784,
+    "per_call": 1.7304196,
+    "card_per_call": 1.7272592000000002,
+    "trial_rate": 18.654881600672788,
+    "promise": 1.7153687,
+    "checks": 128,
+    "failed": 0,
+    "found": [],
+    "session": {
+     "started_utc": "2026-12-13T07:47:09Z",
+     "threads": 12,
+     "tests_minus": 128,
+     "seconds": 7.9633467,
+     "stop": "test cap",
+     "batch": 32,
+     "spot_check": 0,
+     "simd": "card",
+     "device": "NVIDIA GeForce RTX 4070",
+     "card_tests": 128,
+     "card_to_processor": 0,
+     "proof_seconds": 0.0,
+     "card_seconds": 6.909036800000001
+    }
+   },
+   {
+    "build": "old",
+    "exit": 0,
+    "wall": 12.076656299992464,
+    "tests": 128,
+    "test_seconds": 9.7400426,
+    "per_call": 2.43501065,
+    "card_per_call": 1.6183255,
+    "trial_rate": 24.349032523021897,
+    "promise": 1.3142205945860128,
+    "checks": 128,
+    "failed": 0,
+    "found": [],
+    "session": {
+     "started_utc": "2026-12-13T07:47:18Z",
+     "threads": 12,
+     "tests_minus": 128,
+     "seconds": 10.7822153,
+     "stop": "test cap",
+     "batch": 32,
+     "spot_check": 0,
+     "simd": "card",
+     "device": "NVIDIA GeForce RTX 4070",
+     "card_tests": 128,
+     "card_to_processor": 0,
+     "proof_seconds": 0.0,
+     "card_seconds": 6.473302
+    }
+   },
+   {
+    "build": "new",
+    "exit": 0,
+    "wall": 22.792403500003275,
+    "tests": 128,
+    "test_seconds": 6.4403921,
+    "per_call": 1.610098025,
+    "card_per_call": 1.6067861749999999,
+    "trial_rate": 20.628990823322365,
+    "promise": 1.5512149999999998,
+    "checks": 128,
+    "failed": 0,
+    "found": [],
+    "session": {
+     "started_utc": "2026-12-13T07:47:44Z",
+     "threads": 12,
+     "tests_minus": 128,
+     "seconds": 7.4861441,
+     "stop": "test cap",
+     "batch": 32,
+     "spot_check": 0,
+     "simd": "card",
+     "device": "NVIDIA GeForce RTX 4070",
+     "card_tests": 128,
+     "card_to_processor": 0,
+     "proof_seconds": 0.0,
+     "card_seconds": 6.4271446999999995
+    }
+   },
+   {
+    "build": "old",
+    "exit": 0,
+    "wall": 11.962409400002798,
+    "tests": 128,
+    "test_seconds": 9.6615836,
+    "per_call": 2.4153959,
+    "card_per_call": 1.58779995,
+    "trial_rate": 25.102974800931943,
+    "promise": 1.274749317710824,
+    "checks": 128,
+    "failed": 0,
+    "found": [],
+    "session": {
+     "started_utc": "2026-12-13T07:47:53Z",
+     "threads": 12,
+     "tests_minus": 128,
+     "seconds": 10.7184446,
+     "stop": "test cap",
+     "batch": 32,
+     "spot_check": 0,
+     "simd": "card",
+     "device": "NVIDIA GeForce RTX 4070",
+     "card_tests": 128,
+     "card_to_processor": 0,
+     "proof_seconds": 0.0,
+     "card_seconds": 6.3511998
+    }
+   },
+   {
+    "build": "new",
+    "exit": 0,
+    "wall": 23.118515599984676,
+    "tests": 128,
+    "test_seconds": 6.7574097,
+    "per_call": 1.689352425,
+    "card_per_call": 1.6861472499999999,
+    "trial_rate": 19.773714554071837,
+    "promise": 1.6183100000000004,
+    "checks": 128,
+    "failed": 0,
+    "found": [],
+    "session": {
+     "started_utc": "2026-12-13T07:48:19Z",
+     "threads": 12,
+     "tests_minus": 128,
+     "seconds": 7.80035,
+     "stop": "test cap",
+     "batch": 32,
+     "spot_check": 0,
+     "simd": "card",
+     "device": "NVIDIA GeForce RTX 4070",
+     "card_tests": 128,
+     "card_to_processor": 0,
+     "proof_seconds": 0.0,
+     "card_seconds": 6.7445889999999995
+    }
+   }
+  ],
+  "median_old": 2.43035325,
+  "median_promise_old": 1.3142205945860128,
+  "median_new": 1.689352425,
+  "median_promise_new": 1.6183100000000004,
+  "new_over_old": 0.6951057114845343
+ }
+]

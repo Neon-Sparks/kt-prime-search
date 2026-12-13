@@ -1,0 +1,21 @@
+== 07:42:19 roof old run 1: exit 0, wall 16.1 s, 128 tests, 3.20 s per 32 (card 2.39 s), trial 14.557 tests/s (promise 2.20 s), checks 128, failed 0, found []
+== 07:42:32 roof new run 1: exit 0, wall 12.8 s, 128 tests, 2.39 s per 32 (card 2.39 s), trial 18.824 tests/s (promise 1.70 s), checks 128, failed 0, found []
+== 07:43:01 roof old run 2: exit 0, wall 29.7 s, 128 tests, 3.22 s per 32 (card 2.41 s), trial 13.799 tests/s (promise 2.32 s), checks 128, failed 0, found []
+== 07:43:28 roof new run 2: exit 0, wall 26.4 s, 128 tests, 2.41 s per 32 (card 2.41 s), trial 13.897 tests/s (promise 2.30 s), checks 128, failed 0, found []
+== 07:43:58 roof old run 3: exit 0, wall 30.0 s, 128 tests, 3.29 s per 32 (card 2.47 s), trial 13.486 tests/s (promise 2.37 s), checks 128, failed 0, found []
+== 07:44:24 roof new run 3: exit 0, wall 26.5 s, 128 tests, 2.44 s per 32 (card 2.44 s), trial 13.998 tests/s (promise 2.29 s), checks 128, failed 0, found []
+== 07:44:24 roof: median per call old 3.22 s, new 2.41 s, new/old 0.75; new against its promise 1.05
+== 07:44:41 gm-norm old run 1: exit 0, wall 16.6 s, 128 tests, 3.19 s per 32 (card 2.37 s), trial 16.282 tests/s (promise 1.97 s), checks 128, failed 0, found []
+== 07:45:25 gm-norm new run 1: exit 0, wall 44.0 s, 128 tests, 2.45 s per 32 (card 2.45 s), trial 13.133 tests/s (promise 2.44 s), checks 128, failed 0, found []
+== 07:45:42 gm-norm old run 2: exit 0, wall 17.2 s, 128 tests, 3.28 s per 32 (card 2.46 s), trial 14.500 tests/s (promise 2.21 s), checks 128, failed 0, found []
+== 07:45:57 gm-norm new run 2: exit 0, wall 14.7 s, 128 tests, 2.61 s per 32 (card 2.61 s), trial 12.502 tests/s (promise 2.56 s), checks 128, failed 0, found []
+== 07:46:14 gm-norm old run 3: exit 0, wall 17.2 s, 128 tests, 3.32 s per 32 (card 2.50 s), trial 14.419 tests/s (promise 2.22 s), checks 128, failed 0, found []
+== 07:46:28 gm-norm new run 3: exit 0, wall 13.6 s, 128 tests, 2.40 s per 32 (card 2.39 s), trial 14.209 tests/s (promise 2.25 s), checks 128, failed 0, found []
+== 07:46:28 gm-norm: median per call old 3.28 s, new 2.45 s, new/old 0.75; new against its promise 1.01
+== 07:46:54 gspiral old run 1: exit 0, wall 26.1 s, 128 tests, 2.43 s per 32 (card 1.61 s), trial 20.752 tests/s (promise 1.54 s), checks 128, failed 0, found []
+== 07:47:17 gspiral new run 1: exit 0, wall 23.4 s, 128 tests, 1.73 s per 32 (card 1.73 s), trial 18.655 tests/s (promise 1.72 s), checks 128, failed 0, found []
+== 07:47:29 gspiral old run 2: exit 0, wall 12.1 s, 128 tests, 2.44 s per 32 (card 1.62 s), trial 24.349 tests/s (promise 1.31 s), checks 128, failed 0, found []
+== 07:47:52 gspiral new run 2: exit 0, wall 22.8 s, 128 tests, 1.61 s per 32 (card 1.61 s), trial 20.629 tests/s (promise 1.55 s), checks 128, failed 0, found []
+== 07:48:04 gspiral old run 3: exit 0, wall 12.0 s, 128 tests, 2.42 s per 32 (card 1.59 s), trial 25.103 tests/s (promise 1.27 s), checks 128, failed 0, found []
+== 07:48:27 gspiral new run 3: exit 0, wall 23.1 s, 128 tests, 1.69 s per 32 (card 1.69 s), trial 19.774 tests/s (promise 1.62 s), checks 128, failed 0, found []
+== 07:48:27 gspiral: median per call old 2.43 s, new 1.69 s, new/old 0.70; new against its promise 1.04

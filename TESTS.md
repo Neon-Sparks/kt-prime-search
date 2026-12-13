@@ -3727,11 +3727,15 @@ the comparison `--device auto` makes with the processor. That was a guess and it
 command, started here once with the time of every line noted (unregistered; another build was running on the
 processor at the time), reaches the sieve after 10.4 s: the processor's two timings take 1.7 s, the card's check
 and its trial of three batches 8.5 s; and its trial has no odd row (batch 32: 3.40 tests/s, 64: 4.41, 128: 3.42).
-So the 121 s and the row of 0.097 tests/s belong to that one start and are not reproduced. What fits both, from
-the code and not confirmed by a test: it was the first hunt of a base kind after 1.0.0 was installed, the
-graphics driver built the card's programs for the first time during the trial's first twenty steps (later starts
-take them from the driver's own store), the trial took those steps for the card's speed and so timed only ten
-steps for its first row, and over ten steps the reading of the result back weighs more than the steps.
+So the 121 s and the row of 0.097 tests/s belong to that one start and are not reproduced. I then supposed
+that the graphics driver built the card's programs for the first time in that start. That does not hold either:
+a first start at a size never run here (n = 13, 41,000 digits) took 8.3 s against 3.8 s for the second
+(unregistered), a few seconds and not two minutes; nothing of mine ran at that time, and no other hunt of the
+author's overlapped. **The two minutes are unexplained.** What the row of 0.097 tests/s does fit: a row timed
+over ten steps only, which the trial does when its first twenty steps were slow, and over ten steps the reading
+back of the result weighs more than the steps. So the delay sat in or before those first steps on the card.
+From 1.1 the trial makes its probe twice and takes the faster, and every hunt writes how long each step of its
+start took, so a repeat will show where the time goes.
 
 **What follows for the build plan (not built yet):**
 1. Show the rate of the tests alone, without the time of proofs.
@@ -3741,8 +3745,8 @@ steps for its first row, and over ten steps the reading of the result back weigh
    These shares are worked out from the two hunts, not measured.
 3. Make the proof of a base kind faster: its own powers are made one after another, the re-check's side by side
    (59.8 s for the same work that is part of the 366 s).
-4. (Withdrawn with the correction above: the comparison with the processor took 1.7 s.) In its place: say
-   before the trial that the card is being prepared and that the first time can take a minute or two.
+4. (Withdrawn with the correction above: the comparison with the processor took 1.7 s.) In its place: the hunt
+   says how long each step of its start took.
 5. The trial of `roof` on the card overstates its hunt (2.4 times here; T59 saw 1.6 to 9 times at other sizes).
 6. The trial must not take its first steps, which can include the building of the card's programs, for the
    card's speed: steps before the timing starts, and a row never judged from ten steps.
@@ -3882,3 +3886,57 @@ about 25 ms each. T64 measures the hunt with that limit kept.
 - **Failure:** any prediction not met. Prediction 1 failing is a fault of the product.
 - **What it does not show:** other sizes (the 25 ms do not grow with the size of the numbers, so the share
   falls as the tests get longer); other cards and processors.
+
+### Result (13 Dec 2026, 07:42 to 07:49 UTC)
+
+All five predictions were met. Lines in `logs/t64.log`, figures in `results/stage2/t64_summary.json`.
+
+| kind | old build, median wall s per 32 tests | new build | new / old | new build against its trial's promise | the card's calls alone, new build |
+|---|---|---|---|---|---|
+| `roof` | 3.22 | 2.41 | 0.75 | 1.05 | 2.39 to 2.44 |
+| `gm-norm` | 3.28 | 2.45 | 0.75 | 1.01 | 2.39 to 2.61 |
+| `gspiral` | 2.43 | 1.69 | 0.70 | 1.04 | 1.61 to 1.73 |
+
+1. Met: eighteen runs, each exit code 0, 128 tests, 128 checks, none failed, no find in the 128 tests of any.
+2. Met: 0.75 against 0.85.
+3. Met: 1.05 against 1.15.
+4. Met: 0.75 against 0.85.
+5. Met: 0.70 against 0.95.
+
+With T63, a round of 32 `roof` tests at 10,000 digits went from 5.39 s to 2.41 s (0.45) and one of `gm-norm`
+from 7.07 s to 2.45 s (0.35) between 1.0.0 and this build, and the hunt now runs at the rate its trial measures.
+In the new build the wall time of a round and the card's own time are the same to the second decimal.
+
+Seen in these runs and followed up in T65: the same command took between 13 and 44 s in all. The new start-up
+line says where: the card's trial. At this size it measures whole tests and then compares four of them with GMP,
+one after the other (about half a minute for `gm-norm`), unless its first estimate puts a call just over three
+seconds, in which case it measures parts of tests and is quick.
+
+## T65: the time of the card's trial when its comparison with GMP runs side by side
+
+- **Registered:** 13 Dec 2026, before any of its runs. Old build: T64's new build (a copy kept outside the
+  repository, named by `KT_OLD`). New build: the working tree's release build, which differs in two places: the
+  trial of the sparse and spiral kinds (`kt-gpu/src/huntcard.rs`) computes GMP's residues of its sample numbers
+  side by side, and the trial of the kinds of a base b (`kt-gpu/src/base.rs`) compares every row's two lanes
+  with GMP after the timing, side by side; before, both did these one after the other. What is compared, and
+  the refusal when a value differs, are unchanged. Run with the processor and the card otherwise idle, at the
+  65 W limit.
+- **Question:** how much shorter is the card's trial at the start of a hunt?
+- **Method:** with `logs/t65.py`: `kt hunt record --kind gm-norm --digits 10000 --seed 61 --device gpu --batch 32
+  --max-tests 32 --progress json` and `kt hunt record --kind cyclo-plus --digits 30000 --seed 62378 --device gpu
+  --max-tests 64 --progress json`, in the order old, new, three times each, a fresh results folder per run.
+  From each run's `startup` event: the seconds of the step `graphics card trial` and the whole start-up; from
+  its `trial` event: the tests per second and, for `gm-norm`, whether whole tests were measured
+  (`rate_source`). The medians are compared.
+- **Predictions** (each can fail):
+  1. Every run ends with exit code 0 and no failed check.
+  2. `gm-norm`: the new build's median trial seconds are at most 0.5 times the old build's, over the runs in
+     which the trial measured whole tests (in a run where it measured parts, there is no comparison with GMP of
+     this kind and nothing to gain).
+  3. `cyclo-plus`: the new build's median trial seconds are at most 0.8 times the old build's.
+  4. The trial's tests per second of the new build are within 15% of the old build's, for both kinds (the
+     timing itself is not changed).
+- **Failure:** any prediction not met.
+- **What it does not show:** other sizes; larger numbers, where the trial of the sparse and spiral kinds
+  measures parts of tests and was quick already.
+
