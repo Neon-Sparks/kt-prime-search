@@ -1461,6 +1461,19 @@ The author is trying the installed 1.0.0. Nothing is built until they say they h
   the hunt. They agreed to the proposed settings lines, to the settings being information and not part of the
   proof, and to a certificate made without a hunt saying so. The trial at batch 32 is to be looked into in
   1.1, by their word.
+- **An option to keep the single primes of a twin hunt, into the build plan by the author's word (13 Dec
+  2026).** They asked whether a hunt for twins keeps the single primes anywhere. It does not: the record only
+  counts them (`minus_primes`), no list is written, no event is sent and no certificate is made; the same
+  holds for `cyclo` and for the pairs, triples and chains, which count their first member's primes. Their
+  decision: "we can add a check box in the software to keep the single primes durin the search as an extra
+  option". So: a tick box in the window and an option of `kt hunt`, off by default, that writes each such
+  prime to a list in the results folder as it is found. To settle when it is built: what a line of the list
+  holds (my proposal: the number written out, its K and m or b and n, digits, time found, which member of the
+  group it is), whether each also gets a proof and a certificate (the cost of that per prime is not
+  measured), which kinds the box is shown for (every kind with more than one member), and that the option
+  changes neither the hunt's results nor its rate beyond the writing. A rough figure, not measured: at
+  100,000 digits a hunt would pass some 4,000 to 5,000 such primes per twin (from the program's own 21.7
+  million tests per twin).
 - **The certificate does not show the prime itself (to be checked with the `seconds` line).** The same
   certificate gives b and n on lines of their own and the number only as a formula in letters
   (`member = b^(2^n)-b^(2^(n-1))+1 …`); nowhere does it say 21088764^4096 − 21088764^2048 + 1. To check: a
