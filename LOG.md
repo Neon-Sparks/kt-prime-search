@@ -1442,6 +1442,9 @@ The author is trying the installed 1.0.0. Nothing is built until they say they h
   `basehunt.rs`), not the hunt's time, and neither its name nor the guide says so. To check: what it counts in
   each certificate format, where the hunt's whole time is shown, and how to make it clear without breaking the
   separate checker's reading of the format.
+- **First item of the next work, by the author's order (13 Dec 2026): the prime written out in the
+  certificate**, "before anything else": a certificate must show the number with its values, for example
+  21088764^4096 − 21088764^2048 + 1. It starts when they say they have finished trying the program.
 - **The certificate does not show the prime itself (to be checked with the `seconds` line).** The same
   certificate gives b and n on lines of their own and the number only as a formula in letters
   (`member = b^(2^n)-b^(2^(n-1))+1 …`); nowhere does it say 21088764^4096 − 21088764^2048 + 1. To check: a
@@ -1463,6 +1466,10 @@ The author is trying the installed 1.0.0. Nothing is built until they say they h
   5. **A new mode: one fixed K, m varying** (a `proth` or `riesel` search on one K), with its own sieve, baby-step
      giant-step over m (2.16). The mode is new work of its own: range of m, the record, the window, the card's
      path at changing sizes, certificates.
+- **Seen while trying, for the list of small points:** `kt estimate --digits 100000` had not finished after 15
+  minutes (stopped by hand; it had printed the card's rate); the hunts of `proth` and `cyclo-plus` at 30,000
+  digits also showed a rate below the card's trial (2.2 against 7.3, 2.0 against 3.8 tests/s; what the shown
+  rate counts is not yet checked); the trial of the `roof` hunt tried one batch size only (32).
 - **Asked while trying:** why the sieve runs on the processor and not on the card. Answer given from
   `research/speedup_survey.md`: the card is the scarce part and tests 7 to 19 times faster than the processor;
   the processor sieving on while the card tests (item 1 there) gets most of the depth for free and is the better
