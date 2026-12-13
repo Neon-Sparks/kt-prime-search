@@ -310,6 +310,8 @@ the window's second stage (0.4.0), the four spiral kinds with their elliptic-cur
 test for the powers of a base with deeper sieves for the eleven newer kinds (0.6.0), and the card's test
 for `cyclo-minus` and both numbers of `cyclo` (0.7.0), and the card's test for the sparse and spiral kinds with a
 measured choice between the card and the processor (1.0.0) have been built.
+Built on the branch `v2` for 1.1, not released yet: every certificate names its prime written out and the
+settings of the hunt that found it, the seed among them (`CHANGELOG.md`).
 Planned for 1.1 and later: the points left open by T58 and T59 (`TESTS.md`), more speed work on the card, more of
 the window, an option (a tick box in the window) to keep the single primes a hunt for twins meets on its way, and
 a guide for people who have never used a program of this kind, in plain English, that explains every setting of

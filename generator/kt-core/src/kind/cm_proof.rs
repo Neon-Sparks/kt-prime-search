@@ -312,11 +312,18 @@ pub struct CmCertificate {
 }
 
 impl CmCertificate {
+    /// The number written out with its values filled in: "|(3+5i)^8-i|^2", "Norm((3+5w)^6+w)". None for a name
+    /// that is no kind of the family.
+    pub fn numbers(&self) -> Vec<String> {
+        spiral_by_name(&self.kind).map(|k| vec![k.text(&self.params)]).unwrap_or_default()
+    }
+
+    /// The proof's lines, then (from 1.1.0) the number written out ([`crate::certinfo`]).
     pub fn to_text(&self) -> String {
         let j = if spiral_by_name(&self.kind).is_some_and(|k| k.has_j()) { format!("j = {}\n", self.params.j) } else { String::new() };
         let s: Vec<String> = self.factors.iter().map(|(q, e)| format!("{q}^{e}")).collect();
         format!(
-            "format = {FORMAT}\nkind = {}\nL = {}\na = {}\nb = {}\n{j}A = {}\nB = {}\nx = {}\ny = {}\ns = {}\ndigits = {}\nfound = {}\nseconds = {}\nprogram = {}\n",
+            "format = {FORMAT}\nkind = {}\nL = {}\na = {}\nb = {}\n{j}A = {}\nB = {}\nx = {}\ny = {}\ns = {}\ndigits = {}\nfound = {}\nseconds = {}\nprogram = {}\n{}",
             self.kind,
             self.params.l,
             self.params.a,
@@ -329,12 +336,16 @@ impl CmCertificate {
             self.digits,
             self.found_utc,
             self.seconds,
-            self.program
+            self.program,
+            crate::certinfo::number_block(&self.numbers())
         )
     }
 
-    /// Parse the text strictly (see the module notes); any fault is an error.
+    /// Parse the text strictly (see the module notes); any fault is an error. The lines after the proof
+    /// ([`crate::certinfo`]) are read too: a `number` line must be the number of the values.
     pub fn from_text(text: &str) -> Result<CmCertificate> {
+        let (proof, info) = crate::certinfo::split(text)?;
+        let text = proof.as_str();
         const ALL: [&str; 15] = ["format", "kind", "L", "a", "b", "j", "A", "B", "x", "y", "s", "digits", "found", "seconds", "program"];
         let mut vals: [Option<&str>; 15] = [None; 15];
         for line in text.lines().map(str::trim).filter(|l| !l.is_empty()) {
@@ -373,7 +384,7 @@ impl CmCertificate {
         if !seconds.is_finite() || seconds < 0.0 {
             return Err("bad seconds".into());
         }
-        Ok(CmCertificate {
+        let cert = CmCertificate {
             kind: kind.name().to_string(),
             params,
             a_coef: plain_integer(get(6)?, "A")?,
@@ -385,7 +396,9 @@ impl CmCertificate {
             found_utc: get(12)?.to_string(),
             seconds,
             program: get(14)?.to_string(),
-        })
+        };
+        crate::certinfo::check_numbers(&info, &cert.numbers())?;
+        Ok(cert)
     }
 }
 

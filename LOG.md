@@ -1503,3 +1503,53 @@ The author is trying the installed 1.0.0. Nothing is built until they say they h
   `research/speedup_survey.md`: the card is the scarce part and tests 7 to 19 times faster than the processor;
   the processor sieving on while the card tests (item 1 there) gets most of the depth for free and is the better
   candidate for 1.1 than a sieve on the card. Neither is built or measured.
+
+### 13 Dec 2026 (later): work on 1.1 starts; the certificate names its prime and its hunt
+
+The author finished trying 1.0.0 and said to go on. The first item, by their order, is the certificate.
+
+- **What a certificate has from 1.1.0.** The proof's lines as before; then one `number` line per number of the
+  find with its values filled in (`48536^128-48536^64+1`; a twin has two lines); then the settings of the hunt
+  (`hunt = <tag>` and lines `hunt kind`, `hunt mode`, `hunt digits`, `hunt seed`, the range and the kind's other
+  values, `hunt sieve depth`, `hunt arithmetic`, `hunt test order`, `hunt device`, `hunt threads`,
+  `hunt tests to this find`, `hunt seconds to this find`); then a `note` line that says what `seconds` is. The
+  order (the certificate, then the number, then the settings) is the author's.
+- **The `seconds` line.** The author's `cyclo-plus` certificate said `seconds = 34` for a hunt that took longer.
+  The line is the time of that one number's test and proof; the hunt's time was never in the certificate. Now
+  both are there, and the note line says which is which. The value of `seconds` has not changed.
+- **Checked or not.** The `number` lines are checked: `kt recheck` and `recheck_cert.py` write each number out
+  again from the certificate's values and refuse a certificate where a line differs. The lines of the hunt are
+  information and what they say is not checked; it cannot be, since they describe a run. A `hunt` line that
+  appears twice, or a proof line after them, is refused.
+- **Old and new.** Both checkers read certificates without the new lines as before. Every parser of 1.0.0 and
+  earlier refuses a key it does not know (`unknown key: number` from `kt recheck`; `unknown key 'number'` or
+  `the keys of a … certificate are …` from `recheck_cert.py`), so a certificate of 1.1.0 needs the checkers of
+  1.1.0. The five format
+  names stay, since the proof's lines have not changed. The other way, a new format name for every kind, would
+  have made every 1.0.0 checker refuse new certificates as well, with no gain.
+- **Without a hunt.** `kt prove` and `kt test --cert` write the `number` lines and one line
+  `hunt = none (made by kt prove from the values given, not by a hunt)` (`made by kt test` from the second).
+- **Where it is in the code.** `kt-core/src/certinfo.rs` splits a certificate into proof and the lines after it,
+  writes and checks the `number` lines, and builds the hunt's lines from the record; each of the five certificate
+  types has `numbers()`. The four hunts add their lines right after the proof is written and re-checked.
+- **Tests.** Fifteen made-up certificates over the five formats (number written, old text still read, a changed
+  number refused by both checkers in both arithmetics); the spoiled-certificate tests of every kind also try a
+  copy with hunt lines, a copy without number lines and a copy with a changed number; one hunt of each family
+  checks its lines against its record; `kt prove` and `kt test --cert` from the command line. The tests that
+  compare a card hunt's certificates with a processor hunt's leave the hunt's lines out, as they name the device.
+- **Honest note on the order of work.** Part of the code was written before its test. Each test was then seen to
+  fail with the change taken out (the four hunt tests with the hunt lines not added, the checker tests with the
+  1.0.0 Python checker, the `kt prove` test before the lines were added there) and to pass with it.
+- **No measurement was made**; nothing here changes a test's or a sieve's speed. Two short hunts were run to get
+  the guide's example (600 and 300 digits, under a second and 4 s).
+- **Suite.** The whole suite once (all packages; 70 minutes, most of it the card's long tests): every test passed
+  but one, `sparse_and_spiral_hunts_on_the_card` of the command-line card tests, at its last assertion: `kt
+  estimate --device gpu` gave its rate as "estimated from part of a test" where the test expects "measured". The
+  hunts and certificates of that test had passed before it. After the last small changes (version number, one
+  lint point, texts) the tests of `kt-cli` and `kt-core` ran again and all passed, that test among them (34 of
+  34), and clippy is clean. So that assertion depends on how busy the card is; **it goes on the list of small
+  points** (make it independent of load), and the card's own tests in `kt-gpu` were not run a second time (no
+  file of theirs changed after the first run).
+- **Texts checked by a separate reader** against the code before the commit: seven points, all taken (the line of
+  `kt test --cert` names `kt test`; the true words an older checker refuses with; a repeated `hunt` line is
+  refused; the spiral forms are not for PFGW or PRST; three clearer sentences in the guide's table).

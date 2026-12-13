@@ -372,6 +372,16 @@ impl BaseCertificate {
         }
     }
 
+    /// Each member written out with b and n filled in, in the certificate's order: "6^8-6^4+1", "6^8-6^4-1". None
+    /// for a level no number of the family has (n above 63 cannot be written as a power of b this way).
+    pub fn numbers(&self) -> Vec<String> {
+        if self.n > 63 {
+            return Vec::new();
+        }
+        self.members.iter().map(|(m, _)| m.text(self.b, self.n)).collect()
+    }
+
+    /// The proof's lines, then (from 1.1.0) one `number` line per member ([`crate::certinfo`]).
     pub fn to_text(&self) -> String {
         let mut s = format!("format = {FORMAT}\nkind = {}\nb = {}\nn = {}\n", self.kind, self.b, self.n);
         for (m, proof) in &self.members {
@@ -381,11 +391,15 @@ impl BaseCertificate {
             "digits = {}\nfound = {}\nseconds = {}\nprogram = {}\n",
             self.digits, self.found_utc, self.seconds, self.program
         ));
+        s.push_str(&crate::certinfo::number_block(&self.numbers()));
         s
     }
 
-    /// Parse the text format: every key but `member` exactly once, `member` at least once; blank lines ignored.
+    /// Parse the text format: every key of the proof but `member` exactly once, `member` at least once; blank lines
+    /// ignored. The lines after the proof ([`crate::certinfo`]) are read too: `number` lines must be the members'.
     pub fn from_text(s: &str) -> Result<BaseCertificate> {
+        let (proof, info) = crate::certinfo::split(s)?;
+        let s = proof.as_str();
         let mut vals: [Option<&str>; 8] = [None; 8];
         let mut members = Vec::new();
         for line in s.lines().map(str::trim).filter(|l| !l.is_empty()) {
@@ -406,7 +420,7 @@ impl BaseCertificate {
         if members.is_empty() {
             return Err("missing key: member".into());
         }
-        Ok(BaseCertificate {
+        let c = BaseCertificate {
             kind: get(1)?.to_string(),
             b: plain_number(get(2)?, "b")?,
             n: plain_number(get(3)?, "n")?,
@@ -415,7 +429,9 @@ impl BaseCertificate {
             found_utc: get(5)?.to_string(),
             seconds: get(6)?.parse().map_err(|e| format!("bad seconds: {e}"))?,
             program: get(7)?.to_string(),
-        })
+        };
+        crate::certinfo::check_numbers(&info, &c.numbers())?;
+        Ok(c)
     }
 }
 

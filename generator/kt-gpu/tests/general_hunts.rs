@@ -51,12 +51,13 @@ fn config(tag: &str, dir: &Path) -> HuntConfig {
     cfg
 }
 
-/// The lines of a certificate without those of the run (found, seconds, program).
+/// The lines of a certificate without those of the run (found, seconds, program, and from 1.1.0 the lines of the
+/// hunt and its note): the proof and the number written out stay.
 fn cert_lines(path: &Path) -> Vec<String> {
     std::fs::read_to_string(path)
         .unwrap()
         .lines()
-        .filter(|l| !["found", "seconds", "program"].iter().any(|k| l.starts_with(k)))
+        .filter(|l| !["found", "seconds", "program", "hunt", "note"].iter().any(|k| l.starts_with(k)))
         .map(String::from)
         .collect()
 }

@@ -1281,7 +1281,13 @@ pub(crate) fn hunt_spiral_locked(
                         Some(CmOutcome::Proved { mut cert, .. }) => {
                             cert.seconds = out.seconds;
                             let name = cert_name(&cfg.tag, &p);
-                            match prove_find(&cert, &certs.join(&name)) {
+                            // The certificate, then the hunt's settings on it (1.1.0); a fault in either is one fault.
+                            let proved = prove_find(&cert, &certs.join(&name)).and_then(|()| {
+                                let on = card.map_or_else(|| "cpu".to_string(), |d| d.general_name());
+                                let so_far = prior_total + t0.elapsed().as_secs_f64();
+                                crate::certinfo::add_hunt(&certs.join(&name), &crate::certinfo::hunt_lines(&rec, &on, batch, so_far))
+                            });
+                            match proved {
                                 Ok(()) => {
                                     let digits = cert.digits;
                                     say(&format!("[{}] prime proven: {text} ({digits} digits)", cfg.tag));

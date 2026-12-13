@@ -1469,7 +1469,13 @@ pub(crate) fn hunt_sparse_locked(
                         ));
                     }
                     let name = cert_name(&cfg.tag, kind, level, c);
-                    match prove_find(kind, level, c, a, out.seconds, &certs.join(&name)) {
+                    // The certificate, then the hunt's settings on it (1.1.0); a fault in either is one fault.
+                    let proved = prove_find(kind, level, c, a, out.seconds, &certs.join(&name)).and_then(|()| {
+                        let on = card.map_or_else(|| "cpu".to_string(), |d| d.general_name());
+                        let so_far = prior_total + t0.elapsed().as_secs_f64();
+                        crate::certinfo::add_hunt(&certs.join(&name), &crate::certinfo::hunt_lines(&rec, &on, batch, so_far))
+                    });
+                    match proved {
                         Ok(()) => {
                             let digits = kind.digits(level, c);
                             say(&format!("[{}] prime proven: {text} ({digits} digits)", cfg.tag));
@@ -1795,9 +1801,13 @@ mod tests {
             assert!(rec.rejected.is_empty());
             let files: Vec<PathBuf> = rec.twins.iter().map(|t| results.join(&t.cert)).collect();
             for (t, f) in rec.twins.iter().zip(&files) {
-                let c = SparseCertificate::from_text(&std::fs::read_to_string(f).unwrap()).unwrap();
+                let text = std::fs::read_to_string(f).unwrap();
+                let c = SparseCertificate::from_text(&text).unwrap();
                 assert!(verify_sparse_certificate(&c), "{}", f.display());
                 assert_eq!((c.c.to_string(), c.digits), (t.k.clone(), t.digits));
+                // 1.1.0: the number written out and, after it, the hunt's settings.
+                crate::certinfo::assert_hunt_lines(&text, &rec);
+                assert!(text.contains(&format!("\nhunt range = {} from ", kind.param())), "{text}");
             }
             python_check(&files).unwrap_or_else(|e| panic!("{}: {e}", kind.name()));
             // Spoiled: another candidate in the first certificate.
@@ -2206,12 +2216,13 @@ mod tests {
     use crate::device::FermatDevice;
     use crate::search::HuntConfig;
 
-    /// The lines of a certificate without those of the run (found, seconds, program).
+    /// The lines of a certificate without those of the run (found, seconds, program, and from 1.1.0 the lines of
+    /// the hunt and its note): the proof and the number written out stay.
     fn cert_lines(path: &Path) -> Vec<String> {
         std::fs::read_to_string(path)
             .unwrap()
             .lines()
-            .filter(|l| !["found", "seconds", "program"].iter().any(|k| l.starts_with(k)))
+            .filter(|l| !["found", "seconds", "program", "hunt", "note"].iter().any(|k| l.starts_with(k)))
             .map(String::from)
             .collect()
     }

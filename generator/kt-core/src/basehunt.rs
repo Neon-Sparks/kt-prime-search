@@ -1553,7 +1553,13 @@ pub(crate) fn hunt_base_locked(
                     continue;
                 }
                 let name = format!("{}_{b}_{}.cert", cfg.tag, plan.n);
-                match prove_find_with(kind, b, plan.n, &out.proofs, out.seconds, &certs.join(&name), cfg.threads) {
+                // The certificate, then the hunt's settings on it (1.1.0); a fault in either is one fault.
+                let proved = prove_find_with(kind, b, plan.n, &out.proofs, out.seconds, &certs.join(&name), cfg.threads).and_then(|()| {
+                    let on = card.map_or_else(|| "cpu".to_string(), |d| d.base_name());
+                    let so_far = prior_total + t0.elapsed().as_secs_f64();
+                    crate::certinfo::add_hunt(&certs.join(&name), &crate::certinfo::hunt_lines(&rec, &on, batch, so_far))
+                });
+                match proved {
                     Ok(()) => {
                         let digits = kind.digits(b, plan.n);
                         say(&format!("[{}] {one} proven: {} ({digits} digits)", cfg.tag, kind.find_text(b, plan.n)));
@@ -1826,9 +1832,13 @@ mod tests {
             assert!(rec.rejected.is_empty());
             let files: Vec<PathBuf> = rec.twins.iter().map(|t| results.join(&t.cert)).collect();
             for (t, f) in rec.twins.iter().zip(&files) {
-                let c = BaseCertificate::from_text(&std::fs::read_to_string(f).unwrap()).unwrap();
+                let text = std::fs::read_to_string(f).unwrap();
+                let c = BaseCertificate::from_text(&text).unwrap();
                 assert!(verify_base_certificate(&c), "{}", f.display());
                 assert_eq!((c.b.to_string(), c.n, c.digits), (t.k.clone(), t.m, t.digits));
+                // 1.1.0: the numbers written out and, after them, the hunt's settings.
+                crate::certinfo::assert_hunt_lines(&text, &rec);
+                assert!(text.contains(&format!("\nhunt n = {n}\nhunt range = b from {lo} up to")), "{text}");
             }
             python_check(&files).unwrap_or_else(|e| panic!("{}: {e}", kind.name()));
             // Spoiled: another b in the first certificate.
@@ -1837,9 +1847,17 @@ mod tests {
             let spoiled = text.replace(&format!("b = {b}\n"), &format!("b = {}\n", b.parse::<u64>().unwrap() + kind.step()));
             let bad = results.join("spoiled.cert");
             std::fs::write(&bad, &spoiled).unwrap();
-            assert!(!verify_base_certificate(&BaseCertificate::from_text(&spoiled).unwrap()));
+            // From 1.1.0 the number written out no longer fits the changed b, so reading it already refuses; with
+            // the number lines taken out (a certificate as before 1.1.0) it reads, and the re-check refuses it.
+            let e = BaseCertificate::from_text(&spoiled).expect_err("another b under the same number");
+            assert!(e.contains("is not the number of the certificate's values"), "{e}");
+            let old: String = spoiled.lines().filter(|l| !l.starts_with("number = ")).map(|l| format!("{l}\n")).collect();
+            assert!(!verify_base_certificate(&BaseCertificate::from_text(&old).unwrap()));
             let e = python_check(std::slice::from_ref(&bad)).expect_err("the Python checker refuses a spoiled certificate");
             assert!(e.contains("FAIL"), "{e}");
+            std::fs::write(&bad, &old).unwrap();
+            let e = python_check(std::slice::from_ref(&bad)).expect_err("the Python checker refuses it without the number too");
+            assert!(e.contains("FAIL") && !e.contains("is not the number"), "{e}");
             std::fs::remove_dir_all(&results).ok();
         }
     }
@@ -2198,9 +2216,15 @@ mod tests {
             }
             v
         };
-        // A certificate without its time lines (found, seconds).
+        // A certificate without its time lines (found, seconds) and the lines of the hunt, which name the path
+        // that ran (1.1.0): the proof and the numbers written out stay.
         let cert = |dir: &Path, name: &str| -> String {
-            std::fs::read_to_string(dir.join(name)).unwrap().lines().filter(|l| !l.contains("seconds") && !l.starts_with("found =")).collect::<Vec<_>>().join("\n")
+            let text = std::fs::read_to_string(dir.join(name)).unwrap();
+            assert!(text.contains("\nnumber = ") && text.contains("\nhunt arithmetic = "), "{text}");
+            text.lines()
+                .filter(|l| !l.contains("seconds") && !l.starts_with("found =") && !l.starts_with("hunt"))
+                .collect::<Vec<_>>()
+                .join("\n")
         };
         for (kind, n, lo, hi) in cases {
             let mut recs = Vec::new();

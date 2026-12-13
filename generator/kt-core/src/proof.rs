@@ -1474,16 +1474,33 @@ impl Certificate {
         }
     }
 
+    /// The two numbers written out with K and m filled in, the −1 one first: "3*2^954-1", "3*2^954+1".
+    pub fn numbers(&self) -> Vec<String> {
+        vec![format!("{}*2^{}-1", self.k, self.m), format!("{}*2^{}+1", self.k, self.m)]
+    }
+
+    /// The proof's lines, then (from 1.1.0) the two numbers written out ([`crate::certinfo`]).
     pub fn to_text(&self) -> String {
         format!(
             "format = kt-cert-1\nK = {}\nm = {}\nminus = {MINUS_PREFIX}{}\nplus = {PLUS_PREFIX}{}\ndigits = {}\n\
-             found = {}\nseconds = {}\nprogram = {}\n",
-            self.k, self.m, self.llr_x, self.proth_base, self.digits, self.found_utc, self.seconds, self.program
+             found = {}\nseconds = {}\nprogram = {}\n{}",
+            self.k,
+            self.m,
+            self.llr_x,
+            self.proth_base,
+            self.digits,
+            self.found_utc,
+            self.seconds,
+            self.program,
+            crate::certinfo::number_block(&self.numbers())
         )
     }
 
-    /// Parse the text format. Every key must appear exactly once; blank lines are ignored.
+    /// Parse the text format. Every key of the proof must appear exactly once; blank lines are ignored. The lines
+    /// after the proof ([`crate::certinfo`]) are read too: `number` lines must be the numbers of K and m.
     pub fn from_text(s: &str) -> Result<Certificate> {
+        let (proof, info) = crate::certinfo::split(s)?;
+        let s = proof.as_str();
         let mut vals: [Option<&str>; 9] = [None; 9];
         for line in s.lines().map(str::trim).filter(|l| !l.is_empty()) {
             let (key, val) = line.split_once(" = ").ok_or_else(|| format!("bad line: {line}"))?;
@@ -1505,7 +1522,7 @@ impl Certificate {
             u32::try_from(num(i, prefix)?).map_err(|e| format!("bad {}: {e}", KEYS[i]))
         };
         let k: Integer = get(1)?.parse().map_err(|e| format!("bad K: {e}"))?;
-        Ok(Certificate {
+        let c = Certificate {
             k,
             m: small(2, "")?,
             llr_x: small(3, MINUS_PREFIX)?,
@@ -1514,7 +1531,9 @@ impl Certificate {
             found_utc: get(6)?.to_string(),
             seconds: get(7)?.parse().map_err(|e| format!("bad seconds: {e}"))?,
             program: get(8)?.to_string(),
-        })
+        };
+        crate::certinfo::check_numbers(&info, &c.numbers())?;
+        Ok(c)
     }
 }
 

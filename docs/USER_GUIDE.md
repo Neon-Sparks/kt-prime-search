@@ -1,7 +1,8 @@
 # kt user guide (version 1.0.0)
 
 This guide is for someone who has never used `kt`. It matches version 1.0.0. Type `kt --version` to see which
-version you have.
+version you have. Where the guide says "from 1.1.0", it describes the version in work, which is not released
+yet: a program built from the source code has it, the downloads of 1.0.0 do not.
 
 Contents: [What it does](#what-kt-does-and-what-it-does-not) ·
 [Install](#install) · [The window](#the-window) · [Kinds of prime](#kinds-of-prime) ·
@@ -938,7 +939,8 @@ prove numbers of the other three families.
 ### kt recheck
 
 `kt recheck FILE` reads a certificate of any of the five formats (below) and runs every proof in it again with
-plain GMP, from the certificate's numbers. It prints `OK <file> (…)` or `FAIL <file>: <reason>`, and exits with
+plain GMP, from the certificate's numbers. From 1.1.0 it also writes each number of the find out again from those
+numbers and refuses a certificate whose `number` lines differ ([After the proof](#after-the-proof-the-number-and-the-hunt)). It prints `OK <file> (…)` or `FAIL <file>: <reason>`, and exits with
 code 1 when the check fails. `--json` prints one JSON document instead. `--threads N` sets the most processor
 threads for a certificate of the powers of a base (format kt-base-cert-1), whose full-length calculations run side
 by side (default: all logical CPUs); the checks and the verdict are the same for any N. It writes no file. It is part of `kt`;
@@ -1166,6 +1168,85 @@ s = 2^6 5^4 13^4 29^4
 digits = 17
 …
 ```
+
+### After the proof: the number and the hunt
+
+From 1.1.0 a certificate goes on after its proof: first the prime written out, then the settings of the hunt
+that found it. This one is from a short hunt for `cyclo-plus` primes of 600 digits:
+
+```
+format = kt-base-cert-1
+kind = cyclo-plus
+b = 48536
+n = 7
+member = b^(2^n)-b^(2^(n-1))+1 prime by N-1 (Pocklington), F = b^(2^(n-1)), a = 2:7 6067:2
+digits = 600
+found = 2026-12-13T04:05:03Z
+seconds = 0.0393884
+program = kt …
+
+number = 48536^128-48536^64+1
+
+hunt = guide-example
+hunt kind = cyclo-plus
+hunt mode = record
+hunt digits = 600
+hunt seed = 7
+hunt n = 7
+hunt range = b from 47829 up to (not including) 48697
+hunt sieve depth = 131072 (asked: auto)
+hunt arithmetic = generic (asked: auto)
+hunt test order = gmp
+hunt device = processor, batch 4096
+hunt threads = 12
+hunt tests to this find = 55
+hunt seconds to this find = 0.4
+note = "seconds" above is the time of this number's own test and proof; "hunt seconds to this find" is the hunt from its start, sieve and tests, over all its sessions
+```
+
+**The number.** One `number` line for each number of the find, with the values filled in: a twin has two
+(`939697560405*2^954-1` and `939697560405*2^954+1`), a single prime one. It is the formula with its values, not
+the decimal digits, which at 30,000 digits would fill the file. It is written without spaces, in the form PFGW
+and PRST read for the kinds they take, so it can be copied into them. PFGW and PRST do not take the spiral
+kinds; those are written `|(34+118i)^4-i|^2` (the squared size of the complex number; `+i` for
+`gspiral-mirror`), `|(1+i)^3*(34+118i)^4-i|^2` for `gmult` and `Norm((3+5w)^6+w)` for `espiral`.
+
+**The hunt.** What each line says:
+
+| Line | Meaning |
+|---|---|
+| `hunt` | The hunt's tag (the name of its record, `<tag>.json` in the results folder). |
+| `hunt kind`, `hunt mode` | The kind searched, and `record` or `family`. |
+| `hunt digits` | The size asked for; `(exactly)` with `--exact-digits`. |
+| `hunt seed` | The seed. With the kind and the size it places the range and sets the order of the tests. |
+| `hunt range` | The range searched, with its letter: K (or c in a family hunt), b for the powers of a base, k for roof, p for gm-norm and em-norm, a for the spiral kinds. |
+| `hunt n`, `hunt m`, `hunt bits of K`, `hunt k`, `hunt e`, `hunt L`, `hunt b`, `hunt j` | The other values that fix the numbers of the range, those the kind has. |
+| `hunt window` | Only when the find came from a later window: its number and its range. `hunt range` stays the first window. |
+| `hunt sieve depth` | The depth the window of the find was sieved to, and what `--depth` asked for. |
+| `hunt arithmetic`, `hunt test order` | The record's `reduce_resolved` (and what `--reduce` asked for) and its `chain`. |
+| `hunt device` | The device of the session that made the find, `processor` or the card's name, and the batch size. In a card session the numbers the card does not take are still tested on the processor. |
+| `hunt threads` | The processor threads of the hunt. |
+| `hunt tests to this find` | Tests of the kind's first number (for a twin the −1 number) the hunt had made, up to and including this find, over all its sessions. |
+| `hunt seconds to this find` | How long the hunt had run when it made the find: sieve and tests, over all its sessions. |
+
+**`seconds` is not the hunt's time.** The line `seconds` in the proof's part is the time of that one number's
+own test and proof (for a test made on the card in a batch, its share of the batch). The time of the hunt is
+`hunt seconds to this find`. The `note` line says this in the file.
+
+**Without a hunt.** A certificate that `kt prove` writes has the `number` lines and one line
+`hunt = none (made by kt prove from the values given, not by a hunt)`; from `kt test --cert` the line says
+`made by kt test`.
+
+**What is checked.** Both checkers write each number out again from the certificate's values and refuse a
+certificate whose `number` lines differ. The `hunt` and `note` lines are information about the run: nothing in
+the proof rests on them, and no checker can check them. Two things about their place are checked: each `hunt`
+line may appear only once, and a line of the proof after these lines is refused.
+
+**Older certificates and older checkers.** A certificate written before 1.1.0 has none of these lines; both
+checkers of 1.1.0 read it as before. A certificate written by 1.1.0 needs the checkers of 1.1.0: those of 1.0.0
+and earlier refuse it, because it has lines they do not know (`kt recheck` says `unknown key: number`;
+`recheck_cert.py` says `unknown key 'number'` or, for the formats kt-sparse-cert-1 and kt-cm-cert-1,
+`the keys of a … certificate are …`).
 
 **With the certificate checker** (Python 3; gmpy2 if you have it). It reads all five formats. The checker is
 not in the results folder: on Windows it is in the install folder, on Linux in the folder you unpacked. From

@@ -313,6 +313,16 @@ impl SparseCertificate {
         }
     }
 
+    /// The number written out with its values filled in: "2^200-9*2^100+1", "2^113-2^57+1". None for a name that
+    /// is no kind of the family, or values the kind refuses (its sign rule is defined for its own p only).
+    pub fn numbers(&self) -> Vec<String> {
+        match sparse_by_name(&self.kind) {
+            Some(k) if k.check(self.level, self.c).is_ok() => vec![k.text(self.level, self.c)],
+            _ => Vec::new(),
+        }
+    }
+
+    /// The proof's lines, then (from 1.1.0) the number written out ([`crate::certinfo`]).
     pub fn to_text(&self) -> String {
         let (params, label, words) = match sparse_by_name(&self.kind) {
             Some(k) if k.form() == SparseForm::Roof => (format!("m = {}\nk = {}\n", self.level, self.c), k.member_label(self.c), proof_words(k)),
@@ -320,13 +330,22 @@ impl SparseCertificate {
             None => (String::new(), "?", " ?"),
         };
         format!(
-            "format = {FORMAT}\nkind = {}\n{params}member = {label}{words}{}, a = {}\ndigits = {}\nfound = {}\nseconds = {}\nprogram = {}\n",
-            self.kind, self.f_exp, self.a, self.digits, self.found_utc, self.seconds, self.program
+            "format = {FORMAT}\nkind = {}\n{params}member = {label}{words}{}, a = {}\ndigits = {}\nfound = {}\nseconds = {}\nprogram = {}\n{}",
+            self.kind,
+            self.f_exp,
+            self.a,
+            self.digits,
+            self.found_utc,
+            self.seconds,
+            self.program,
+            crate::certinfo::number_block(&self.numbers())
         )
     }
 
     /// Parse the text: every key once; `m` and `k` for the roof and `p` for gm-norm and em-norm, and no other.
     pub fn from_text(s: &str) -> Result<SparseCertificate> {
+        let (proof, info) = crate::certinfo::split(s)?;
+        let s = proof.as_str();
         const KEYS: [&str; 10] = ["format", "kind", "m", "k", "p", "member", "digits", "found", "seconds", "program"];
         let mut vals: [Option<&str>; 10] = [None; 10];
         for line in s.lines().map(str::trim).filter(|l| !l.is_empty()) {
@@ -360,7 +379,7 @@ impl SparseCertificate {
         let bad = || format!("bad member: {member}");
         let rest = member.strip_prefix(kind.member_label(c)).and_then(|r| r.strip_prefix(proof_words(kind))).ok_or_else(bad)?;
         let (e, a) = rest.split_once(", a = ").ok_or_else(bad)?;
-        Ok(SparseCertificate {
+        let cert = SparseCertificate {
             kind: kind.name().to_string(),
             level,
             c,
@@ -370,7 +389,9 @@ impl SparseCertificate {
             found_utc: get(7)?.to_string(),
             seconds: get(8)?.parse().map_err(|e| format!("bad seconds: {e}"))?,
             program: get(9)?.to_string(),
-        })
+        };
+        crate::certinfo::check_numbers(&info, &cert.numbers())?;
+        Ok(cert)
     }
 }
 

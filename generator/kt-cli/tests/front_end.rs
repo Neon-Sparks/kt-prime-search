@@ -732,6 +732,52 @@ fn prove_verdicts_exit_codes_and_rules() {
     std::fs::remove_dir_all(&dir).ok();
 }
 
+/// 1.1.0: a certificate `kt prove` writes names its number after the proof (one `number` line per member) and then
+/// says that no hunt made it; `kt recheck` accepts it, and refuses it once the number written out is changed, with
+/// words that say so. One kind of each certificate format.
+#[test]
+fn prove_certificates_name_the_number_and_say_no_hunt() {
+    let dir = results("prove_number");
+    std::fs::create_dir_all(&dir).unwrap();
+    let r = dir.to_str().unwrap();
+    for (args, numbers) in [
+        (&["--kind", "twin", "--k", "3", "--m", "2"][..], &["3*2^2-1", "3*2^2+1"][..]),
+        (&["--kind", "proth", "--k", "1", "--m", "4"][..], &["1*2^4+1"][..]),
+        (&["--kind", "gfermat", "--b", "2", "--n", "2"][..], &["2^4+1"][..]),
+        (&["--kind", "gm-norm", "--p", "5"][..], &["2^5+2^3+1"][..]),
+        (&["--kind", "gspiral", "--a", "34", "--b", "118", "--l", "4"][..], &["|(34+118i)^4-i|^2"][..]),
+    ] {
+        let cert = dir.join(format!("{}.cert", args[1]));
+        let c = cert.to_str().unwrap();
+        let o = kt(&[&["prove", "--results", r, "--cert", c][..], args].concat());
+        assert_eq!(o.status.code(), Some(0), "{args:?}: {}", text(&o));
+        let t = std::fs::read_to_string(&cert).unwrap();
+        let block: String = numbers.iter().map(|n| format!("number = {n}\n")).collect();
+        let tail = format!("\n\n{block}\nhunt = none (made by kt prove from the values given, not by a hunt)\n");
+        assert!(t.ends_with(&tail), "{args:?}: the certificate does not end with {tail:?}:\n{t}");
+        assert!(!t.contains("note = "), "{t}");
+        let o = kt(&["recheck", c]);
+        assert_eq!(o.status.code(), Some(0), "{args:?}: {}", text(&o));
+        // The number written out changed: refused, and the reason names it.
+        std::fs::write(&cert, t.replacen("number = ", "number = 1", 1)).unwrap();
+        let o = kt(&["recheck", c]);
+        assert_eq!(o.status.code(), Some(1), "{args:?}: {}", text(&o));
+        assert!(text(&o).contains("is not the number of the certificate's values"), "{args:?}: {}", text(&o));
+    }
+    // `kt test --cert` writes a twin's certificate the same way and names itself.
+    let cert = dir.join("test.cert");
+    let c = cert.to_str().unwrap();
+    let o = kt(&["test", "--k", "3", "--m", "2", "--cert", c]);
+    assert_eq!(o.status.code(), Some(0), "{}", text(&o));
+    let t = std::fs::read_to_string(&cert).unwrap();
+    assert!(
+        t.ends_with("\n\nnumber = 3*2^2-1\nnumber = 3*2^2+1\n\nhunt = none (made by kt test from the values given, not by a hunt)\n"),
+        "{t}"
+    );
+    assert_eq!(kt(&["recheck", c]).status.code(), Some(0));
+    std::fs::remove_dir_all(&dir).ok();
+}
+
 /// The spiral kinds from the command line: `kt prove` proves a prime and writes a certificate that `kt recheck`
 /// accepts, reports a probable prime on the line z = a·(1 + i) as "not proved" with no certificate, and calls a
 /// composite composite; `kt estimate` says the hunt is not estimated; a hunt finds and proves a prime, and its

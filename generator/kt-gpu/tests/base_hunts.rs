@@ -77,12 +77,13 @@ fn comparable(r: &HuntRecord) -> Value {
     v
 }
 
-/// A certificate without its lines of time (`found`, `seconds`): the rest must be the same byte for byte.
+/// A certificate without its lines of time (`found`, `seconds`) and, from 1.1.0, the lines of the hunt and its note
+/// (they name the device): the rest, the proof and the numbers written out, must be the same byte for byte.
 fn cert_body(dir: &Path, name: &str) -> String {
     std::fs::read_to_string(dir.join(name))
         .unwrap()
         .lines()
-        .filter(|l| !l.starts_with("found = ") && !l.starts_with("seconds = "))
+        .filter(|l| !l.starts_with("found = ") && !l.starts_with("seconds = ") && !l.starts_with("hunt") && !l.starts_with("note = "))
         .collect::<Vec<_>>()
         .join("\n")
 }

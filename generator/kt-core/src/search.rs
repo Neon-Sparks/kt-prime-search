@@ -3424,7 +3424,12 @@ fn hunt_locked(
                     for (t, &(_, tag)) in tags.iter_mut().zip(tested) {
                         *t = tag;
                     }
-                    match plan.kind.prove(&form, &tags[..tested.len()], out.seconds, &certs.join(&name)) {
+                    // The certificate, then the hunt's settings on it (1.1.0); a fault in either is one fault.
+                    let proved = plan.kind.prove(&form, &tags[..tested.len()], out.seconds, &certs.join(&name)).and_then(|()| {
+                        let so_far = prior_total + t0.elapsed().as_secs_f64();
+                        crate::certinfo::add_hunt(&certs.join(&name), &crate::certinfo::hunt_lines(rec, &device_name, batch, so_far))
+                    });
+                    match proved {
                         Ok(_) => {
                             // The digits of the largest member: of K·2^m + 1 for twin, riesel and proth, as before.
                             let digits = plan.kind.digits(&form);
@@ -3879,6 +3884,11 @@ mod tests {
         let t = &rec.twins[0];
         assert!((299..=301).contains(&t.digits));
         let cert_path = results.join(&t.cert);
+        // 1.1.0: the certificate names the two numbers and, after them, the hunt's settings.
+        let text = std::fs::read_to_string(&cert_path).unwrap();
+        crate::certinfo::assert_hunt_lines(&text, &rec);
+        assert!(text.contains(&format!("\nnumber = {}*2^{}-1\nnumber = {}*2^{}+1\n", t.k, t.m, t.k, t.m)), "{text}");
+        assert!(text.contains("\nhunt bits of K = 40\n") && text.contains(&format!("\nhunt m = {}\n", t.m)), "{text}");
         let out = std::process::Command::new("python")
             .arg("software/recheck_cert.py")
             .arg(&cert_path)

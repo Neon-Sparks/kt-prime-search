@@ -2,6 +2,33 @@
 
 Each version's section is also the text of its release on GitHub.
 
+## 1.1.0
+
+In work; not released yet.
+
+- **The certificate names its prime and the hunt that found it.** After the proof, every certificate of the five
+  formats now has one `number` line per number of the find, with the values filled in (`3*2^954-1`,
+  `21088764^4096-21088764^2048+1`, `2^200-9*2^100+1`, `|(34+118i)^4-i|^2`), and then the settings of the hunt:
+  its tag, kind, mode, the digits asked for, the seed, the range and its further values, the sieve depth, the
+  arithmetic and the order of the tests, the device and batch, the threads, and how many tests and seconds the
+  hunt had run when it made the find. A certificate written by `kt prove` or `kt test --cert` says that no
+  hunt made it. The
+  numbers are written without spaces, in the form PFGW and PRST read for the kinds they take.
+- **What a checker does with the new lines.** `kt recheck` and `recheck_cert.py` write each number out again from
+  the certificate's values and refuse a certificate whose `number` lines differ, with a reason that names both.
+  The lines of the hunt are information: nothing in the proof rests on them and no checker checks what they
+  say. Their place is checked: a `hunt` line that appears twice, or a line of the proof after these lines, is
+  refused.
+- **The line `seconds` is explained in the file.** It is the time of that number's own test and proof (on the
+  card, its share of its batch), not the time of the hunt; a certificate from a hunt now says so in a `note`
+  line, next to the hunt's own time in `hunt seconds to this find`.
+- **Old and new.** Certificates written before 1.1.0 have none of these lines and are read and checked as
+  before, by both checkers. A certificate written by 1.1.0 needs the checkers of 1.1.0: `kt recheck` and
+  `recheck_cert.py` of 1.0.0 and earlier refuse it, because it has lines they do not know (`unknown key: number`,
+  `unknown key 'number'` or, from `recheck_cert.py` for the formats kt-sparse-cert-1 and kt-cm-cert-1,
+  `the keys of a … certificate are …`). The names of the five formats have not
+  changed, because the proof's lines have not.
+
 ## 1.0.0
 
 12 December 2026. The first full release of version 2; the versions before it (0.2.0 to 0.7.0) were pre-releases.

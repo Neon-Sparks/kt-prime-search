@@ -59,6 +59,17 @@ fn python_accepts(files: &[PathBuf], no_gmp: bool) -> Vec<bool> {
 
 /// Every good text accepted and every spoiled one refused by the re-check and by the checker in both arithmetics.
 fn judge(name: &str, good: &[String], spoiled: &[(String, String)]) {
+    // From 1.1.0: each good certificate also with the lines of a hunt after its number, and as it was written
+    // before 1.1.0 (no `number` lines), both accepted; and with its first `number` line changed, refused.
+    let mut good = good.to_vec();
+    let mut spoiled = spoiled.to_vec();
+    for t in good.clone() {
+        assert!(t.contains("\nnumber = "), "{name}: no number line:\n{t}");
+        good.push(format!("{t}\nhunt = tag\nhunt seed = 7\nhunt device = processor, batch 4\nnote = words\n"));
+        good.push(t.lines().filter(|l| !l.is_empty() && !l.starts_with("number = ")).collect::<Vec<_>>().join("\n") + "\n");
+        spoiled.push(("the number written out".to_string(), t.replacen("\nnumber = ", "\nnumber = 1", 1)));
+    }
+    let (good, spoiled) = (&good[..], &spoiled[..]);
     let dir = std::env::temp_dir().join(format!("kt_spoiled_{name}_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();

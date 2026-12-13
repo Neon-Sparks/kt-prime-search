@@ -191,6 +191,10 @@ Facts from `CHANGELOG.md`, `TESTS.md`, `LOG.md`, `research/spiral_cm_proof.md`, 
   path the hunt's tests take; a start-up timing bounded at any size (a test's time estimated from part of it above
   2 s). T58 to T60 (run 12 Dec 2026) time parts of these; results in
   `TESTS.md`.
+- **1.1 (in work from 13 Dec 2026, not released):** every certificate names its prime written out, checked by
+  both checkers against the certificate's values, and then the settings of its hunt (the seed among them), which
+  are information and not part of the proof. For the paper's section on certificates: the proof's lines and the
+  five format names are unchanged; a certificate of 1.1 needs the checkers of 1.1.
 - **0.7.0 (facts):**
   - The card runs the Fermat tests of `cyclo-minus` and of both numbers of `cyclo` (a third fold of the base path:
     b^(2^n) = b^(2^(n−1)) + 1 modulo the −1 number), n = 11 to 23, b below 2^31 except b = 3 at every n, b = 4 from n = 19 and

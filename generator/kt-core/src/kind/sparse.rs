@@ -238,7 +238,7 @@ impl SparseKind {
     }
 
     /// The number with level and candidate filled in, in the syntax of PFGW: "2^200-9*2^100+1", "2^113-2^57+1",
-    /// "3^79-3^40+1".
+    /// "3^79+3^40+1".
     pub fn text(&self, level: u32, c: u64) -> String {
         match self.form {
             SparseForm::Roof => format!("2^{}-{c}*2^{level}+1", 2 * u64::from(level)),

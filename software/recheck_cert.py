@@ -62,6 +62,15 @@ s > (N^(1/4) + 1)^2, tested as r = isqrt(s) >= 2 and (r - 1)^4 > N; and, in affi
 denominator must be a unit and two points with equal x must have equal or opposite y: with R the product of the q,
 T = [s/R]P, then [R/q]T is not the zero point for every q and [R]T is. Every malformed field, error or exception is
 a refusal.
+
+From kt 1.1.0 a certificate of any of the five formats may have more lines after its proof. First one `number`
+line per member, in the certificate's order, with the number written out with its values (3*2^954-1,
+6^8-6^4+1, 2^200-9*2^100+1, |(3+5i)^8-i|^2, Norm((3+5w)^6+w)): the number is written out again here from the
+certificate's values, by code written here, and a certificate whose `number` lines are not exactly those is
+refused. Then lines whose key is `hunt` or begins with `hunt ` (the settings of the hunt that found the number: its
+tag, seed, range, sieve depth, device, ...) and `note` lines: these are information, nothing in the proof rests on
+them, and they are read without being checked (no key of the hunt twice). A line of the proof after one of these
+lines is refused. A certificate without these lines (written before 1.1.0) is checked as before.
 """
 import math
 import sys
@@ -119,6 +128,37 @@ KEYS = ("format", "K", "m", "minus", "plus", "digits", "found", "seconds", "prog
 
 class Bad(Exception):
     pass
+
+
+def split_info(text):
+    """The proof's lines (joined, for the format's own parser) and the `number` lines after them. The `hunt` and
+    `note` lines are read and dropped: no key of the hunt twice, and no line of the proof after any of the three."""
+    proof, numbers, hunt, after = [], [], set(), False
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        key = line.split(" = ", 1)[0] if " = " in line else None
+        if key == "number" or key == "note" or key == "hunt" or (key is not None and key.startswith("hunt ")):
+            after = True
+            if key == "number":
+                numbers.append(line.split(" = ", 1)[1])
+            elif key != "note":
+                if key in hunt:
+                    raise Bad(f"repeated key {key!r}")
+                hunt.add(key)
+        elif after:
+            raise Bad(f"a line of the proof after the number or the hunt's settings: {line!r}")
+        else:
+            proof.append(line)
+    return "\n".join(proof) + "\n", numbers
+
+
+def same_numbers(numbers, expected):
+    """No `number` lines (a certificate written before 1.1.0), or exactly the expected ones in order."""
+    if numbers and numbers != expected:
+        raise Bad(f"the number written out ({', '.join(numbers)}) is not the number of the certificate's values "
+                  f"({', '.join(expected)})")
 
 
 def parse(text):
@@ -214,7 +254,7 @@ def check_plus(Q, a):
         raise Bad("Proth: a^((Q-1)/2) is not -1 mod Q")
 
 
-def check2(text):
+def check2(text, numbers):
     def integer(s, what):
         if not (s.isascii() and s.isdigit()):
             raise Bad(f"{what} is not a non-negative integer: {ascii(s)}")
@@ -248,6 +288,7 @@ def check2(text):
     digits = int(integer(vals["digits"], "digits"))
     if K < 1 or K % 2 == 0:
         raise Bad("K is not odd and positive")
+    same_numbers(numbers, [f"{K}*2^{m if exp == 'm' else m + int(exp[3:-1])}{sign}1" for exp, sign in want])
     largest = 0
     for line, (exp, sign) in zip(members, want):
         head = f"K*2^{exp}{sign}1 {PROOF[sign]}"
@@ -308,7 +349,7 @@ def lucas_u(k, P, Q, n):
     return result[1][0] % n
 
 
-def check_base(text):
+def check_base(text, numbers):
     def integer(s, what):
         if not (s.isascii() and s.isdigit()):
             raise Bad(f"{what} is not a non-negative integer: {ascii(s)}")
@@ -342,6 +383,9 @@ def check_base(text):
     least = 1 if want == ["G"] else 2
     if not (2 <= b < 2**32) or not (least <= n <= 24):
         raise Bad(f"b = {b}, n = {n} out of range")
+    e = 2**n
+    written = {"G": f"{b}^{e}+1", "P": f"{b}^{e}-{b}^{e // 2}+1", "M": f"{b}^{e}-{b}^{e // 2}-1"}
+    same_numbers(numbers, [written[m] for m in want])
     x = mpz(b) ** (2 ** (n - 1))
     value = {"G": x * x + 1, "P": x * x - x + 1, "M": x * x - x - 1}
     largest = 0
@@ -421,12 +465,13 @@ def is_small_prime(p):
     return p >= 2 and all(p % d for d in range(2, int(p**0.5) + 1))
 
 
-def check_em_norm(vals, integer):
+def check_em_norm(vals, integer, numbers):
     p = int(integer(vals["p"], "p"))
     if p < 5 or p >= 2**31 or not is_small_prime(p):
         raise Bad(f"p = {p} is not a prime from 5 to below 2^31")
     s = 1 if p % 12 in (1, 11) else -1
     h = (p + 1) // 2
+    same_numbers(numbers, [f"3^{p}{'-' if s == 1 else '+'}3^{h}+1"])
     N = mpz(3) ** p - s * mpz(3) ** h + 1
     if eisenstein_mersenne_norm(p) != N:
         raise Bad("3^p -/+ 3^((p+1)/2) + 1 with the sign of p is not the norm of (1 - w)^p - 1")
@@ -461,7 +506,7 @@ def check_em_norm(vals, integer):
         raise Bad(f"digits = {vals['digits']} but N has {len(str(N))}")
 
 
-def check_sparse(text):
+def check_sparse(text, numbers):
     def integer(s, what):
         if not (s.isascii() and s.isdigit()):
             raise Bad(f"{what} is not a non-negative integer: {ascii(s)}")
@@ -486,13 +531,14 @@ def check_sparse(text):
     if vals["format"] != "kt-sparse-cert-1":
         raise Bad(f"format is {vals['format']!r}")
     if kind == "em-norm":
-        return check_em_norm(vals, integer)
+        return check_em_norm(vals, integer, numbers)
     if kind == "roof":
         m, k = int(integer(vals["m"], "m")), integer(vals["k"], "k")
         if m < 2 or m > 2**30 or k < 3 or k % 3 != 0 or k >= mpz(1) << m or k >= mpz(1) << 62:
             raise Bad(f"m = {m}, k = {k} is not a roof candidate")
         N = (mpz(1) << (2 * m)) - k * (mpz(1) << m) + 1
         label = "2^(2m)-k*2^m+1"
+        same_numbers(numbers, [f"2^{2 * m}-{k}*2^{m}+1"])
     else:
         p = int(integer(vals["p"], "p"))
         if p < 3 or p >= 2**31 or p % 2 == 0 or any(p % d == 0 for d in range(3, int(p**0.5) + 1, 2)):
@@ -500,6 +546,7 @@ def check_sparse(text):
         s = 1 if p % 8 in (1, 7) else -1
         N = (mpz(1) << p) - s * (mpz(1) << ((p + 1) // 2)) + 1
         label = "2^p-2^((p+1)/2)+1" if s == 1 else "2^p+2^((p+1)/2)+1"
+        same_numbers(numbers, [f"2^{p}{'-' if s == 1 else '+'}2^{(p + 1) // 2}+1"])
     head = label + " prime by Proth, F = 2^"
     member = vals["member"]
     if not member.startswith(head) or ", a = " not in member:
@@ -684,7 +731,17 @@ def cm_verify_n(N, A, B, x, y, factors):
         raise Bad(f"N is composite: {e}")
 
 
-def check_cm(text):
+def cm_written(kind, L, a, b, j):
+    """The number written out, as the program writes it: |(3+5i)^8-i|^2, Norm((3+5w)^6+w)."""
+    z = f"{a}{'-' if b < 0 else '+'}{abs(b)}"
+    if kind == "espiral":
+        return f"Norm(({z}w)^{L}+w)"
+    if kind == "gmult":
+        return f"|(1+i)^{j}*({z}i)^{L}-i|^2"
+    return f"|({z}i)^{L}{'+' if kind == 'gspiral-mirror' else '-'}i|^2"
+
+
+def check_cm(text, numbers):
     vals = {}
     for raw in text.splitlines():
         line = raw.strip()
@@ -724,6 +781,7 @@ def check_cm(text):
     nz = a * a - a * b + b * b if kind == "espiral" else a * a + b * b
     if nz < 2 or nz >= 2**63:
         raise Bad("Norm(z) must be from 2 to below 2^63")
+    same_numbers(numbers, [cm_written(kind, L, a, b, j)])
     secs = vals["seconds"]
     try:
         fs = float(secs)
@@ -746,16 +804,18 @@ def check_cm(text):
 
 
 def check(text):
+    text, numbers = split_info(text)
     if any(line.strip() == "format = kt-cm-cert-1" for line in text.splitlines()):
-        return check_cm(text)
+        return check_cm(text, numbers)
     if any(line.strip() == "format = kt-sparse-cert-1" for line in text.splitlines()):
-        return check_sparse(text)
+        return check_sparse(text, numbers)
     if any(line.strip() == "format = kt-cert-2" for line in text.splitlines()):
-        return check2(text)
+        return check2(text, numbers)
     if any(line.strip() == "format = kt-base-cert-1" for line in text.splitlines()):
-        return check_base(text)
+        return check_base(text, numbers)
     c = parse(text)
     K, m, a, x = c["K"], c["m"], c["a"], c["x"]
+    same_numbers(numbers, [f"{K}*2^{m}-1", f"{K}*2^{m}+1"])
     if m < 2:
         raise Bad(f"m = {m} is below 2")
     if K < 1 or K % 2 == 0:

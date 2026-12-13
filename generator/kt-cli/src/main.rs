@@ -1248,6 +1248,7 @@ fn pair_verdict(
     Ok(match cert {
         Some(path) => {
             search::prove_twin(form, p.base, l.x, secs, path)?;
+            kt_core::certinfo::add_hunt(path, &kt_core::certinfo::no_hunt("kt test"))?;
             format!("verdict: twin primes, proven; certificate {} written and re-checked", path.display())
         }
         None if matches!(reduce, Reduce::Fft | Reduce::Vfft) => {
@@ -1338,6 +1339,7 @@ fn prove_kind(kind: &'static dyn Kind, k: &str, m: u32, reduce: Reduce, cert: Op
         }
     };
     kind.prove(&form, &tags, secs, &path)?;
+    kt_core::certinfo::add_hunt(&path, &kt_core::certinfo::no_hunt("kt prove"))?;
     let format = if kind.record_kind().is_none() { "kt-cert-1" } else { "kt-cert-2" };
     let what = if kind.members().len() == 1 { "prime, proven".to_string() } else { format!("a {one}, every member proven prime") };
     lines.push(format!("verdict: {what} ({secs:.3} s); certificate {} ({format}) written and re-checked with GMP", path.display()));
@@ -1797,6 +1799,7 @@ fn prove_base(kind: &'static BaseKind, b: u64, n: u32, cert: Option<&Path>, defa
         std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }
     kt_core::kind::base_proof::prove_find_with(kind, b, n, &out.proofs, t0.elapsed().as_secs_f64(), &path, threads)?;
+    kt_core::certinfo::add_hunt(&path, &kt_core::certinfo::no_hunt("kt prove"))?;
     lines.push(format!("{} proven: {} ({} digits)", kind.words().0, kind.find_text(b, n), kind.digits(b, n)));
     lines.push(format!("certificate: {} (re-checked)", path.display()));
     lines.push(prove_verdict(kind.words().0, kind.members().len(), &path, "kt-base-cert-1"));
@@ -2196,6 +2199,7 @@ fn prove_sparse(kind: &'static SparseKind, level: u32, c: u64, cert: Option<&Pat
         std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }
     kt_core::kind::sparse_proof::prove_find(kind, level, c, a, out.seconds, &path)?;
+    kt_core::certinfo::add_hunt(&path, &kt_core::certinfo::no_hunt("kt prove"))?;
     lines.push(format!("{} proven: {text} ({digits} digits)", kind.words().0));
     lines.push(format!("certificate: {} (re-checked)", path.display()));
     lines.push(prove_verdict(kind.words().0, 1, &path, "kt-sparse-cert-1"));
@@ -2357,6 +2361,7 @@ fn prove_spiral(kind: &'static SpiralKind, p: SpiralParams, cert: Option<&Path>,
                 std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
             }
             kt_core::kind::cm_proof::prove_find(&c, &path)?;
+            kt_core::certinfo::add_hunt(&path, &kt_core::certinfo::no_hunt("kt prove"))?;
             lines.push(format!("prime proven: {text} ({digits} digits)"));
             lines.push(format!("certificate: {} (re-checked)", path.display()));
             lines.push(prove_verdict("prime", 1, &path, "kt-cm-cert-1"));

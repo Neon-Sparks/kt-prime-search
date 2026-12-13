@@ -2,6 +2,7 @@
 
 pub mod autodevice;
 pub mod basehunt;
+pub mod certinfo;
 pub mod costdepth;
 pub mod device;
 pub mod family;

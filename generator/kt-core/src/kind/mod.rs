@@ -34,6 +34,8 @@ pub mod cm_proof;
 mod proth;
 mod riesel;
 #[cfg(test)]
+mod number_tests;
+#[cfg(test)]
 mod spoiled_tests;
 mod tuple;
 mod twin;
@@ -615,6 +617,13 @@ impl KindCertificate {
         }
     }
 
+    /// Each member written out with K and m filled in, in the certificate's order: "3*2^954-1", "3*2^955-1".
+    pub fn numbers(&self) -> Vec<String> {
+        let f = Form { k: self.k.clone(), m: self.m };
+        self.members.iter().map(|(mb, _)| mb.text(&f)).collect()
+    }
+
+    /// The proof's lines, then (from 1.1.0) one `number` line per member ([`crate::certinfo`]).
     pub fn to_text(&self) -> String {
         let mut s = format!("format = kt-cert-2\nkind = {}\nK = {}\nm = {}\n", self.kind, self.k, self.m);
         for (mb, tag) in &self.members {
@@ -624,11 +633,15 @@ impl KindCertificate {
             "digits = {}\nfound = {}\nseconds = {}\nprogram = {}\n",
             self.digits, self.found_utc, self.seconds, self.program
         ));
+        s.push_str(&crate::certinfo::number_block(&self.numbers()));
         s
     }
 
-    /// Parse the text format: every key but `member` exactly once, `member` at least once; blank lines ignored.
+    /// Parse the text format: every key of the proof but `member` exactly once, `member` at least once; blank lines
+    /// ignored. The lines after the proof ([`crate::certinfo`]) are read too: `number` lines must be the members'.
     pub fn from_text(s: &str) -> Result<KindCertificate> {
+        let (proof, info) = crate::certinfo::split(s)?;
+        let s = proof.as_str();
         let mut vals: [Option<&str>; 8] = [None; 8];
         let mut members = Vec::new();
         for line in s.lines().map(str::trim).filter(|l| !l.is_empty()) {
@@ -649,7 +662,7 @@ impl KindCertificate {
         if members.is_empty() {
             return Err("missing key: member".into());
         }
-        Ok(KindCertificate {
+        let c = KindCertificate {
             kind: get(1)?.to_string(),
             k: get(2)?.parse().map_err(|e| format!("bad K: {e}"))?,
             m: get(3)?.parse().map_err(|e| format!("bad m: {e}"))?,
@@ -658,7 +671,9 @@ impl KindCertificate {
             found_utc: get(5)?.to_string(),
             seconds: get(6)?.parse().map_err(|e| format!("bad seconds: {e}"))?,
             program: get(7)?.to_string(),
-        })
+        };
+        crate::certinfo::check_numbers(&info, &c.numbers())?;
+        Ok(c)
     }
 }
 

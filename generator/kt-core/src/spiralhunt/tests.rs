@@ -109,8 +109,13 @@ fn hunts_find_what_gmp_finds() {
         assert_eq!(rec.rejected.len(), refused.len());
         let files: Vec<PathBuf> = rec.twins.iter().map(|t| results.join(&t.cert)).collect();
         for (t, f) in rec.twins.iter().zip(&files) {
-            let c: CmCertificate = check_text(&std::fs::read_to_string(f).unwrap()).unwrap();
+            let text = std::fs::read_to_string(f).unwrap();
+            let c: CmCertificate = check_text(&text).unwrap();
             assert_eq!((c.params.a.to_string(), c.params.l, c.digits), (t.k.clone(), t.m, t.digits));
+            // 1.1.0: the number written out and, after it, the hunt's settings.
+            crate::certinfo::assert_hunt_lines(&text, &rec);
+            assert!(text.contains(&format!("\nhunt L = {}\nhunt b = {}\n", c.params.l, c.params.b)), "{text}");
+            assert!(text.contains("\nhunt range = a from "), "{text}");
         }
         python_check(&files).unwrap_or_else(|e| panic!("{}: {e}", kind.name()));
         lines += usize::from(!refused.is_empty());
@@ -594,12 +599,13 @@ fn auto_choice_is_recorded() {
     std::fs::remove_dir_all(&cpu_dir).ok();
 }
 
-/// The lines of a certificate without those of the run (found, seconds, program).
+/// The lines of a certificate without those of the run (found, seconds, program, and from 1.1.0 the lines of the
+/// hunt and its note): the proof and the number written out stay.
 fn cert_lines(path: &Path) -> Vec<String> {
     std::fs::read_to_string(path)
         .unwrap()
         .lines()
-        .filter(|l| !["found", "seconds", "program"].iter().any(|k| l.starts_with(k)))
+        .filter(|l| !["found", "seconds", "program", "hunt", "note"].iter().any(|k| l.starts_with(k)))
         .map(String::from)
         .collect()
 }
