@@ -3748,3 +3748,30 @@ steps for its first row, and over ten steps the reading of the result back weigh
    card's speed: steps before the timing starts, and a row never judged from ten steps.
 7. The seconds of a session do not hold the time before the sieve (10 s here, 121 s in that one start), so the
    record's total and the certificate's `hunt seconds to this find` are short by it; the texts must say so.
+
+## T62: the time to prove a prime of `gfermat` or `cyclo-plus` with the bases tried in a better order
+
+- **Registered:** 13 Dec 2026, before any of its runs. Old build: the branch `v2` at commit `5edff74` (release
+  build, a copy kept outside the repository; named by the environment variable `KT_OLD`). New build: the same
+  with one change in `kt-core/src/kind/base_proof.rs`: the N − 1 proof tries first the bases whose Jacobi symbol
+  over N is −1, where before it went through 2, 3, 4, … Each base tried costs one full-length power. One
+  unregistered run of the old build on the first number below (366 s, in T61's result) led to the change. Run
+  with the processor otherwise idle, at the 65 W limit; no card is used.
+- **Question:** how much less time does `kt prove` take for these primes on the new build, with the same verdict
+  and a certificate that checks out?
+- **Method:** three known primes: 21088764^4096 − 21088764^2048 + 1 (`cyclo-plus`, n = 12, 30,000 digits; the
+  author's find of 13 Dec 2026), 4650^2048 + 1 (`gfermat`, n = 11, 7,511 digits) and 2558^2048 + 1 (`gfermat`,
+  n = 11, 6,980 digits), the last two found in T58 and T59. `kt prove --kind <kind> --b <b> --n <n>` with 12
+  threads (the default), a fresh results folder per run, in the order old, new, old, new: the first number twice
+  on each build, the other two three times on each, with `logs/t62.py`. From each run: the wall time of the
+  command, the verdict, the certificate's witnesses, and whether the new build's `kt recheck` accepts the
+  certificate. `software/recheck_cert.py` checks one certificate of each build of the two smaller numbers; it
+  is not run on the 30,000-digit number, where it would take hours.
+- **Predictions** (each can fail):
+  1. Every run says "prime, proven", and every certificate checked passes.
+  2. For the 30,000-digit number the new build's median wall time is at least 30% below the old build's.
+  3. For each of the two smaller numbers the new build's median is not more than 5% above the old build's. (I
+     do not know how many bases the old order needs for them; the new order may gain nothing there.)
+- **Failure:** any prediction not met. Prediction 1 failing is a fault of the product.
+- **What it does not show:** primes of `cyclo-minus` (their N + 1 proof is not changed); the time of a find in a
+  hunt, where the card's test comes before the proof; other sizes; machines with other numbers of cores.
