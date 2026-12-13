@@ -4281,3 +4281,46 @@ the two. Both give the same rate within about a tenth.
     `long_rows` 1, `trial` 3 and `whole_tests` 28 passed (the tests marked for long runs were not run); kt-cli's
     `gpu_commands` 34 passed; clippy without warnings. Not run again: the card suites of the other families,
     kt-core's and the rest of kt-cli's suites (no source of theirs changed).
+
+## T70: the card below 5,000 digits (rows of length 2^10)
+
+- **Registered:** 13 Dec 2026, before any of its runs. Old build: the release build of `v2` at `19abd52` (a copy
+  kept outside the repository). New build: the same with rows of length 2^10 in the table of
+  `kt-gpu/src/arith.rs` and a lower `MIN_DIGITS`.
+- **What is tried, and why:** the card takes K·2^m ∓ 1 from 5,000 digits. That limit was set when the card met the
+  processor near there (T59). Since T69 a card hunt at 5,000 digits makes 448 tests a second, and T67 measured
+  the processor at 82 there, so the limit is now far above the size where the two meet. Candidate rows, by the
+  table's own bounds: length 2^10 with two primes at 26 bits per digit (up to about 3,980 digits) and with three
+  primes at 30 bits (up to about 4,590); the row of 2^11 at 25 bits takes the sizes from there to 5,000 digits as
+  it stands. With `--device auto` a hunt still compares the card's trial with the processor's and takes the
+  faster, so a lower limit only widens what the card may be tried for; a hunt pays the card's check and trial at
+  the start (seconds) wherever the card is tried.
+- **Method:**
+  1. `kt bench --device gpu` at 3,000 and 4,300 digits with the candidate rows (2,000 squarings, median of three
+     runs, checked against GMP by the tool; a handful of work groups and batches). If the kernels do not run at
+     2^10 or the check fails, the test ends there and nothing is built.
+  2. Hunts with `logs/t70.py`: `kt hunt record --kind twin --digits D --seed 70 --depth 1e7 --max-tests N
+     --device cpu|gpu` with the new build at 2,000 and 3,000 digits (N = 20,480) and at 4,000 and 4,500 digits
+     (N = 10,240), the same seed and tests on both devices; and as a control `--device gpu` at 5,000 digits (N =
+     10,240) with the old build and the new. The rate is the tests of K·2^m − 1 over the seconds of testing
+     without the seconds of proving finds; the runs are long enough (ten batches or more, dozens of primes) for
+     the follow-up tests of the primes to run beside the card's work as in any hunt. Also noted: the whole run's
+     seconds with its start, and the seconds inside the card's own calls.
+  3. `MIN_DIGITS` is set to the smallest of 2,000, 3,000 and 4,000 from which, at it and at every measured size
+     above it, the card's hunt made at least 1.5 times the processor's tests a second. If none, the limit stays
+     at 5,000 and the rows are left out.
+  4. `kt selftest --device gpu` on the new build, and the table's and the card's tests in the suites for the new
+     rows (both signs against the model, squarings against GMP, whole tests with the processor's verdicts, known
+     primes found by the processor's hunts of step 2).
+- **Predictions** (each can fail):
+  1. The kernels run at length 2^10 with both candidate rows and pass the check against GMP.
+  2. Every run ends with exit code 0 and no failed check, and at each size the card's and the processor's hunt
+     count the same primes K·2^m − 1 and find the same twins.
+  3. The card's hunt makes at least 2 times the processor's tests a second at 4,000 and 4,500 digits and at
+     least 1.5 times at 3,000 digits. (2,000 digits is reported without a prediction.)
+  4. At 5,000 digits the old and the new build are within 5% of each other.
+  5. The card's self-test passes on the new build.
+- **Failure:** any prediction not met.
+- **What it does not show:** the other kinds of K·2^m; sizes below 2,000 digits or rows shorter than 2^10;
+  whether the start-up of the card pays for a short hunt (the whole run's seconds are given, not judged);
+  another card or processor.
