@@ -1,0 +1,816 @@
+[
+ {
+  "case": "cyclo-plus_10000",
+  "exit_a": 0,
+  "wall_a": 3.305829899996752,
+  "batch_a": 1,
+  "trial_a": [
+   [
+    1,
+    0.4321989406579174
+   ]
+  ],
+  "exit_b": 0,
+  "wall_b": 8.308720499975607,
+  "batch_b": 4,
+  "trial_b": [
+   [
+    4,
+    1.9045150193827525
+   ]
+  ],
+  "arith": "base b digits, two primes, length 2^12, outer passes [], 12 local stages, work group 256",
+  "rounds": [
+   {
+    "tests": 1,
+    "seconds": 1.7535158999892884
+   },
+   {
+    "tests": 2,
+    "seconds": 3.5031337999971583
+   },
+   {
+    "tests": 1,
+    "seconds": 1.7428997000097297
+   }
+  ],
+  "median_round": 1.7428997000097297,
+  "promise": null,
+  "ratio": null,
+  "events": [
+   [
+    0.03,
+    "started"
+   ],
+   [
+    0.49,
+    "trial"
+   ],
+   [
+    0.49,
+    "device"
+   ],
+   [
+    0.53,
+    "sieve"
+   ],
+   [
+    0.55,
+    "sieve"
+   ],
+   [
+    0.57,
+    "sieve"
+   ],
+   [
+    0.58,
+    "sieve"
+   ],
+   [
+    0.6,
+    "sieve"
+   ],
+   [
+    0.63,
+    "sieve"
+   ],
+   [
+    0.66,
+    "sieve"
+   ],
+   [
+    0.73,
+    "sieve"
+   ],
+   [
+    0.85,
+    "sieve"
+   ],
+   [
+    1.07,
+    "sieve"
+   ],
+   [
+    1.07,
+    "sieve"
+   ],
+   [
+    1.08,
+    "sieve"
+   ],
+   [
+    1.09,
+    "sieve"
+   ],
+   [
+    1.11,
+    "sieve"
+   ],
+   [
+    1.14,
+    "sieve"
+   ],
+   [
+    1.18,
+    "sieve"
+   ],
+   [
+    1.18,
+    "sieve_done"
+   ],
+   [
+    8.18,
+    "stopped"
+   ]
+  ],
+  "sieve_done_at": 1.18,
+  "sieve_seconds": 0.6867178,
+  "before_tests_without_sieve": 0.4932821999999999,
+  "tests": 4,
+  "test_seconds": 6.9931541,
+  "total_seconds": 7.6864407,
+  "finds": [],
+  "gerbicz_checks": 4,
+  "gerbicz_failures": 0,
+  "fft_fallbacks": 0
+ },
+ {
+  "case": "cyclo-plus_30000",
+  "exit_a": 0,
+  "wall_a": 10.267154499975732,
+  "batch_a": 1,
+  "trial_a": [
+   [
+    1,
+    0.1389765463585888
+   ]
+  ],
+  "exit_b": 0,
+  "wall_b": 24.534952699992573,
+  "batch_b": 4,
+  "trial_b": [
+   [
+    4,
+    0.6081853530809386
+   ]
+  ],
+  "arith": "base b digits, two primes, length 2^13, outer passes [3], 10 local stages, work group 64",
+  "rounds": [
+   {
+    "tests": 1,
+    "seconds": 5.381316900004167
+   },
+   {
+    "tests": 1,
+    "seconds": 5.358015999983763
+   },
+   {
+    "tests": 1,
+    "seconds": 5.355682099994738
+   },
+   {
+    "tests": 1,
+    "seconds": 5.344927600002848
+   }
+  ],
+  "median_round": 5.355682099994738,
+  "promise": null,
+  "ratio": null,
+  "events": [
+   [
+    0.03,
+    "started"
+   ],
+   [
+    2.06,
+    "trial"
+   ],
+   [
+    2.06,
+    "device"
+   ],
+   [
+    2.11,
+    "sieve"
+   ],
+   [
+    2.13,
+    "sieve"
+   ],
+   [
+    2.14,
+    "sieve"
+   ],
+   [
+    2.16,
+    "sieve"
+   ],
+   [
+    2.18,
+    "sieve"
+   ],
+   [
+    2.2,
+    "sieve"
+   ],
+   [
+    2.24,
+    "sieve"
+   ],
+   [
+    2.31,
+    "sieve"
+   ],
+   [
+    2.43,
+    "sieve"
+   ],
+   [
+    2.66,
+    "sieve"
+   ],
+   [
+    2.67,
+    "sieve"
+   ],
+   [
+    2.69,
+    "sieve"
+   ],
+   [
+    2.72,
+    "sieve"
+   ],
+   [
+    2.79,
+    "sieve"
+   ],
+   [
+    2.92,
+    "sieve"
+   ],
+   [
+    2.92,
+    "sieve_done"
+   ],
+   [
+    24.36,
+    "stopped"
+   ]
+  ],
+  "sieve_done_at": 2.92,
+  "sieve_seconds": 0.8488264,
+  "before_tests_without_sieve": 2.0711736,
+  "tests": 4,
+  "test_seconds": 21.4383999,
+  "total_seconds": 22.2939411,
+  "finds": [],
+  "gerbicz_checks": 4,
+  "gerbicz_failures": 0,
+  "fft_fallbacks": 0
+ },
+ {
+  "case": "proth_10000",
+  "exit_a": 0,
+  "wall_a": 13.839171500003431,
+  "batch_a": 1024,
+  "trial_a": [
+   [
+    512,
+    116.95167091771178
+   ],
+   [
+    1024,
+    119.42155890996098
+   ],
+   [
+    2048,
+    119.21612635541017
+   ]
+  ],
+  "exit_b": 0,
+  "wall_b": 54.15251100002206,
+  "batch_b": 2048,
+  "trial_b": [
+   [
+    512,
+    116.96234700175418
+   ],
+   [
+    1024,
+    119.58507926688362
+   ],
+   [
+    2048,
+    119.60616537072958
+   ]
+  ],
+  "arith": "d = 17, length 2^12, outer passes [], 12 local stages, work group 256",
+  "rounds": [
+   {
+    "tests": 1024,
+    "seconds": 18.536112500012386
+   },
+   {
+    "tests": 1024,
+    "seconds": 4.765952399990056
+   },
+   {
+    "tests": 1024,
+    "seconds": 7.154477900010534
+   },
+   {
+    "tests": 1024,
+    "seconds": 11.214311999996426
+   }
+  ],
+  "median_round": 7.154477900010534,
+  "promise": 8.562941181940358,
+  "ratio": 0.8355164128768817,
+  "events": [
+   [
+    0.01,
+    "started"
+   ],
+   [
+    2.59,
+    "trial"
+   ],
+   [
+    2.59,
+    "device"
+   ],
+   [
+    2.6,
+    "sieve"
+   ],
+   [
+    2.6,
+    "sieve"
+   ],
+   [
+    2.6,
+    "sieve"
+   ],
+   [
+    2.6,
+    "sieve"
+   ],
+   [
+    2.6,
+    "sieve"
+   ],
+   [
+    2.61,
+    "sieve"
+   ],
+   [
+    2.61,
+    "sieve"
+   ],
+   [
+    2.61,
+    "sieve"
+   ],
+   [
+    2.62,
+    "sieve"
+   ],
+   [
+    2.63,
+    "sieve"
+   ],
+   [
+    2.65,
+    "sieve"
+   ],
+   [
+    2.69,
+    "sieve"
+   ],
+   [
+    2.78,
+    "sieve"
+   ],
+   [
+    2.93,
+    "sieve"
+   ],
+   [
+    3.26,
+    "sieve"
+   ],
+   [
+    3.88,
+    "sieve"
+   ],
+   [
+    5.12,
+    "sieve"
+   ],
+   [
+    7.57,
+    "sieve"
+   ],
+   [
+    12.32,
+    "sieve"
+   ],
+   [
+    12.32,
+    "sieve_done"
+   ],
+   [
+    23.0,
+    "proving"
+   ],
+   [
+    23.0,
+    "proving"
+   ],
+   [
+    27.4,
+    "find"
+   ],
+   [
+    30.86,
+    "find"
+   ],
+   [
+    31.36,
+    "proving"
+   ],
+   [
+    35.62,
+    "find"
+   ],
+   [
+    38.48,
+    "proving"
+   ],
+   [
+    42.78,
+    "find"
+   ],
+   [
+    46.73,
+    "proving"
+   ],
+   [
+    46.73,
+    "proving"
+   ],
+   [
+    50.96,
+    "find"
+   ],
+   [
+    53.99,
+    "find"
+   ],
+   [
+    53.99,
+    "stopped"
+   ]
+  ],
+  "sieve_done_at": 12.32,
+  "sieve_seconds": 9.7296384,
+  "before_tests_without_sieve": 2.5903615999999996,
+  "tests": 4096,
+  "test_seconds": 41.6694867,
+  "total_seconds": 51.4020184,
+  "finds": [
+   "certs/b_841398320323_33176.cert",
+   "certs/b_841398355377_33176.cert",
+   "certs/b_841398445237_33176.cert",
+   "certs/b_841398718065_33176.cert",
+   "certs/b_841398420211_33176.cert",
+   "certs/b_841398469975_33176.cert"
+  ],
+  "gerbicz_checks": 4096,
+  "gerbicz_failures": 0,
+  "fft_fallbacks": 0
+ },
+ {
+  "case": "proth_30000",
+  "exit_a": 0,
+  "wall_a": 343.22887880000053,
+  "batch_a": 128,
+  "trial_a": [
+   [
+    64,
+    7.124742314915791
+   ],
+   [
+    128,
+    7.378245481026298
+   ],
+   [
+    256,
+    6.3833719317480515
+   ]
+  ],
+  "exit_b": 0,
+  "wall_b": 410.6967767000024,
+  "batch_b": 128,
+  "trial_b": [
+   [
+    64,
+    6.9724702273799934
+   ],
+   [
+    128,
+    7.38259851011161
+   ],
+   [
+    256,
+    6.398803460682004
+   ]
+  ],
+  "arith": "d = 21, length 2^14, outer passes [4], 10 local stages, work group 64",
+  "rounds": [
+   {
+    "tests": 128,
+    "seconds": 18.888242800018077
+   },
+   {
+    "tests": 128,
+    "seconds": 16.723557499994058
+   },
+   {
+    "tests": 128,
+    "seconds": 15.906892200000584
+   },
+   {
+    "tests": 128,
+    "seconds": 16.687675900000613
+   }
+  ],
+  "median_round": 16.687675900000613,
+  "promise": 17.338068679298246,
+  "ratio": 0.9624875877857028,
+  "events": [
+   [
+    0.01,
+    "started"
+   ],
+   [
+    6.04,
+    "trial"
+   ],
+   [
+    6.05,
+    "device"
+   ],
+   [
+    6.06,
+    "sieve"
+   ],
+   [
+    6.06,
+    "sieve"
+   ],
+   [
+    6.06,
+    "sieve"
+   ],
+   [
+    6.06,
+    "sieve"
+   ],
+   [
+    6.07,
+    "sieve"
+   ],
+   [
+    6.07,
+    "sieve"
+   ],
+   [
+    6.07,
+    "sieve"
+   ],
+   [
+    6.08,
+    "sieve"
+   ],
+   [
+    6.09,
+    "sieve"
+   ],
+   [
+    6.1,
+    "sieve"
+   ],
+   [
+    6.12,
+    "sieve"
+   ],
+   [
+    6.17,
+    "sieve"
+   ],
+   [
+    6.26,
+    "sieve"
+   ],
+   [
+    6.43,
+    "sieve"
+   ],
+   [
+    6.75,
+    "sieve"
+   ],
+   [
+    7.39,
+    "sieve"
+   ],
+   [
+    8.67,
+    "sieve"
+   ],
+   [
+    11.16,
+    "sieve"
+   ],
+   [
+    18.2,
+    "sieve"
+   ],
+   [
+    28.68,
+    "sieve"
+   ],
+   [
+    50.07,
+    "sieve"
+   ],
+   [
+    92.23,
+    "sieve"
+   ],
+   [
+    177.04,
+    "sieve"
+   ],
+   [
+    342.34,
+    "sieve"
+   ],
+   [
+    342.34,
+    "sieve_done"
+   ],
+   [
+    410.55,
+    "checkpoint"
+   ],
+   [
+    410.55,
+    "stopped"
+   ]
+  ],
+  "sieve_done_at": 342.34,
+  "sieve_seconds": 336.2893107,
+  "before_tests_without_sieve": 6.050689299999988,
+  "tests": 512,
+  "test_seconds": 68.2092023,
+  "total_seconds": 404.5014108,
+  "finds": [],
+  "gerbicz_checks": 512,
+  "gerbicz_failures": 0,
+  "fft_fallbacks": 0
+ },
+ {
+  "case": "roof_10000",
+  "exit_a": 0,
+  "wall_a": 18.45672009998816,
+  "batch_a": 32,
+  "trial_a": [
+   [
+    32,
+    13.723925399486314
+   ]
+  ],
+  "exit_b": 0,
+  "wall_b": 38.54759170001489,
+  "batch_b": 32,
+  "trial_b": [
+   [
+    32,
+    14.180584873791686
+   ]
+  ],
+  "arith": "three-term path, D = 1384 digits of 24 bits, three-prime transform of length 4096",
+  "rounds": [
+   {
+    "tests": 32,
+    "seconds": 5.514471100015797
+   },
+   {
+    "tests": 32,
+    "seconds": 5.4098615999973845
+   },
+   {
+    "tests": 32,
+    "seconds": 5.320914999989327
+   },
+   {
+    "tests": 32,
+    "seconds": 5.463844100013375
+   }
+  ],
+  "median_round": 5.4098615999973845,
+  "promise": 2.2566065,
+  "ratio": 2.3973437991946684,
+  "events": [
+   [
+    0.06,
+    "started"
+   ],
+   [
+    15.42,
+    "trial"
+   ],
+   [
+    15.42,
+    "device"
+   ],
+   [
+    15.68,
+    "sieve"
+   ],
+   [
+    15.68,
+    "sieve"
+   ],
+   [
+    15.69,
+    "sieve"
+   ],
+   [
+    15.7,
+    "sieve"
+   ],
+   [
+    15.71,
+    "sieve"
+   ],
+   [
+    15.73,
+    "sieve"
+   ],
+   [
+    15.76,
+    "sieve"
+   ],
+   [
+    15.82,
+    "sieve"
+   ],
+   [
+    15.95,
+    "sieve"
+   ],
+   [
+    16.19,
+    "sieve"
+   ],
+   [
+    16.22,
+    "sieve"
+   ],
+   [
+    16.3,
+    "sieve"
+   ],
+   [
+    16.42,
+    "sieve"
+   ],
+   [
+    16.66,
+    "sieve"
+   ],
+   [
+    16.67,
+    "sieve_done"
+   ],
+   [
+    38.38,
+    "stopped"
+   ]
+  ],
+  "sieve_done_at": 16.67,
+  "sieve_seconds": 0.9899643,
+  "before_tests_without_sieve": 15.680035700000001,
+  "tests": 128,
+  "test_seconds": 21.71196,
+  "total_seconds": 22.9574622,
+  "finds": [],
+  "gerbicz_checks": 128,
+  "gerbicz_failures": 0,
+  "fft_fallbacks": 0
+ }
+]

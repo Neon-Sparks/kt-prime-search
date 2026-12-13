@@ -1553,3 +1553,22 @@ The author finished trying 1.0.0 and said to go on. The first item, by their ord
 - **Texts checked by a separate reader** against the code before the commit: seven points, all taken (the line of
   `kt test --cert` names `kt test`; the true words an older checker refuses with; a repeated `hunt` line is
   refused; the spiral forms are not for PFGW or PRST; three clearer sentences in the guide's table).
+
+### 13 Dec 2026 (later still): why a card hunt shows less than its trial (T61 and the author's event files)
+
+The author saw 2.0 tests/s shown against a trial of 3.8 (`cyclo-plus`, 30,000 digits) and 2.2 against 7.3
+(`proth`). Answer, from the event files of those two hunts and T61 (`TESTS.md`):
+
+- **The card keeps its rate while it tests** (4.58 tests/s against the trial's 3.82; 6.75 against 7.33; in T61
+  a `proth` round takes 0.84 to 0.96 of what the trial promises).
+- **The rate shown is the tests over the whole session, and the session holds the proof of the find**: 61 s of
+  97.5 s for the `proth` prime, about 330 s of 732 s for the `cyclo-plus` prime. Proving alone, timed here:
+  45.7 s and 366 s.
+- **Two minutes before the `cyclo-plus` hunt began** went to measuring the processor on all threads for
+  `--device auto`, where the card was 44 times faster.
+- **`roof` is a true loss**: its trial promises 2.4 times what the hunt makes at 10,000 digits.
+- My first design of T61 failed for `cyclo-plus` (a run of one test takes a batch of one); said so in its result.
+
+Seven points for the build plan are listed at the end of T61's result. Order I take them in: the rate shown
+(1), the comparison that is not needed (4), the session's seconds (7), then the proof alongside the tests (2)
+and the faster proof of a base kind (3), which are the gains; then `roof` (5) and the trial's first row (6).

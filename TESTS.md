@@ -3672,3 +3672,72 @@ commit `d1f2a10`.
 - **What it does not show:** what inside a round takes the time (the card's steps, reading the batch back, the
   processor's products and conversions): that needs timers inside the program and is the next step if
   prediction 1 fails. Long hunts, other kinds, other cards.
+
+### Result (13 Dec 2026)
+
+Run on 13 Dec 2026 from 05:34 to 05:50 UTC with `logs/t61.py` (log `logs/t61.log`, figures
+`results/stage2/t61_summary.json`), the PC otherwise idle, build `kt 1.1.0` of the branch `v2` at `041ffc3`.
+
+**The method failed for `cyclo-plus`, and this is my mistake in the design:** a run with `--max-tests 1` makes
+the trial of a base kind try no batch above the tests the hunt can make, so run A took a batch of 1 and run B
+tested one number at a time (5.36 s per test at 30,000 digits, 1.74 s at 10,000). Those two runs say nothing
+about a full batch. The other three runs worked as designed.
+
+| Run B | Batch | Trial's rate for it | Promise per round | Rounds (s) | Median of rounds 2 to 4 | Median / promise | Before the tests, without the sieve |
+|---|---|---|---|---|---|---|---|
+| `proth`, 10,000 digits | 1024 | 119.6 tests/s | 8.56 s | 18.54, 4.77, 7.15, 11.21 | 7.15 s | 0.84 | 2.6 s |
+| `proth`, 30,000 digits | 128 | 7.38 tests/s | 17.34 s | 18.89, 16.72, 15.91, 16.69 | 16.69 s | 0.96 | 6.1 s |
+| `roof`, 10,000 digits | 32 | 14.18 tests/s | 2.26 s | 5.51, 5.41, 5.32, 5.46 | 5.41 s | 2.40 | 15.7 s |
+
+- **Prediction 1: held for `proth`, failed for `roof`, not measured for `cyclo-plus`.** In a `proth` hunt the
+  card makes the rate of its trial or a little more. In the `roof` hunt a round takes 2.4 times what the trial
+  promises: 5.9 tests/s against 14.2.
+- **Prediction 2: held in these runs** (0.5 to 15.7 s). These runs gave `--device gpu`, so none made the
+  comparison with the processor that `--device auto` makes.
+- **Prediction 3: not tested** (each `cyclo-plus` trial here had one row).
+- **Prediction 4: held.** Every command ended with code 0; 4,744 checks, none failed.
+- **Also seen:** the two `proth` runs at 30,000 digits spent 336 and about 337 s in the sieve of a run capped at
+  512 tests and at 1 test (the point known from T58: the depth rule of these kinds does not weigh `--max-tests`).
+  The rounds of the `proth` run at 10,000 digits vary because it found and proved six primes on its way.
+- **Biggest prime of the batch:** six `proth` primes of 10,000 digits, K·2^33176 + 1 with K = 841398320323,
+  841398355377, 841398420211, 841398445237, 841398469975 and 841398718065, each proved with a certificate (in
+  the run's scratch folder, not kept).
+
+**What answered the question instead: the event files of the author's own two hunts** (read in their results
+folder, not copied; version 1.0.0; not a registered test). They hold every event with its time.
+
+| | `proth`, 30,000 digits | `cyclo-plus`, 30,000 digits |
+|---|---|---|
+| Trial's rate | 7.33 tests/s | 3.82 tests/s |
+| Rate while testing | 6.75 tests/s in the first round of 128 | 4.58 tests/s in each of three rounds of 458 (100 s each) |
+| From the start of the command to the trial's report | 5 s | 121 s |
+| Sieve | 24 s | 28 s |
+| Proving the one find | 61 s | about 330 s |
+| Tests / session seconds, as shown at the end | 2.15 tests/s (210 tests in 97.5 s) | 1.96 tests/s (1,437 tests in 732 s) |
+
+So the card did not lose its rate. The rate shown at the end divides the tests by the whole session, and the
+session of a hunt that stops at its first find holds the proof of that find: 61 of 97.5 s for `proth`, about
+330 of 732 s for `cyclo-plus`. Two further runs here, unregistered, one each, to see what the proof costs alone
+(release build, 12 threads): `kt prove` of 992514547401·2^99616 + 1 took 45.7 s, of which the proof 4.3 s and
+the certificate's re-check with plain GMP 41.2 s; `kt prove` of 21088764^4096 − 21088764^2048 + 1 took 366 s, of
+which the certificate's re-check 59.8 s.
+
+The 121 s before the trial of the `cyclo-plus` hunt went to the comparison `--device auto` makes: the
+processor's rate measured on the hunt's twelve threads, where one test takes 56 s on one thread. It came out at
+0.086 tests/s against the card's 3.82.
+
+**What follows for the build plan (not built yet):**
+1. Show the rate of the tests alone, without the time of proofs.
+2. Prove a find on the processor while the card goes on testing. For kinds of single primes this is time the
+   hunt loses at every find: by the figures above about 22% of a `proth` hunt at 30,000 digits (61 s per find
+   against about 217 s of tests per find) and about half of a `cyclo-plus` hunt (330 s against about 321 s).
+   These shares are worked out from the two hunts, not measured.
+3. Make the proof of a base kind faster: its own powers are made one after another, the re-check's side by side
+   (59.8 s for the same work that is part of the 366 s).
+4. Do not measure the processor on all threads where the card's trial already beats the most the processor
+   could make (the threads over the seconds of one test on one thread: here 12 / 56 = 0.21 tests/s against 3.82).
+5. The trial of `roof` on the card overstates its hunt (2.4 times here; T59 saw 1.6 to 9 times at other sizes).
+6. The first row of the `cyclo-plus` trial in the author's hunt (0.097 tests/s) is not reproduced here; from the
+   code, its timed part can be as short as ten steps when the first steps include building the kernels.
+7. The seconds of a session do not hold the time before the trial (121 s here), so the record's total and the
+   certificate's `hunt seconds to this find` are short by it.
