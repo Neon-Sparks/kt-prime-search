@@ -4071,3 +4071,38 @@ the two. Both give the same rate within about a tenth.
 - **Finds:** the card's three-minute hunt at 5,000 digits proved two twins, 707829629793·2^16568 ± 1 and
   707883502383·2^16568 ± 1 (5,000 digits each, certificates written and checked again by the hunt). They were
   made in a scratch folder for the timing and are not kept.
+
+## T68: rows of length 2^12 and 2^13 in the card's table for K·2^m ∓ 1
+
+- **Registered:** 13 Dec 2026, before any of its runs (the three short hunts and the one `kt bench` line named
+  in T67's result were made before this registration and are not counted here). Old build: the release build of
+  `v2` at `212cbf6` (a copy kept outside the repository). New build: the same with new rows in the table of
+  `kt-gpu/src/arith.rs`.
+- **What is tried:** today the table's two-prime rows go from length 2^12 with 17 bits per digit (up to about
+  10,480 digits) straight to 2^14, and its three-prime rows begin at 2^14. Candidate rows: 2^12 with 21 bits
+  (two primes) and with 30 bits (three primes), 2^13 with 21 bits and with 30 bits. Which size takes which row
+  stays with the rule of `arith_for` (the smallest two-prime length that fits; three primes where their row is
+  half that length).
+- **Method:**
+  1. Tuning, with `kt bench --device gpu --digits D --primes P --outer … --local … --lwg … --batch …` (2,000
+     squarings, median of three runs, each checked against GMP by the tool): for each candidate row a handful of
+     splits of the length into outer and local stages, of work groups and of batches. A candidate row goes into
+     the table only if its squarings are faster than what its sizes take today.
+  2. Hunts, old build against new, with `logs/t68.py`: `kt hunt record --kind twin --digits D --seed 68 --depth
+     1e7 --max-tests N --device gpu` at 12,000, 15,000 and 20,000 digits (N = 512), at 25,000, 30,000 and 35,000
+     digits (N = 256), and as controls at 10,000 (N = 3,072) and 50,000 digits (N = 128), whose rows do not
+     change. The rate is the tests of K·2^m − 1 over the seconds of testing.
+  3. `kt selftest --device gpu` on the new build.
+- **Predictions** (each can fail):
+  1. Every run ends with exit code 0 and no failed check, and at each size the old and the new build find the
+     same number of primes K·2^m − 1 among the same tests.
+  2. The new build makes at least 1.5 times the old build's tests a second at 15,000 and at 20,000 digits, and
+     at least 1.2 times at 12,000, 25,000, 30,000 and 35,000 digits.
+  3. At 10,000 and at 50,000 digits the two builds are within 5% of each other.
+  4. The card's self-test passes on the new build.
+- **Failure:** any prediction not met. A candidate row that is not faster in step 1 is left out, and the sizes
+  it would have served are then judged by what they take instead.
+- **What it does not show:** the other kinds of K·2^m (they share the arithmetic; the +1 side's bound is checked
+  by the table's own tests, not timed here); the kinds of the other families, whose card arithmetic is separate;
+  sizes above 37,000 digits; another card; a thorough tuning (a handful of splits per row, as for the rows from
+  2^19 up).
