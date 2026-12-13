@@ -1445,6 +1445,16 @@ The author is trying the installed 1.0.0. Nothing is built until they say they h
 - **First item of the next work, by the author's order (13 Dec 2026): the prime written out in the
   certificate**, "before anything else": a certificate must show the number with its values, for example
   21088764^4096 − 21088764^2048 + 1. It starts when they say they have finished trying the program.
+- **With the same change, by the author's order (13 Dec 2026): the settings of the hunt in the certificate,
+  the seed among them.** Their words: "i want the settings used including seed". The hunt's record already
+  holds them (its `settings` block: mode, kind, digits, n, the range, seed, depth, device asked for and taken,
+  the chain; its `device` block: the card, batch size and arithmetic), so the certificate copies what the
+  record has. To settle when it is built: which lines (my proposal: kind, digits asked for, seed, the window
+  or range, sieve depth, device and batch, threads, the hunt's tag, tests run before the find), that a
+  certificate made without a hunt (`kt prove`, or a number given by hand) says so in place of settings, and
+  that both checkers read the new lines and do not take them as part of the proof. Seen while reading that
+  record: the card's trial at batch 32 gave 0.097 tests per second against 3.8 at batch 64, which looks like
+  the first trial paying for the card's start-up; to check with the trial work of 1.1.
 - **The certificate does not show the prime itself (to be checked with the `seconds` line).** The same
   certificate gives b and n on lines of their own and the number only as a formula in letters
   (`member = b^(2^n)-b^(2^(n-1))+1 …`); nowhere does it say 21088764^4096 − 21088764^2048 + 1. To check: a
