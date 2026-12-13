@@ -1455,6 +1455,12 @@ The author is trying the installed 1.0.0. Nothing is built until they say they h
   that both checkers read the new lines and do not take them as part of the proof. Seen while reading that
   record: the card's trial at batch 32 gave 0.097 tests per second against 3.8 at batch 64, which looks like
   the first trial paying for the card's start-up; to check with the trial work of 1.1.
+- **The order inside the certificate, by the author's word (13 Dec 2026):** "the cert at the top then the
+  number then the settings". So: first the lines a certificate has today (format, kind, values, the proof
+  line, digits, found, seconds, program), then the prime written out with its values, then the settings of
+  the hunt. They agreed to the proposed settings lines, to the settings being information and not part of the
+  proof, and to a certificate made without a hunt saying so. The trial at batch 32 is to be looked into in
+  1.1, by their word.
 - **The certificate does not show the prime itself (to be checked with the `seconds` line).** The same
   certificate gives b and n on lines of their own and the number only as a formula in letters
   (`member = b^(2^n)-b^(2^(n-1))+1 …`); nowhere does it say 21088764^4096 − 21088764^2048 + 1. To check: a
