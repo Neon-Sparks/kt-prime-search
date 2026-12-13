@@ -3638,3 +3638,37 @@ commit `d1f2a10`.
   digits (2.7 and 3.3 times as fast).
 - **Biggest prime of the batch:** 61932^2048 − 61932^1024 − 1 (9,814 digits), a number known from earlier trial
   hunts, proved again twelve times.
+
+## T61: where the time of a short card hunt goes, against the rate its trial promises
+
+- **Registered:** 13 Dec 2026, before any of its runs. Build: the branch `v2` at commit `041ffc3`, built with
+  `cargo build --release`. Run with the processor and the card otherwise idle, at the 65 W limit.
+- **Why:** trying 1.0.0, the author saw card hunts show a rate below the rate of the card's trial: `cyclo-plus` at
+  30,000 digits 2.0 tests/s against 3.8, `proth` at 30,000 digits 2.2 against 7.3, `roof` at 30,000 digits 0.75
+  against 1.1 (figures from their records, not from a registered test). A long `twin` hunt at 50,000 digits made
+  4.3 tests/s against a trial of 4.1, so the loss is not everywhere. Their `cyclo-plus` trial also has a first
+  row far off the others (batch 32: 0.097 tests/s; batch 64: 3.8).
+- **Question:** is the time lost before the first test (trial, timing, set-up), or in every batch of tests? And
+  does the first row of a trial come out wrong?
+- **Method:** kinds `cyclo-plus` and `proth` at 10,000 and 30,000 digits and `roof` at 10,000 digits, seed 61,
+  `--device gpu`, a fresh results folder per run, with `logs/t61.py`. For each: run A, `--max-tests 1`, gives the
+  batch B the trial takes and the trial's rows. Run B (another tag, so with its own trial): `--batch B
+  --max-tests 4B --progress json`, so each round of the hunt is one full batch of the card; the script notes the
+  wall time at which each progress event arrives. From run B: the seconds of each round (the time between two
+  values of `tests_first`; the first round from the event `sieve_done`), the median of rounds 2 to 4, the seconds
+  from the start of the command to the event `sieve_done` less the sieve's seconds (the record's
+  `sieve_seconds`), and the trial's rows. The trial's promise for a
+  round is B divided by its rate for batch B. No find is expected in so few tests; one that comes is proved as
+  usual and named.
+- **Predictions** (each can fail; from the author's records I expect the first to fail for `cyclo-plus` and
+  `roof`):
+  1. In every run B the median round takes at most 1.15 times the trial's promise.
+  2. In every run B the time before the first test, without the sieve, is at most 20 s.
+  3. In every trial of `cyclo-plus` the rates of the rows differ by less than a factor of 3 (a first row 39
+     times below the next, as in the author's record, fails this).
+  4. Every command ends with exit code 0 and no failed check.
+- **Failure:** any prediction not met. Prediction 4 failing is a fault of the product; the others say where the
+  loss is.
+- **What it does not show:** what inside a round takes the time (the card's steps, reading the batch back, the
+  processor's products and conversions): that needs timers inside the program and is the next step if
+  prediction 1 fails. Long hunts, other kinds, other cards.
