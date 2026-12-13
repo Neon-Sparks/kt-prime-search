@@ -311,7 +311,8 @@ test for the powers of a base with deeper sieves for the eleven newer kinds (0.6
 for `cyclo-minus` and both numbers of `cyclo` (0.7.0), and the card's test for the sparse and spiral kinds with a
 measured choice between the card and the processor (1.0.0) have been built.
 Planned for 1.1 and later: the points left open by T58 and T59 (`TESTS.md`), more speed work on the card, more of
-the window. The ideas
+the window, and a guide for people who have never used a program of this kind, in plain English, that explains
+every setting of the window. The ideas
 considered, with their expected gains, are in `research/stage2_novel_ideas.md`, and the paper's Section 7 says
 what the work does not cover.
 

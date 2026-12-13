@@ -1425,3 +1425,24 @@ records hold 24) hunts with given ranges, each used up: 201 finds (212 members),
 - **Not done:** the repository's short description on GitHub (its "About" line) still names only twins; it needs
   a signed-in session, so the text was handed to the author.
 - **Now paused** on the author's word: 1.1 starts when they say so. Open for 1.1: see the entry before this one.
+
+### 13 Dec 2026: the author tries 1.0.0; what they asked for, for the build plan of 1.1
+
+The author is trying the installed 1.0.0. Nothing is built until they say they have finished. Their points so far:
+
+- **A full guide for beginners (asked for, in the build plan of 1.1).** For people who have never used a
+  program of this kind: in plain, easy English, the whole program from installing to a proven find, and what
+  every setting means, the ones under "More settings" in the window included (what it does, when to change it,
+  what to leave alone). It stands beside `docs/USER_GUIDE.md`, which is the reference; it is installed with the
+  program and opened from the window and the Start menu. As all public writing, it is audited by a separate
+  agent before it goes out.
+- **The line `seconds` of a certificate (to be checked when they have finished).** A `cyclo-plus` certificate of
+  30,000 digits (b = 21,088,764, n = 12, proven by the N − 1 test) says `seconds = 34.48`; the hunt took longer.
+  The field holds the time of that one number (its share of its group's test and its proof,
+  `basehunt.rs`), not the hunt's time, and neither its name nor the guide says so. To check: what it counts in
+  each certificate format, where the hunt's whole time is shown, and how to make it clear without breaking the
+  separate checker's reading of the format.
+- **Asked while trying:** why the sieve runs on the processor and not on the card. Answer given from
+  `research/speedup_survey.md`: the card is the scarce part and tests 7 to 19 times faster than the processor;
+  the processor sieving on while the card tests (item 1 there) gets most of the depth for free and is the better
+  candidate for 1.1 than a sieve on the card. Neither is built or measured.
