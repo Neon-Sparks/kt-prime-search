@@ -1851,3 +1851,14 @@ rule stops near 2^38 there by estimate, which makes it about 16%. What stands: t
 stop from about 10,000 digits up; deeper stages in the foreground cost long waits before the first test; the
 processor is nearly idle while the card tests. The research note (H6) is corrected. I had told the author the
 wrong version ("values a removed candidate 12 times lower"); told them of the correction the same evening.
+
+13 Dec 2026 (late): **H6, first step: the sieve is right beyond 2^40.** New test
+`record_sieve_deep_stages_match_gmp` (kt-core, `sieve.rs`): on a window of 10^9 K at m = 66,430 (20,000 digits)
+with nothing sieved before, a stage over the primes of a short span must clear exactly the K that an
+independent computation gives (primes from GMP's next_prime, 2^(−(m+j)) mod p from GMP, the K ≡ ± that): the
+twin members across 2^40 (span 2^23), at 2^44 (span 2^26) and across 2^48 (span 2^27), the four members of a
+bitwin at 2^44 + 2^30, and N − 1 with 2N − 1 at 2^47. It passed at once, as it should for code that is right;
+so two faults were planted one after the other to see it fail (the +1 root dropped for primes above 2^47; the
+shift of a member ignored above 2^44): caught both times, file restored. No program code changed. The sieve
+suite: 9 passed; linter clean. Not covered: primes above 2^52, where the prime generator takes its large
+segments (a stage there removes about one K of such a window per 2^28 primes, too few to show anything).

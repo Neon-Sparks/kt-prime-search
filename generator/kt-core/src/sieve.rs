@@ -869,6 +869,99 @@ mod tests {
         dir.join(format!("{name}-{}.ckpt", std::process::id()))
     }
 
+    /// The K a stage over the primes of [lo, hi) must remove from the window, worked out without the sieve's own
+    /// code: the primes from GMP's next_prime, 2^(−(m+j)) mod p from GMP's powers and inverses, and the odd K of
+    /// the window with K ≡ ± that. Sorted, each K once.
+    fn deep_reference(m: u32, k_lo: u64, k_hi: u64, members: &[Member], lo: u64, hi: u64) -> Vec<u64> {
+        let first = k_lo | 1;
+        let cuts: Vec<u64> = (lo..hi).step_by(1 << 18).collect();
+        let mut out: Vec<u64> = cuts
+            .par_iter()
+            .flat_map_iter(|&a| {
+                let b = (a + (1 << 18)).min(hi);
+                let mut found = Vec::new();
+                let mut p = Integer::from(a - 1).next_prime();
+                while p < b {
+                    let pu = p.to_u64().unwrap();
+                    for mb in members {
+                        let pow = Integer::from(2u32).pow_mod(&Integer::from(m + mb.shift), &p).unwrap();
+                        let r = pow.invert(&p).unwrap().to_u64().unwrap();
+                        let root = match mb.sign {
+                            Sign::Minus => r,
+                            Sign::Plus => pu - r,
+                        };
+                        // The smallest K >= first with K ≡ root (mod p), then every p-th.
+                        let mut k = u128::from(first) + u128::from((root + pu - first % pu) % pu);
+                        while k < u128::from(k_hi) {
+                            if k % 2 == 1 {
+                                found.push(k as u64);
+                            }
+                            k += u128::from(pu);
+                        }
+                    }
+                    p.next_prime_mut();
+                }
+                found
+            })
+            .collect();
+        out.sort_unstable();
+        out.dedup();
+        out
+    }
+
+    /// The K whose bit a record sieve has cleared, in order.
+    fn cleared(s: &RecordSieve) -> Vec<u64> {
+        let (first, n) = (s.first(), s.len());
+        let mut out = Vec::new();
+        for (wi, &w) in s.bits.iter().enumerate() {
+            let mut z = !w;
+            while z != 0 {
+                let i = wi as u64 * 64 + u64::from(z.trailing_zeros());
+                z &= z - 1;
+                if i < n {
+                    out.push(first + 2 * i);
+                }
+            }
+        }
+        out
+    }
+
+    /// Stages beyond 2^40, the automatic depth's cap up to 1.2.0, remove exactly what GMP says the primes of the
+    /// stage must remove: across 2^40, at 2^44 and across 2^48, for the twin members and for members with shifts,
+    /// on a window of 10^9 K as a hunt's (nothing sieved before, so every hit of these primes shows). The stage
+    /// is started at its lower bound by setting the sieve's depth, which only a test can do.
+    #[test]
+    fn record_sieve_deep_stages_match_gmp() {
+        const M: u32 = 66_430; // 20,000 digits
+        const K_LO: u64 = 1_000_000_000_000;
+        const K_HI: u64 = K_LO + 1_000_000_000;
+        let bitwin = [Member::minus(0), Member::plus(0), Member::minus(1), Member::plus(1)];
+        let sophie = [Member::minus(0), Member::minus(1)];
+        // (members, lower bound, upper bound, the least number of K the stage must remove for the case to count)
+        let cases: [(&[Member], u64, u64, usize); 5] = [
+            (&TWIN, (1 << 40) - (1 << 22), (1 << 40) + (1 << 22), 100),
+            (&TWIN, 1 << 44, (1 << 44) + (1 << 26), 50),
+            (&TWIN, (1 << 48) - (1 << 26), (1 << 48) + (1 << 26), 5),
+            (&bitwin, (1 << 44) + (1 << 30), (1 << 44) + (1 << 30) + (1 << 25), 50),
+            (&sophie, (1 << 47) + 12_345, (1 << 47) + 12_345 + (1 << 26), 5),
+        ];
+        for (members, lo, hi, least) in cases {
+            let want = deep_reference(M, K_LO, K_HI, members, lo, hi);
+            assert!(want.len() >= least, "[{lo}, {hi}): only {} K to remove, the case shows nothing", want.len());
+            let mut s = RecordSieve::with_members(M, K_LO, K_HI, members).unwrap();
+            s.depth = lo;
+            let st = s.sieve_to(hi, 4).unwrap();
+            assert_eq!((st.from_p, st.to_p, s.depth()), (lo, hi, hi));
+            assert_eq!(cleared(&s), want, "{members:?} over the primes of [{lo}, {hi})");
+            assert_eq!(st.removed as usize, want.len());
+            if members == TWIN && lo == 1 << 44 {
+                // The comparison tells sets apart: the −1 member alone removes fewer K than the twin members.
+                let minus_only = deep_reference(M, K_LO, K_HI, &TWIN[..1], lo, hi);
+                assert!(minus_only.len() < want.len() && minus_only.iter().all(|k| want.binary_search(k).is_ok()));
+            }
+        }
+    }
+
     #[test]
     fn sieve_matches_trial_division() {
         let b = 100_000u64;
