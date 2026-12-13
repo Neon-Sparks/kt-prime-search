@@ -184,8 +184,20 @@ pub fn choose(n: &Integer, a: u64, w: u32) -> Result<Bound> {
 
 /// The bits of the largest N the engine takes with base a at digit size w (the limit at D = 2^23); 0 where the
 /// bound does not hold there.
+///
+/// Worked out once for each base and digit size and kept (1.1.0): the limit is a number of 190 million bits, about
+/// 25 ms to make, and a hunt asks for every number of every call.
 pub fn largest_bits(a: u64, w: u32) -> u64 {
-    bound(w, D_MAX, a).map_or(0, |b| u64::from(n_limit(&b).significant_bits()))
+    let mut kept = LARGEST.lock().unwrap_or_else(|e| e.into_inner());
+    *kept.entry((a, w)).or_insert_with(|| bound(w, D_MAX, a).map_or(0, |b| u64::from(n_limit(&b).significant_bits())))
+}
+
+static LARGEST: Mutex<std::collections::BTreeMap<(u64, u32), u64>> = Mutex::new(std::collections::BTreeMap::new());
+
+/// The value [`largest_bits`] has kept for a base and digit size, if any (tests).
+#[cfg(test)]
+fn largest_bits_kept(a: u64, w: u32) -> Option<u64> {
+    LARGEST.lock().unwrap_or_else(|e| e.into_inner()).get(&(a, w)).copied()
 }
 
 /// The D digits (below B) of N and of N' = −1/N mod R.
@@ -1701,6 +1713,27 @@ fn routed<T>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 1.1.0: the largest size the engine takes with a base is worked out once and kept. A hunt asks it for every
+    /// number of every call (`GeneralCardDevice::takes`), and working it out takes about 25 ms (a limit of
+    /// 190 million bits is made each time): 0.8 s of every round of 32 of a roof hunt at 10,000 digits, a quarter
+    /// of the round (found after T63).
+    #[test]
+    fn the_largest_size_is_worked_out_once() {
+        let a = 977; // a base no other test asks for
+        assert_eq!(largest_bits_kept(a, W_MAX), None);
+        let first = largest_bits(a, W_MAX);
+        assert!(first > 0);
+        assert_eq!(largest_bits_kept(a, W_MAX), Some(first));
+        assert_eq!(largest_bits(a, W_MAX), first);
+        // A bound that does not hold is kept as well (0), and the hunts' own base gives what it gave before.
+        assert_eq!(largest_bits(HUNT_BASE_MAX, W_MAX), bound(W_MAX, D_MAX, HUNT_BASE_MAX).map_or(0, |b| u64::from(n_limit(&b).significant_bits())));
+        let t = std::time::Instant::now();
+        for _ in 0..1000 {
+            largest_bits(a, W_MAX);
+        }
+        assert!(t.elapsed().as_secs_f64() < 1.0, "1000 answers took {:.2} s", t.elapsed().as_secs_f64());
+    }
 
     /// The carries keep the value: Σ digit(j)·B^j = Σ v_i·B^i for values at the largest K pieces hold, every digit
     /// at most B + K − 2. Needs no card.

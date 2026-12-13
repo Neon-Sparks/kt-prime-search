@@ -3940,3 +3940,22 @@ seconds, in which case it measures parts of tests and is quick.
 - **What it does not show:** other sizes; larger numbers, where the trial of the sparse and spiral kinds
   measures parts of tests and was quick already.
 
+### Result (13 Dec 2026, 07:56 to 08:00 UTC)
+
+All four predictions were met. Lines in `logs/t65.log`, figures in `results/stage2/t65_summary.json`.
+
+| kind | the card's trial, old build | new build | new / old | tests per second in the trial, old and new |
+|---|---|---|---|---|
+| `gm-norm`, 10,000 digits, whole tests measured | 31.7 s (two runs) | 11.4 s (two runs) | 0.36 | 12.97 and 12.82 |
+| `cyclo-plus`, 30,000 digits | 4.9 s (three runs) | 2.2 s (three runs) | 0.45 | 4.40 and 4.61 |
+
+1. Met: twelve runs, each exit code 0, no failed check.
+2. Met: 0.36 against 0.5. In one run of each build the trial measured parts of tests (1.5 s, the same in both
+   builds), so two runs of each are compared.
+3. Met: 0.45 against 0.8.
+4. Met: within 1% for `gm-norm` and within 5% for `cyclo-plus`.
+
+Left as it is: at this size the trial of a sparse kind measures whole tests in some starts (11 s now) and parts
+of tests in others (1.5 s), because its first estimate of a call lies near the three seconds that decide between
+the two. Both give the same rate within about a tenth.
+

@@ -311,7 +311,10 @@ test for the powers of a base with deeper sieves for the eleven newer kinds (0.6
 for `cyclo-minus` and both numbers of `cyclo` (0.7.0), and the card's test for the sparse and spiral kinds with a
 measured choice between the card and the processor (1.0.0) have been built.
 Built on the branch `v2` for 1.1, not released yet: every certificate names its prime written out and the
-settings of the hunt that found it, the seed among them (`CHANGELOG.md`).
+settings of the hunt that found it, the seed among them; the rate a hunt shows is the rate of its tests, without
+the time of its proofs; a hunt says how long each step of its start took; the proof of a `gfermat` or
+`cyclo-plus` prime takes about half the time (T62); and a round of a `roof`, `gm-norm` or `gspiral` hunt on the
+card takes less than half the time, or 0.7 of it for `gspiral`, at 10,000 digits (T63, T64) (`CHANGELOG.md`).
 Planned for 1.1 and later: the points left open by T58 and T59 (`TESTS.md`), more speed work on the card, more of
 the window, an option (a tick box in the window) to keep the single primes a hunt for twins meets on its way, and
 a guide for people who have never used a program of this kind, in plain English, that explains every setting of

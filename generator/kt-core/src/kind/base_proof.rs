@@ -182,19 +182,39 @@ fn gcd_is_one(x: &Integer, v: &Integer) -> Option<bool> {
     }
 }
 
+/// The bases the N − 1 proof tries, in order: first those whose Jacobi symbol over N is −1, smallest first, then
+/// the others, smallest first (1.1.0; before, 2, 3, 4, … as they come). For a prime N a base a with symbol −1 has
+/// a^((N−1)/2) ≡ −1 (Euler's criterion), so it meets the condition of the prime 2 of F for certain, and those of
+/// the other primes q of F unless it is a q-th power modulo N (one base in q). Each base tried costs a full-length
+/// power, and the small bases are squares modulo many N of these forms (2 always for N ≡ 1 modulo 8; 3 where 3
+/// divides b): going through them cost several powers before one fitted. The order depends on N alone, so the
+/// witnesses of a number are the same on every run and thread count. The symbol only orders the search: a proof
+/// rests on the conditions checked for the base, as before.
+fn base_order(v: &Integer) -> Vec<u32> {
+    let (first, rest): (Vec<u32>, Vec<u32>) = (2..=MAX_BASE).partition(|&a| Integer::from(a).jacobi(v) == -1);
+    first.into_iter().chain(rest).collect()
+}
+
 /// The N − 1 proof with N − 1 = rest·L (see the module notes).
 fn pocklington(v: &Integer, rest: &Integer, l: &Integer, qs: &[u64]) -> Result<Verdict> {
+    pocklington_tried(v, rest, l, qs).map(|(verdict, _)| verdict)
+}
+
+/// [`pocklington`], and the number of bases it tried (one full-length power each).
+fn pocklington_tried(v: &Integer, rest: &Integer, l: &Integer, qs: &[u64]) -> Result<(Verdict, u32)> {
     let mut wit: Vec<Option<u32>> = vec![None; qs.len()];
-    for a in 2..=MAX_BASE {
+    let mut tried = 0;
+    for a in base_order(v) {
         if wit.iter().all(Option::is_some) {
             break;
         }
         if Integer::from(a).is_divisible(v) {
             continue; // a ≡ 0 only for a tiny N
         }
+        tried += 1;
         let h = Integer::from(a).pow_mod(rest, v).map_err(|_| "pow_mod".to_string())?;
         if Integer::from(h.pow_mod_ref(l, v).ok_or("pow_mod")?) != 1u32 {
-            return Ok(Verdict::Composite);
+            return Ok((Verdict::Composite, tried));
         }
         for (i, &q) in qs.iter().enumerate() {
             if wit[i].is_some() {
@@ -204,12 +224,12 @@ fn pocklington(v: &Integer, rest: &Integer, l: &Integer, qs: &[u64]) -> Result<V
             match gcd_is_one(&t, v) {
                 Some(true) => wit[i] = Some(a),
                 Some(false) => {}
-                None => return Ok(Verdict::Composite),
+                None => return Ok((Verdict::Composite, tried)),
             }
         }
     }
     let w: Option<Vec<(u64, u32)>> = qs.iter().zip(&wit).map(|(&q, a)| a.map(|a| (q, a))).collect();
-    w.map(|w| Verdict::Prime(MemberProof::Pocklington(w)))
+    w.map(|w| (Verdict::Prime(MemberProof::Pocklington(w)), tried))
         .ok_or_else(|| format!("no base below {MAX_BASE} meets Pocklington's conditions for every prime of F"))
 }
 
@@ -692,6 +712,37 @@ mod tests {
     fn cert_of(kind: &BaseKind, b: u64, n: u32) -> BaseCertificate {
         let proofs: Vec<MemberProof> = kind.members().iter().map(|&m| proved(m, b, n)).collect();
         BaseCertificate::new(kind, b, n, &proofs, 0.25)
+    }
+
+    /// 1.1.0: the N − 1 proof tries first the bases whose Jacobi symbol over N is −1. Such a base meets the
+    /// condition of the prime 2 of F for certain when N is prime (Euler's criterion), so it is not found by going
+    /// through 2, 3, 4, … with one full-length power each: 7572^128 − 7572^64 + 1 (497 digits, the guide's
+    /// example) needed the bases 2 to 7, six powers; now one or two. The order is fixed by N alone, so the witnesses
+    /// are the same on every run; the certificate checks out as before.
+    #[test]
+    fn the_n_minus_1_proof_starts_from_a_base_that_fits_the_prime_2() {
+        let (m, b, n) = (BaseMember::CycloPlus, 7572u64, 7u32);
+        let v = m.value(b, n);
+        let order = base_order(&v);
+        assert_eq!(order.len(), (MAX_BASE - 1) as usize);
+        let symbols: Vec<i32> = order.iter().map(|&a| Integer::from(a).jacobi(&v)).collect();
+        let first_other = symbols.iter().position(|&s| s != -1).unwrap();
+        assert!(first_other > 0 && symbols[first_other..].iter().all(|&s| s != -1), "the bases with symbol -1 come first");
+        assert!(order[..first_other].windows(2).all(|w| w[0] < w[1]) && order[first_other..].windows(2).all(|w| w[0] < w[1]));
+        let mut sorted = order.clone();
+        sorted.sort_unstable();
+        assert_eq!(sorted, (2..=MAX_BASE).collect::<Vec<u32>>(), "every base once");
+        let (v2, around, fp) = proof_numbers(m, b, n);
+        let l: Integer = fp.primes.iter().map(|&q| Integer::from(q)).product();
+        let (verdict, tried) = pocklington_tried(&v2, &Integer::from(&around / &l), &l, &fp.primes).unwrap();
+        let Verdict::Prime(MemberProof::Pocklington(w)) = verdict else { panic!("not proved") };
+        assert!(tried <= 2, "{tried} bases tried, each a full-length power");
+        assert_eq!(w[0], (2, order[0]), "the first base serves the prime 2");
+        assert_eq!(prove_member(m, b, n).unwrap(), Verdict::Prime(MemberProof::Pocklington(w)));
+        assert!(both(&cert_of(&CYCLO_PLUS, b, n)));
+        // gfermat as well, and a composite is still found composite.
+        assert!(both(&cert_of(&GFERMAT, 30, 5)));
+        assert_eq!(prove_member(BaseMember::CycloPlus, 7, 2).unwrap(), Verdict::Composite);
     }
 
     /// The re-check's decision, the same on one thread and on several (else the test fails).

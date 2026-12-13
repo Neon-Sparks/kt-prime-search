@@ -1,0 +1,170 @@
+[
+ {
+  "kind": "gm-norm",
+  "runs": [
+   {
+    "build": "old",
+    "exit": 0,
+    "wall": 6.668516000005184,
+    "startup": 2.6794933,
+    "trial_seconds": 1.479145,
+    "check_seconds": 1.200245,
+    "rate": 13.334289820434027,
+    "rate_source": "estimated from part of a test",
+    "checks": 32,
+    "failed": 0
+   },
+   {
+    "build": "new",
+    "exit": 0,
+    "wall": 17.10598900000332,
+    "startup": 12.7033173,
+    "trial_seconds": 11.5578937,
+    "check_seconds": 1.1452709,
+    "rate": 12.417620727989224,
+    "rate_source": "measured",
+    "checks": 32,
+    "failed": 0
+   },
+   {
+    "build": "old",
+    "exit": 0,
+    "wall": 36.8809533000167,
+    "startup": 32.8588753,
+    "trial_seconds": 31.6908798,
+    "check_seconds": 1.1678534,
+    "rate": 12.901935092703026,
+    "rate_source": "measured",
+    "checks": 32,
+    "failed": 0
+   },
+   {
+    "build": "new",
+    "exit": 0,
+    "wall": 6.379469400009839,
+    "startup": 2.7144798999999997,
+    "trial_seconds": 1.4929348,
+    "check_seconds": 1.221406,
+    "rate": 14.492025771069,
+    "rate_source": "estimated from part of a test",
+    "checks": 32,
+    "failed": 0
+   },
+   {
+    "build": "old",
+    "exit": 0,
+    "wall": 36.886610999994446,
+    "startup": 32.8252395,
+    "trial_seconds": 31.6568312,
+    "check_seconds": 1.1682693,
+    "rate": 12.964677331464259,
+    "rate_source": "measured",
+    "checks": 32,
+    "failed": 0
+   },
+   {
+    "build": "new",
+    "exit": 0,
+    "wall": 16.619222200009972,
+    "startup": 12.4887842,
+    "trial_seconds": 11.3387765,
+    "check_seconds": 1.1498685,
+    "rate": 12.822961307435545,
+    "rate_source": "measured",
+    "checks": 32,
+    "failed": 0
+   }
+  ],
+  "median_trial_old": 31.673855500000002,
+  "median_rate_old": 12.964677331464259,
+  "counted_old": 2,
+  "median_trial_new": 11.4483351,
+  "median_rate_new": 12.822961307435545,
+  "counted_new": 2,
+  "new_over_old": 0.3614443180117431
+ },
+ {
+  "kind": "cyclo-plus",
+  "runs": [
+   {
+    "build": "old",
+    "exit": 0,
+    "wall": 18.763811499986332,
+    "startup": 5.1048636,
+    "trial_seconds": 4.8670779,
+    "check_seconds": 0.2376633,
+    "rate": 4.421255389148398,
+    "rate_source": null,
+    "checks": 64,
+    "failed": 0
+   },
+   {
+    "build": "new",
+    "exit": 0,
+    "wall": 16.02020690002246,
+    "startup": 2.4627567,
+    "trial_seconds": 2.2077043,
+    "check_seconds": 0.2548761,
+    "rate": 4.595559828403423,
+    "rate_source": null,
+    "checks": 64,
+    "failed": 0
+   },
+   {
+    "build": "old",
+    "exit": 0,
+    "wall": 19.19862199999625,
+    "startup": 5.2395604,
+    "trial_seconds": 4.9102881,
+    "check_seconds": 0.3291337,
+    "rate": 4.218269464764203,
+    "rate_source": null,
+    "checks": 64,
+    "failed": 0
+   },
+   {
+    "build": "new",
+    "exit": 0,
+    "wall": 16.00723879999714,
+    "startup": 2.457017,
+    "trial_seconds": 2.2102984,
+    "check_seconds": 0.2465761,
+    "rate": 4.612689061228973,
+    "rate_source": null,
+    "checks": 64,
+    "failed": 0
+   },
+   {
+    "build": "old",
+    "exit": 0,
+    "wall": 18.75442410001415,
+    "startup": 5.1638657,
+    "trial_seconds": 4.851742,
+    "check_seconds": 0.3119745,
+    "rate": 4.40190061623351,
+    "rate_source": null,
+    "checks": 64,
+    "failed": 0
+   },
+   {
+    "build": "new",
+    "exit": 0,
+    "wall": 15.858810700010508,
+    "startup": 2.3159152,
+    "trial_seconds": 2.0468163,
+    "check_seconds": 0.2689653,
+    "rate": 4.628983170113658,
+    "rate_source": null,
+    "checks": 64,
+    "failed": 0
+   }
+  ],
+  "median_trial_old": 4.8670779,
+  "median_rate_old": 4.40190061623351,
+  "counted_old": 3,
+  "median_trial_new": 2.2077043,
+  "median_rate_new": 4.612689061228973,
+  "counted_new": 3,
+  "new_over_old": 0.4535995407018244
+ }
+]

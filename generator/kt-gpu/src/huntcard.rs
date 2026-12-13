@@ -119,13 +119,20 @@ fn ways(card: &Card, jobs: &[(Integer, u64)], test: HuntTest) -> Vec<Way> {
                 })
                 .collect()
         }
-        _ => jobs
-            .iter()
-            .map(|(n, a)| match sparse::Shape::of(n).and_then(|s| sparse::plan(s, *a).ok()) {
-                Some(l) => Way::Three(Box::new(l)),
-                None => Way::General,
-            })
-            .collect(),
+        _ => {
+            // Each number's own lane, then the w its batch shares, as the device's own batches do (1.1.0).
+            let own: Vec<Option<sparse::Lane>> = jobs.iter().map(|(n, a)| sparse::Shape::of(n).and_then(|s| sparse::plan(s, *a).ok())).collect();
+            let at: Vec<usize> = (0..jobs.len()).filter(|&i| own[i].is_some()).collect();
+            let bases: Vec<u64> = at.iter().map(|&i| jobs[i].1).collect();
+            let mut shared = sparse::share_w(own.into_iter().flatten().collect(), &bases).into_iter();
+            let mut next = at.iter().peekable();
+            (0..jobs.len())
+                .map(|i| match next.next_if(|&&j| j == i) {
+                    Some(_) => Way::Three(Box::new(shared.next().expect("one lane per number planned"))),
+                    None => Way::General,
+                })
+                .collect()
+        }
     }
 }
 
@@ -398,9 +405,9 @@ pub fn hunt_trial(card: &Card, sample: &[(Integer, u64)], test: HuntTest, secs: 
             HuntTest::ThirdPower => third_power_routed(card, &lanes)?.into_iter().map(|o| (o.residue, o.stats)).collect(),
         };
         let seconds = t.elapsed().as_secs_f64().max(1e-9);
-        for ((n, a), (r, _)) in lanes.iter().zip(&got).take(jobs.len()) {
-            let want = Integer::from(*a).pow_mod(&test.exponent(n), n).map_err(|_| "graphics card: no residue for the trial".to_string())?;
-            if *r != want {
+        let wants = gmp_residues(&lanes[..jobs.len().min(lanes.len())], test, None)?;
+        for (((n, _), (r, _)), want) in lanes.iter().zip(&got).zip(&wants) {
+            if r != want {
                 return Err(format!(
                     "graphics card: the trial test of a number of {} bits on the {} differs from GMP; the card's \
                      arithmetic is not to be trusted",
@@ -444,6 +451,21 @@ pub fn hunt_trial(card: &Card, sample: &[(Integer, u64)], test: HuntTest, secs: 
     Ok(GeneralTrial { report: report(batch as f64 / total.max(1e-9)), whole: false, paths })
 }
 
+/// GMP's residue of the test's power for each number, for the trial's comparison with the card's: side by side on
+/// the threads of the pool it is called in (1.1.0; before, one after the other, which at 10,000 digits took far
+/// longer than the card's tests they check). `probe` records the threads used (tests).
+fn gmp_residues(jobs: &[(Integer, u64)], test: HuntTest, probe: Option<&std::sync::Mutex<Vec<std::thread::ThreadId>>>) -> Result<Vec<Integer>> {
+    use rayon::prelude::*;
+    jobs.par_iter()
+        .map(|(n, a)| {
+            if let Some(p) = probe {
+                p.lock().unwrap().push(std::thread::current().id());
+            }
+            Integer::from(*a).pow_mod(&test.exponent(n), n).map_err(|_| "graphics card: no residue for the trial".to_string())
+        })
+        .collect()
+}
+
 fn k_path(k: Key) -> Path {
     match k {
         Key::Three(..) => Path::ThreeTerm,
@@ -451,3 +473,29 @@ fn k_path(k: Key) -> Path {
         Key::General => Path::General,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 1.1.0: the trial's comparison of its whole tests with GMP runs side by side. One after the other, the four
+    /// sample numbers of a gm-norm hunt at 10,000 digits took about half a minute of a hunt's start (seen in the
+    /// start-up line of 13 Dec 2026), for tests the card makes in two and a half seconds.
+    #[test]
+    fn the_trials_comparison_with_gmp_runs_side_by_side() {
+        let jobs: Vec<(Integer, u64)> = (0..4u32).map(|i| ((Integer::from(1) << 16_000u32) - (2 * i + 1), 3u64 + u64::from(i))).collect();
+        for test in [HuntTest::Fermat3, HuntTest::HalfPower, HuntTest::ThirdPower] {
+            let probe = std::sync::Mutex::new(Vec::new());
+            let pool = rayon::ThreadPoolBuilder::new().num_threads(4).build().unwrap();
+            let got = pool.install(|| gmp_residues(&jobs, test, Some(&probe))).unwrap();
+            let want: Vec<Integer> = jobs.iter().map(|(n, a)| Integer::from(*a).pow_mod(&test.exponent(n), n).unwrap()).collect();
+            assert_eq!(got, want, "the residues, in the numbers' order");
+            let mut ids = probe.into_inner().unwrap();
+            assert_eq!(ids.len(), 4);
+            ids.sort_unstable_by_key(|id| format!("{id:?}"));
+            ids.dedup();
+            assert!(ids.len() > 1, "four powers of 16,000 bits on one thread of four");
+        }
+    }
+}
+

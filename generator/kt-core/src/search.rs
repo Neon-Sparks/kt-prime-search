@@ -122,7 +122,7 @@ use rug::Integer;
 use serde::{Deserialize, Serialize};
 use std::any::Any;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Barrier, Mutex};
 use std::time::{Duration, Instant};
 
@@ -1547,6 +1547,15 @@ pub struct Session {
     /// and why ([`crate::autodevice::DeviceChoice`]). Absent for `--device cpu` and `gpu` and in older records.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub device_choice: Option<crate::autodevice::DeviceChoice>,
+    /// 1.1.0: the wall seconds of this session spent proving finds in the apply phase (writing the certificate and
+    /// checking it again; for a find that was not proved too). 0.0 for a session that proved nothing. Absent in
+    /// records written before 1.1.0.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proof_seconds: Option<f64>,
+    /// 1.1.0: the wall seconds of this session spent inside the device's test calls. Absent for a session on the
+    /// processor and in records written before 1.1.0.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub card_seconds: Option<f64>,
 }
 
 fn device_before_field() -> String {
@@ -2145,6 +2154,8 @@ struct StagedRun<'a> {
     requested: &'a (dyn Fn() -> bool + Sync),
     part: &'a PartPlan,
     progress: Option<&'a crate::progress::Progress>,
+    /// The nanoseconds the device's run stage has taken so far (added to by the stage, read by the hunt).
+    card_nanos: &'a AtomicU64,
 }
 
 /// The saves in the middle of a batch on a staged device ([`HuntConfig::part_digits`]): the file and the tag, the
@@ -2289,6 +2300,7 @@ fn staged_loop(
                     r => r.map(|x| x.expect("a whole batch")),
                 };
                 let failed = r.is_err();
+                run.card_nanos.fetch_add(t.elapsed().as_nanos() as u64, Ordering::SeqCst);
                 if tx_r.send((start, end, r, secs + t.elapsed().as_secs_f64())).is_err() || failed {
                     break;
                 }
@@ -2563,12 +2575,58 @@ pub fn auto_batch(threads: usize, t_test: f64) -> usize {
     (b.min(4096.0) as usize).max(threads).max(1)
 }
 
+/// The seconds of a session spent testing: `secs` since the tests began, less `proof_secs` spent proving finds.
+pub(crate) fn testing_seconds(secs: f64, proof_secs: f64) -> f64 {
+    secs - proof_secs
+}
+
+/// The session's tests per second of testing: `session_tests` over `secs` less `proof_secs`; 0 where nothing is left.
+fn testing_rate(session_tests: u64, secs: f64, proof_secs: f64) -> f64 {
+    let t = testing_seconds(secs, proof_secs);
+    if t > 0.0 { session_tests as f64 / t } else { 0.0 }
+}
+
+/// The line at the end of a session: its tests, the seconds of testing (those since the tests began less the proof
+/// seconds `proof_secs`) and their rate, the seconds spent proving `proofs` finds and, on a device, `(name, tests,
+/// seconds inside its calls)`. None where the session made no test.
+pub(crate) fn session_line(
+    tag: &str,
+    tests: u64,
+    testing_secs: f64,
+    proof_secs: f64,
+    proofs: u64,
+    card: Option<(&str, u64, f64)>,
+) -> Option<String> {
+    if tests == 0 {
+        return None;
+    }
+    let rate = |n: u64, s: f64| if s > 0.0 { n as f64 / s } else { 0.0 };
+    let mut line = format!(
+        "[{tag}] this session: {tests} tests in {testing_secs:.1} s of testing ({:.1} tests/s); {proof_secs:.1} s proving {proofs} find{}",
+        rate(tests, testing_secs),
+        if proofs == 1 { "" } else { "s" }
+    );
+    if let Some((name, n, s)) = card {
+        line.push_str(&format!("; on {name}: {n} tests in {s:.1} s ({:.1} tests/s)", rate(n, s)));
+    }
+    Some(line)
+}
+
 /// The fields of a `progress` event ([`crate::progress`]): the counts of the record, the session's rate of
-/// first-member tests (`session_tests` in `secs`), the expected seconds to the next find and to the target, the
+/// first-member tests (`session_tests` in `secs` less `proof_secs`, the seconds spent proving finds; from 1.1.0),
+/// `proof_seconds`, `card_rate` (from `card`: the device's tests of the session and the seconds inside its calls), the expected seconds to the next find and to the target, the
 /// window, and the checks (passed and failed, fallbacks, spot checks and disagreements). `total_secs`: the hunt's
 /// seconds over all sessions so far.
-pub(crate) fn progress_fields(rec: &HuntRecord, session_tests: u64, secs: f64, total_secs: f64) -> serde_json::Value {
-    let rate = if secs > 0.0 { session_tests as f64 / secs } else { 0.0 };
+pub(crate) fn progress_fields(
+    rec: &HuntRecord,
+    session_tests: u64,
+    secs: f64,
+    total_secs: f64,
+    proof_secs: f64,
+    card: Option<(u64, f64)>,
+) -> serde_json::Value {
+    let rate = testing_rate(session_tests, secs, proof_secs);
+    let card_rate = card.and_then(|(tests, s)| (s > 0.0).then(|| tests as f64 / s));
     let eta = |finds: f64| (rate > 0.0).then(|| finds * rec.expected_tests_per_twin / rate);
     let left = rec.twins_target.map(|t| t.saturating_sub(rec.twins.len() as u64));
     // Checks passed: the Gerbicz checks of the checked order and the spot and +1 checks of the plain order.
@@ -2593,6 +2651,8 @@ pub(crate) fn progress_fields(rec: &HuntRecord, session_tests: u64, secs: f64, t
         "window_survivors": rec.window_survivors(),
         "session_seconds": secs,
         "total_seconds": total_secs,
+        "proof_seconds": proof_secs,
+        "card_rate": card_rate,
         // 0.5.0: the arithmetic the tests run with and their order, as the record says them.
         "reduce": rec.settings.reduce_resolved,
         "chain": rec.settings.chain,
@@ -3261,6 +3321,14 @@ fn hunt_locked(
     // been applied since (it would repeat that line; T56 saw it printed twice when the target was reached in the
     // batch right after a progress line).
     let printed_at: std::cell::Cell<Option<u64>> = std::cell::Cell::new(None);
+    // 1.1.0: the seconds of this session spent proving finds and the finds proved; on a device, the seconds inside its
+    // test calls (those of the staged run stage in `card_nanos`).
+    let proof_secs = std::cell::Cell::new(0.0f64);
+    let proofs = std::cell::Cell::new(0u64);
+    let on_card = checked && device_name != cpu.name();
+    let card_secs = std::cell::Cell::new(0.0f64);
+    let card_nanos = AtomicU64::new(0);
+    let card_total = || card_secs.get() + card_nanos.load(Ordering::SeqCst) as f64 / 1e9;
     let save = |rec: &mut HuntRecord, status: &str| -> Result<()> {
         rec.status = status.to_string();
         rec.test_seconds = prior_test + tl0.elapsed().as_secs_f64();
@@ -3282,6 +3350,8 @@ fn hunt_locked(
             card_tests: None,
             card_to_processor: None,
             device_choice: None,
+            proof_seconds: Some(proof_secs.get()),
+            card_seconds: on_card.then(card_total),
         });
         match save(rec, &format!("error: {e}")) {
             Ok(()) => e,
@@ -3424,11 +3494,14 @@ fn hunt_locked(
                     for (t, &(_, tag)) in tags.iter_mut().zip(tested) {
                         *t = tag;
                     }
+                    let tp = Instant::now();
                     // The certificate, then the hunt's settings on it (1.1.0); a fault in either is one fault.
                     let proved = plan.kind.prove(&form, &tags[..tested.len()], out.seconds, &certs.join(&name)).and_then(|()| {
                         let so_far = prior_total + t0.elapsed().as_secs_f64();
                         crate::certinfo::add_hunt(&certs.join(&name), &crate::certinfo::hunt_lines(rec, &device_name, batch, so_far))
                     });
+                    proof_secs.set(proof_secs.get() + tp.elapsed().as_secs_f64());
+                    proofs.set(proofs.get() + 1);
                     match proved {
                         Ok(_) => {
                             // The digits of the largest member: of K·2^m + 1 for twin, riesel and proth, as before.
@@ -3503,13 +3576,15 @@ fn hunt_locked(
                 stop.store(true, Ordering::SeqCst);
             }
             if last_prog.elapsed().as_secs_f64() >= cfg.progress_secs {
-                say(&progress_line(plan.kind, rec, rec.first_tests() - tests0, tl0.elapsed().as_secs_f64()));
+                say(&progress_line(plan.kind, rec, rec.first_tests() - tests0, testing_seconds(tl0.elapsed().as_secs_f64(), proof_secs.get())));
                 last_prog = Instant::now();
                 printed_at.set(Some(rec.first_tests()));
             }
             if let Some(p) = cfg.progress.as_deref().filter(|p| p.progress_due()) {
                 let secs = tl0.elapsed().as_secs_f64();
-                p.progress(progress_fields(rec, rec.first_tests() - tests0, secs, prior_total + t0.elapsed().as_secs_f64()));
+                let session_tests = rec.first_tests() - tests0;
+                let card = on_card.then(|| (session_tests, card_total()));
+                p.progress(progress_fields(rec, session_tests, secs, prior_total + t0.elapsed().as_secs_f64(), proof_secs.get(), card));
             }
             if last_ckpt.elapsed().as_secs_f64() >= cfg.checkpoint_secs {
                 save(rec, "running")?;
@@ -3603,6 +3678,7 @@ fn hunt_locked(
                 requested: &requested,
                 part: &part,
                 progress: cfg.progress.as_deref(),
+                card_nanos: &card_nanos,
             }, &mut rec, &stop_now, &mut |rec, start, outs, rule| apply(rec, start, outs, Some(rule)), &mut after_batch)? {
                 Ok(reason) => reason,
                 Err(e) => return Err(fail(&mut rec, e)),
@@ -3619,7 +3695,10 @@ fn hunt_locked(
                 }
                 let cands = &order[start - base..end - base];
                 let outs: Vec<Result<Outcome>> = if checked {
-                    test_batch_checked(device, &pool, &plan, cands, start as u64, fault, cfg.progress.as_deref())
+                    let tc = Instant::now();
+                    let outs = test_batch_checked(device, &pool, &plan, cands, start as u64, fault, cfg.progress.as_deref());
+                    card_secs.set(card_secs.get() + tc.elapsed().as_secs_f64());
+                    outs
                 } else {
                     pool.install(|| {
                         if reduce == Reduce::Vfft {
@@ -3758,18 +3837,27 @@ fn hunt_locked(
         stop: reason.into(),
         spot_check: spot,
         simd,
-        device: device_name,
+        device: device_name.clone(),
         card_tests: None,
         card_to_processor: None,
         device_choice: None,
+        proof_seconds: Some(proof_secs.get()),
+        card_seconds: on_card.then(card_total),
     });
     save(&mut rec, reason)?;
+    let session_tests = rec.first_tests() - tests0;
+    let card_made = on_card.then(|| (session_tests, card_total()));
+    let testing = testing_seconds(tl0.elapsed().as_secs_f64(), proof_secs.get());
     if printed_at.get() != Some(rec.first_tests()) {
-        say(&progress_line(plan.kind, &rec, rec.first_tests() - tests0, tl0.elapsed().as_secs_f64()));
+        say(&progress_line(plan.kind, &rec, session_tests, testing));
     }
     if let Some(p) = &cfg.progress {
         // The last progress event holds the counts as saved.
-        p.progress(progress_fields(&rec, rec.first_tests() - tests0, tl0.elapsed().as_secs_f64(), rec.total_seconds));
+        p.progress(progress_fields(&rec, session_tests, tl0.elapsed().as_secs_f64(), rec.total_seconds, proof_secs.get(), card_made));
+    }
+    let on = card_made.map(|(n, s)| (device_name.as_str(), n, s));
+    if let Some(line) = session_line(&cfg.tag, session_tests, testing, proof_secs.get(), proofs.get(), on) {
+        say(&line);
     }
     if let Some((start, end, squarings, m)) = *part.stopped.lock().unwrap() {
         say(&format!(
@@ -5243,6 +5331,102 @@ mod tests {
         std::fs::remove_dir_all(&results).ok();
     }
 
+    /// 1.1.0: the rate of a progress event leaves out the seconds the session spent proving finds; the event also
+    /// gives those seconds and the card's own rate (null where there is no card or no card time yet).
+    #[test]
+    fn progress_rate_leaves_out_proof_time() {
+        let results = temp_results("rate_proof");
+        let mut c = config(record_target(1), "r", &results, 2);
+        c.twins = None;
+        c.max_tests = Some(2);
+        let rec = hunt(&c, &AtomicBool::new(false)).unwrap();
+        std::fs::remove_dir_all(&results).ok();
+        // 100 tests, 50 s since the tests began, 30 s of them proving: 100 / 20 = 5 tests/s.
+        let v = progress_fields(&rec, 100, 50.0, 60.0, 30.0, None);
+        assert_eq!((v["rate"].as_f64(), v["proof_seconds"].as_f64()), (Some(5.0), Some(30.0)));
+        assert_eq!((v["session_seconds"].as_f64(), v["total_seconds"].as_f64()), (Some(50.0), Some(60.0)));
+        assert!(v["card_rate"].is_null());
+        // The expected times use the testing rate.
+        let want = rec.expected_tests_per_twin / 5.0;
+        assert!((v["expected_seconds_to_next_find"].as_f64().unwrap() - want).abs() < 1e-9);
+        // 40 tests of the device in 8 s of its calls: 5 tests/s; no card time yet: null.
+        assert_eq!(progress_fields(&rec, 100, 50.0, 60.0, 30.0, Some((40, 8.0)))["card_rate"].as_f64(), Some(5.0));
+        assert!(progress_fields(&rec, 100, 50.0, 60.0, 30.0, Some((0, 0.0)))["card_rate"].is_null());
+        // Proof time as long as the session, or longer: no rate.
+        assert_eq!(progress_fields(&rec, 100, 50.0, 60.0, 50.0, None)["rate"].as_f64(), Some(0.0));
+        assert_eq!(progress_fields(&rec, 100, 50.0, 60.0, 70.0, None)["rate"].as_f64(), Some(0.0));
+    }
+
+    /// 1.1.0: a record's session without the two time fields (written before them) reads, with both absent; absent
+    /// fields are not written back.
+    #[test]
+    fn session_without_time_fields_reads() {
+        let results = temp_results("session_old");
+        let mut c = config(record_target(1), "o", &results, 2);
+        c.twins = None;
+        c.max_tests = Some(4);
+        let rec = hunt(&c, &AtomicBool::new(false)).unwrap();
+        std::fs::remove_dir_all(&results).ok();
+        assert_eq!(rec.sessions[0].proof_seconds, Some(0.0), "no find was proved");
+        let mut v = serde_json::to_value(&rec).unwrap();
+        for s in v["sessions"].as_array_mut().unwrap() {
+            let s = s.as_object_mut().unwrap();
+            assert!(s.remove("proof_seconds").is_some());
+            assert!(!s.contains_key("card_seconds"), "none on the processor, so not written");
+        }
+        let back: HuntRecord = serde_json::from_value(v).unwrap();
+        assert_eq!((back.sessions[0].proof_seconds, back.sessions[0].card_seconds), (None, None));
+    }
+
+    /// 1.1.0: a session says the seconds it spent proving finds (more than 0 after a proved find, 0.0 without one)
+    /// and, on a device, the seconds inside its test calls (none on the processor).
+    #[test]
+    fn session_times_of_a_hunt() {
+        let (cpu_dir, dev_dir, none_dir) = (temp_results("times_cpu"), temp_results("times_dev"), temp_results("times_none"));
+        let stop = AtomicBool::new(false);
+        let cpu = hunt(&config(record_target(1), "t", &cpu_dir, 2), &stop).unwrap();
+        assert_eq!(cpu.twins.len(), 1);
+        let s = &cpu.sessions[0];
+        assert!(s.proof_seconds.unwrap() > 0.0, "{:?}", s.proof_seconds);
+        assert_eq!(s.card_seconds, None);
+        let mut few = config(record_target(1), "t", &none_dir, 2);
+        few.max_tests = Some(3);
+        let few = hunt(&few, &stop).unwrap();
+        assert!(few.twins.is_empty());
+        assert_eq!((few.sessions[0].proof_seconds, few.sessions[0].card_seconds), (Some(0.0), None));
+        // On a device handed in for the checked order.
+        let mut c = no_vfft_config("t", &dev_dir);
+        c.device_report = Some(report(50.0));
+        let dev = hunt_with(&c, &stop, Some(&Gmp));
+        crate::fftsq::force_scalar(false);
+        let dev = dev.unwrap();
+        assert_eq!(dev.twins.len(), 1);
+        let s = &dev.sessions[0];
+        assert!(s.proof_seconds.unwrap() > 0.0 && s.card_seconds.unwrap() > 0.0, "{:?} {:?}", s.proof_seconds, s.card_seconds);
+        for d in [cpu_dir, dev_dir, none_dir] {
+            std::fs::remove_dir_all(d).ok();
+        }
+    }
+
+    /// 1.1.0: the line at the end of a session: the tests, the testing time and its rate, the proving time and the
+    /// finds proved; on a device a second part with its tests and time. None where the session made no test.
+    #[test]
+    fn session_line_words() {
+        assert_eq!(
+            session_line("t", 100, 20.0, 30.0, 2, None).as_deref(),
+            Some("[t] this session: 100 tests in 20.0 s of testing (5.0 tests/s); 30.0 s proving 2 finds")
+        );
+        assert_eq!(
+            session_line("t", 100, 20.0, 0.0, 1, Some(("card X", 80, 16.0))).as_deref(),
+            Some(
+                "[t] this session: 100 tests in 20.0 s of testing (5.0 tests/s); 0.0 s proving 1 find; \
+                 on card X: 80 tests in 16.0 s (5.0 tests/s)"
+            )
+        );
+        assert_eq!(session_line("t", 0, 20.0, 0.0, 0, None), None);
+        assert!(session_line("t", 5, 0.0, 0.0, 0, None).unwrap().contains("(0.0 tests/s)"));
+    }
+
     /// A record as JSON without its times (and without the results folder, which is a temporary one).
     fn record_without_times(rec: &HuntRecord) -> serde_json::Value {
         let mut v = serde_json::to_value(rec).unwrap();
@@ -5258,6 +5442,14 @@ mod tests {
             for item in o[list].as_array_mut().unwrap() {
                 for key in keys {
                     item.as_object_mut().unwrap().remove(*key).expect("a field of the list");
+                }
+            }
+            // 1.1.0: the session's two time fields (the second is absent on the processor).
+            if list == "sessions" {
+                for item in o[list].as_array_mut().unwrap() {
+                    for key in ["proof_seconds", "card_seconds"] {
+                        item.as_object_mut().unwrap().remove(key);
+                    }
                 }
             }
         }

@@ -76,8 +76,10 @@ fn cpu_rate(tag: &str, threads: usize, work: Work, probe: &mut CpuProbe, inj: &I
         Some(s) => (s, 1.0),
         None => (probe.single)()?,
     };
+    crate::startup::step("processor timing on one thread");
     let mut run = || inj.cpuall.unwrap_or_else(|| (probe.all)());
     let c = measure_cpu(secs, per, threads, work, &mut run);
+    crate::startup::step("processor timing on the hunt's threads");
     human(&format!("[{tag}] {}", processor_rate_line(&c, threads)));
     Ok(c)
 }

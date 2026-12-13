@@ -20,6 +20,19 @@ pub const WHOLE_TEST_FACTOR: f64 = 0.95;
 /// back to speed (idea C5).
 const WARM_UP: f64 = 0.3;
 
+/// The steps of one probe of a trial's row (see [`probe_per`]).
+pub const PROBE_STEPS: u64 = 20;
+
+/// The seconds one step takes, for planning a row of a trial, and the steps run to learn it. `time(n)` runs n
+/// steps, waits for the card and gives the seconds they took. The probe is made twice and the faster run counts
+/// (1.1.0; before, one probe): the first steps of a chain can take far longer than a step does, and a row planned
+/// from them was timed over ten steps only, where the reading back of the result weighs more than the steps.
+pub fn probe_per(time: &mut dyn FnMut(u64) -> Result<f64>) -> Result<(f64, u64)> {
+    let first = time(PROBE_STEPS)?;
+    let second = time(PROBE_STEPS)?;
+    Ok((first.min(second).max(1e-12) / PROBE_STEPS as f64, 2 * PROBE_STEPS))
+}
+
 /// The arithmetic in words, for the record (three primes named; two, the table's, not).
 pub fn describe(a: &Arith) -> String {
     format!(
@@ -78,11 +91,13 @@ pub fn batch_trial_signed(card: &mut Card, form: &Form, plus: bool, secs: f64) -
             starts.par_iter().zip(&moduli).map(|(x, n)| int_to_digits(&to_r_form(x, n, rbits), a.d, a.len)).collect();
         card.write(Slot::X, &lanes)?;
         // The speed of one squaring, then the warm-up, then about `secs` of squarings, each ended by a read.
-        let probe = 20;
-        let t = Instant::now();
-        card.square(Slot::X, probe)?;
-        card.read(Slot::X)?;
-        let per = t.elapsed().as_secs_f64() / f64::from(probe);
+        let (per, probe) = probe_per(&mut |n| {
+            let t = Instant::now();
+            card.square(Slot::X, n as u32)?;
+            card.read(Slot::X)?;
+            Ok(t.elapsed().as_secs_f64())
+        })?;
+        let probe = probe as u32;
         let warm = ((WARM_UP / per) as u32).max(1);
         card.square(Slot::X, warm)?;
         card.read(Slot::X)?;
@@ -117,4 +132,30 @@ pub fn batch_trial_signed(card: &mut Card, form: &Form, plus: bool, secs: f64) -
     let &(batch, tests_per_second) =
         rows.iter().max_by(|x, y| x.1.total_cmp(&y.1)).ok_or("graphics card: no batch of the trial fits its memory")?;
     Ok(DeviceReport { name: card.info().name.clone(), batch, arith: describe(&a), trial: rows, tests_per_second })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 1.1.0: a trial plans each row from the speed of a short probe. The first steps of a chain can take far
+    /// longer than a step does (seen once on 13 Dec 2026: a row was then timed over ten steps only and came out at
+    /// a fortieth of the card's rate), so the probe is made twice and the faster run counts.
+    #[test]
+    fn a_slow_first_probe_does_not_set_the_speed() {
+        let mut runs = vec![0.002, 2.0];
+        let mut asked = Vec::new();
+        let (per, ran) = probe_per(&mut |n| {
+            asked.push(n);
+            Ok(runs.pop().unwrap())
+        })
+        .unwrap();
+        assert_eq!(asked, [PROBE_STEPS, PROBE_STEPS]);
+        assert_eq!(ran, 2 * PROBE_STEPS);
+        assert!((per - 0.002 / PROBE_STEPS as f64).abs() < 1e-12, "{per}");
+        // The faster of the two, whichever comes first; a fault of the card is passed on.
+        let mut runs = vec![0.5, 0.01];
+        assert!((probe_per(&mut |_| Ok(runs.pop().unwrap())).unwrap().0 - 0.01 / PROBE_STEPS as f64).abs() < 1e-12);
+        assert_eq!(probe_per(&mut |_| Err("the card failed".to_string())).unwrap_err(), "the card failed");
+    }
 }

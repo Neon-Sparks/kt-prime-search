@@ -195,6 +195,14 @@ Facts from `CHANGELOG.md`, `TESTS.md`, `LOG.md`, `research/spiral_cm_proof.md`, 
   both checkers against the certificate's values, and then the settings of its hunt (the seed among them), which
   are information and not part of the proof. For the paper's section on certificates: the proof's lines and the
   five format names are unchanged; a certificate of 1.1 needs the checkers of 1.1.
+- **1.1, measured on 13 Dec 2026 (for the paper's sections on proofs and on the card):** T61 (where a short
+  card hunt's time goes: the card keeps its trial's rate, the shown rate held the proof's time), T62 (order of
+  the bases in the N − 1 proof: 185 s against 364 s at 30,000 digits; an idea worth one sentence, since a base
+  with Jacobi symbol −1 serves the prime 2 by Euler's criterion), T63 (one chain per call for the sparse kinds:
+  0.60 and 0.46 of the time per 32 tests; one prediction failed through my reading of a record field, stated in
+  the result), T64 (a size limit kept: 0.70 to 0.75 of a round; the hunts then keep their trials' rate
+  within 5%), T65 (the trial's comparison with GMP side by side: 0.36 and 0.45 of the trial's time). One slow start of the author's (two minutes) is recorded as
+  unexplained.
 - **0.7.0 (facts):**
   - The card runs the Fermat tests of `cyclo-minus` and of both numbers of `cyclo` (a third fold of the base path:
     b^(2^n) = b^(2^(n−1)) + 1 modulo the −1 number), n = 11 to 23, b below 2^31 except b = 3 at every n, b = 4 from n = 19 and

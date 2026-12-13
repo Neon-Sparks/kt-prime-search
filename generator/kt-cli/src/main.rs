@@ -9,6 +9,7 @@
 mod auto;
 mod front;
 mod gui;
+mod startup;
 
 use clap::{Args, Parser, Subcommand};
 use kt_core::family::Form;
@@ -43,6 +44,15 @@ fn human(line: &str) {
     match PROGRESS.get() {
         Some(p) => p.human(line),
         None => println!("{line}"),
+    }
+}
+
+/// The hunt's start-up is over: its time by step, in one line and in the `startup` event (1.1.0; once a run).
+fn said_startup(tag: &str) {
+    if let Some((total, steps)) = startup::take() {
+        human(&format!("[{tag}] {}", startup::words(total, &steps)));
+        let list: Vec<serde_json::Value> = steps.iter().map(|(w, s)| json!({ "what": w, "seconds": s })).collect();
+        emit("startup", json!({ "seconds": total, "steps": list }));
     }
 }
 
@@ -1410,6 +1420,7 @@ fn processor_rate(cfg: &HuntConfig, plan: &search::Plan, existing: Option<&HuntR
         Some(r) => r.trial.clone()?,
         None if cfg.lane_trial => {
             let t = search::load_trial(plan, cfg.threads, cfg.trial_secs).ok()?;
+            startup::step("processor load trial");
             for line in t.lines() {
                 human(&format!("[{}] {line}", cfg.tag));
             }
@@ -1468,6 +1479,7 @@ fn card_for_hunt(cfg: &mut HuntConfig, required: bool, index: usize) -> Result<(
     if let Err(e) = kt_gpu::selftest::kernels_for_size_signed(&mut card, form.m, plus, &mut |line| human(&format!("[{tag}] {line}"))) {
         return not_used(format!("the graphics card {name} failed its check at the hunt's size ({e})"));
     }
+    startup::step("graphics card check");
     // The arithmetic the table gives the size; a trial stored in another (a tag made before the table changed) is
     // run again. Verdicts do not depend on the arithmetic, and a part batch holds its residues as numbers.
     let arith = kt_gpu::trial::describe(&kt_gpu::arith_for(&form).ok_or("the size is outside the card's table")?);
@@ -1494,6 +1506,7 @@ fn card_for_hunt(cfg: &mut HuntConfig, required: bool, index: usize) -> Result<(
                 Err(e) if required => return Err(e),
                 Err(e) => return not_used(format!("the graphics card {name} failed its batch trial ({e})")),
             };
+            startup::step("graphics card trial");
             for &(b, rate) in &r.trial {
                 let taken = if b == r.batch { "  <- taken" } else { "" };
                 human(&format!("[{tag}] batch trial on {name}: batch {b}: {rate:.3} tests/s{taken}"));
@@ -1705,6 +1718,7 @@ fn cmd_hunt(t: Target, o: &HuntOpts, tag: String) -> Result<(), String> {
         }
     });
     cfg.progress = PROGRESS.get().cloned();
+    said_startup(&cfg.tag);
     let rec = search::hunt_with(&cfg, &stop, card.as_ref().map(|c| c as &dyn FermatDevice))?;
     human(&summary_line(kind, &rec));
     if let Some(w) = rec.windows.last() {
@@ -1872,9 +1886,11 @@ fn base_card_open(
             .map_err(|e| wrap(format!("the graphics card {name} failed its check of {} at the hunt's size ({e})", mj.label())))?;
         human(&format!("[{tag}] the graphics card {name} passed its check of {} at n = {}, b = {bj} (64 steps against GMP)", mj.label(), plan.n));
     }
+    startup::step("graphics card check");
     // 1.0.0: the trial tries no batch larger than the tests the hunt can make, for a time in proportion to them.
     let most = kt_core::basehunt::tests_ahead(&plan, cfg.twins, cfg.max_tests);
     let report = kt_gpu::base::base_trial(&mut card, m, b0, plan.n, 1.0, usize::try_from(most).unwrap_or(usize::MAX))?;
+    startup::step("graphics card trial");
     human(&format!("[{tag}] the card's arithmetic at this size: {}", report.arith));
     for &(b, rate) in &report.trial {
         let taken = if b == report.batch { "  <- taken" } else { "" };
@@ -2021,6 +2037,7 @@ fn cmd_hunt_base(t: Target, spec: BaseSpec, o: &HuntOpts, tag: String) -> Result
         }
     });
     cfg.progress = PROGRESS.get().cloned();
+    said_startup(&cfg.tag);
     let rec = search::hunt_with(&cfg, &stop, card.as_ref().map(|c| c as &dyn FermatDevice))?;
     human(&format!(
         "{}: {}, {} tests of the first member {} ({} prime), {} tests of later members, depth {}, {:.2} s",
@@ -2088,7 +2105,9 @@ fn general_card_open(
         "[{tag}] the graphics card {name} passed its check of {} at {bits} bits (48 steps{each} against GMP)",
         kt_gpu::huntcard::checked_words(&checked)
     ));
+    startup::step("graphics card check");
     let trial = kt_gpu::huntcard::hunt_trial(&card, sample, test, 1.0)?;
+    startup::step("graphics card trial");
     let report = trial.report;
     human(&format!("[{tag}] the card's arithmetic at this size: {}", report.arith));
     human(&format!(
@@ -2283,6 +2302,7 @@ fn cmd_hunt_sparse(t: Target, spec: SparseSpec, o: &HuntOpts, tag: String) -> Re
         }
     });
     cfg.progress = PROGRESS.get().cloned();
+    said_startup(&cfg.tag);
     let rec = search::hunt_with(&cfg, &stop, card.as_ref().map(|c| c as &dyn FermatDevice))?;
     human(&format!(
         "{}: {}, {} tests, depth {}, {} checks of the squarings ({} failed), {:.2} s",
@@ -2449,6 +2469,7 @@ fn cmd_hunt_spiral(t: Target, spec: SpiralSpec, o: &HuntOpts, tag: String) -> Re
         }
     });
     cfg.progress = PROGRESS.get().cloned();
+    said_startup(&cfg.tag);
     let rec = search::hunt_with(&cfg, &stop, card.as_ref().map(|c| c as &dyn FermatDevice))?;
     human(&format!(
         "{}: {} proved, {} probable primes not proved by this method, {} tests, depth {}, {} checks of the squarings ({} failed), {:.2} s",
@@ -2852,6 +2873,7 @@ fn print_json(v: &serde_json::Value) -> Result<(), String> {
 }
 
 fn main() {
+    startup::begin();
     if let Err(e) = run() {
         // Under `kt hunt --progress json` the error is also the last event, with its stable code.
         emit("error", json!({ "code": kt_core::progress::error_code(&e), "message": e }));

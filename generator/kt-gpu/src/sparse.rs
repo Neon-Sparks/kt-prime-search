@@ -446,6 +446,35 @@ pub fn plan_batch(shapes: &[Shape], bases: &[u64]) -> Result<(Vec<Lane>, usize)>
     best.ok_or_else(|| "the three-term path has no common proved bound for this batch".to_string())
 }
 
+/// The lanes of one call's numbers (`own`: each number's own [`plan`], with its base in `bases`) as its batches
+/// hold them (1.1.0): the numbers of one β and one transform length that differ in w take their common w
+/// ([`plan_batch`]: the largest at which the bound is proved for every one of them) where that keeps the length; so
+/// they are one chain on the card, not one chain per w run after the other. Where no common w keeps the length,
+/// and for every other number, the lane stays as it was. Each lane is one [`lane`] gives, so the bound is proved
+/// for it as before; the tests' results do not depend on w.
+pub fn share_w(own: Vec<Lane>, bases: &[u64]) -> Vec<Lane> {
+    let mut by_len: BTreeMap<(u32, usize), Vec<usize>> = BTreeMap::new();
+    for (i, l) in own.iter().enumerate() {
+        by_len.entry((l.beta, l.transform_len())).or_default().push(i);
+    }
+    let mut out = own;
+    for ((_, len), idx) in by_len {
+        if idx.iter().all(|&i| out[i].w == out[idx[0]].w) {
+            continue;
+        }
+        let shapes: Vec<Shape> = idx.iter().map(|&i| out[i].shape).collect();
+        let bs: Vec<u64> = idx.iter().map(|&i| bases[i]).collect();
+        if let Ok((lanes, common)) = plan_batch(&shapes, &bs) {
+            if common == len {
+                for (&i, l) in idx.iter().zip(lanes) {
+                    out[i] = l;
+                }
+            }
+        }
+    }
+    out
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Digits.
 
@@ -1288,19 +1317,21 @@ pub fn sparse_batch_for(len: usize, bits: u64, taps: usize, memory: u64, max_all
     (1..=BATCH_CAP).rev().find(|&k| fits(k)).unwrap_or(1)
 }
 
-/// The jobs in batches: grouped by β, the length and w of each one's own [`plan`] (so numbers of about one size
-/// share a batch and none pays for a much longer transform), each group in chunks of [`sparse_batch`] (sized from
+/// The jobs in batches: grouped by β, the length and w of each one's lane ([`share_w`]: its own [`plan`], or the w
+/// it shares with the call's other numbers of its length; so numbers of about one size share a batch and none pays
+/// for a much longer transform), each group in chunks of [`sparse_batch`] (sized from
 /// the group's largest tap count); the order kept. Refused as a whole where one job is refused, as the general
 /// engine's batches are.
 fn in_batches(card: &Card, jobs: &[PowerJob]) -> Result<Vec<Power>> {
-    let mut keys = Vec::with_capacity(jobs.len());
-    let mut ntaps = Vec::with_capacity(jobs.len());
+    let mut own = Vec::with_capacity(jobs.len());
     for j in jobs {
         let s = Shape::of(&j.n).ok_or_else(|| format!("graphics card: N of {} bits is not of a sparse shape", j.n.significant_bits()))?;
-        let x = plan(s, j.a)?;
-        keys.push((x.beta, x.transform_len(), x.w));
-        ntaps.push(x.taps.len());
+        own.push(plan(s, j.a)?);
     }
+    let bases: Vec<u64> = jobs.iter().map(|j| j.a).collect();
+    let lanes = share_w(own, &bases);
+    let keys: Vec<(u32, usize, u32)> = lanes.iter().map(|x| (x.beta, x.transform_len(), x.w)).collect();
+    let ntaps: Vec<usize> = lanes.iter().map(|x| x.taps.len()).collect();
     let mut groups: BTreeMap<(u32, usize, u32), Vec<usize>> = BTreeMap::new();
     for (i, k) in keys.iter().enumerate() {
         groups.entry(*k).or_default().push(i);
@@ -1362,6 +1393,50 @@ pub fn third_power_batch(card: &Card, jobs: &[(Integer, u64)]) -> Result<Vec<Out
 mod tests {
     use super::*;
     use kt_core::kind::sparse::{em_sign, gm_sign};
+
+    /// 1.1.0: the numbers of one call that have one transform length share a chain. Before, each number took the
+    /// largest digit width w its own bound allows, and a hunt's batch of roof numbers fell into two chains (about
+    /// seven in eight at w = 24, the rest at w = 25, at 10,000 digits), each run on the card after the other; the
+    /// trial's four sample numbers were one chain, and promised 2.4 times the hunt's rate (T61).
+    #[test]
+    fn numbers_of_one_length_share_a_digit_width() {
+        use kt_core::kind::sparse::ROOF;
+        let m = 16608u32;
+        let (mut own, mut bases) = (Vec::new(), Vec::new());
+        let mut k = 2446476310420608216u64;
+        while own.len() < 96 {
+            k += 3;
+            let n = ROOF.value(m, k);
+            let Some(a) = [5u64, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43].into_iter().find(|&a| Integer::from(a).jacobi(&n) == -1) else { continue };
+            own.push(plan(Shape::of(&n).unwrap(), a).unwrap());
+            bases.push(a);
+        }
+        let widths = |ls: &[Lane]| -> Vec<u32> {
+            let mut w: Vec<u32> = ls.iter().map(|l| l.w).collect();
+            w.sort_unstable();
+            w.dedup();
+            w
+        };
+        assert_eq!(widths(&own), [24, 25], "each number's own width: the case this test is about");
+        let len = own[0].transform_len();
+        let shared = share_w(own.clone(), &bases);
+        assert_eq!(widths(&shared), [24]);
+        assert!(shared.iter().all(|l| l.transform_len() == len), "no number pays for a longer transform");
+        // Each shared lane is the lane the bound proves for its number, base and that width; nothing else changes.
+        for ((l, o), &a) in shared.iter().zip(&own).zip(&bases) {
+            assert_eq!(l.shape, o.shape);
+            assert_eq!(Some(l.transform_len()), lane(o.shape, l.w, a).map(|x| x.transform_len()));
+        }
+        // Numbers that already agree are left as they are, and numbers of different lengths are not joined.
+        let same: Vec<Lane> = own.iter().filter(|l| l.w == 24).take(8).cloned().collect();
+        let same_bases: Vec<u64> = own.iter().zip(&bases).filter(|(l, _)| l.w == 24).take(8).map(|(_, &a)| a).collect();
+        assert_eq!(widths(&share_w(same, &same_bases)), [24]);
+        let small = plan(Shape::of(&ROOF.value(2000, 3_000_000_000_000_000_003)).unwrap(), 5);
+        if let Ok(small) = small {
+            let mixed = share_w(vec![own[0].clone(), small.clone()], &[bases[0], 5]);
+            assert_eq!((mixed[0].w, mixed[1].w, mixed[1].transform_len()), (own[0].w, small.w, small.transform_len()));
+        }
+    }
 
     fn rng(seed: &mut u64) -> u64 {
         *seed = seed.wrapping_add(0x9E37_79B9_7F4A_7C15);

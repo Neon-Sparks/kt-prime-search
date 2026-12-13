@@ -1,0 +1,14 @@
+== 07:56:07 gm-norm old run 1: exit 0, wall 6.7 s, start-up 2.7 s, trial 1.5 s, check 1.2 s, 13.334 tests/s (estimated from part of a test), checks 32, failed 0
+== 07:56:24 gm-norm new run 1: exit 0, wall 17.1 s, start-up 12.7 s, trial 11.6 s, check 1.1 s, 12.418 tests/s (measured), checks 32, failed 0
+== 07:57:01 gm-norm old run 2: exit 0, wall 36.9 s, start-up 32.9 s, trial 31.7 s, check 1.2 s, 12.902 tests/s (measured), checks 32, failed 0
+== 07:57:07 gm-norm new run 2: exit 0, wall 6.4 s, start-up 2.7 s, trial 1.5 s, check 1.2 s, 14.492 tests/s (estimated from part of a test), checks 32, failed 0
+== 07:57:44 gm-norm old run 3: exit 0, wall 36.9 s, start-up 32.8 s, trial 31.7 s, check 1.2 s, 12.965 tests/s (measured), checks 32, failed 0
+== 07:58:01 gm-norm new run 3: exit 0, wall 16.6 s, start-up 12.5 s, trial 11.3 s, check 1.1 s, 12.823 tests/s (measured), checks 32, failed 0
+== 07:58:01 gm-norm: median trial old 31.673855500000002 s (2 runs), new 11.4483351 s (2 runs), new/old 0.3614443180117431; rate old 12.965, new 12.823
+== 07:58:19 cyclo-plus old run 1: exit 0, wall 18.8 s, start-up 5.1 s, trial 4.9 s, check 0.2 s, 4.421 tests/s (None), checks 64, failed 0
+== 07:58:35 cyclo-plus new run 1: exit 0, wall 16.0 s, start-up 2.5 s, trial 2.2 s, check 0.3 s, 4.596 tests/s (None), checks 64, failed 0
+== 07:58:55 cyclo-plus old run 2: exit 0, wall 19.2 s, start-up 5.2 s, trial 4.9 s, check 0.3 s, 4.218 tests/s (None), checks 64, failed 0
+== 07:59:11 cyclo-plus new run 2: exit 0, wall 16.0 s, start-up 2.5 s, trial 2.2 s, check 0.2 s, 4.613 tests/s (None), checks 64, failed 0
+== 07:59:29 cyclo-plus old run 3: exit 0, wall 18.8 s, start-up 5.2 s, trial 4.9 s, check 0.3 s, 4.402 tests/s (None), checks 64, failed 0
+== 07:59:45 cyclo-plus new run 3: exit 0, wall 15.9 s, start-up 2.3 s, trial 2.0 s, check 0.3 s, 4.629 tests/s (None), checks 64, failed 0
+== 07:59:45 cyclo-plus: median trial old 4.8670779 s (3 runs), new 2.2077043 s (3 runs), new/old 0.4535995407018244; rate old 4.402, new 4.613

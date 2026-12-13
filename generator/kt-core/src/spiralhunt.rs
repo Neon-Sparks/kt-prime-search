@@ -46,7 +46,7 @@ use crate::proof::ArithStats;
 use crate::kind::sparse_proof::CheckStats;
 use crate::kind::spiral::{SpiralForm, SpiralKind, SpiralParams, COORD_LIMIT};
 use crate::search::{
-    auto_batch, emit_in, permute, progress_fields, read_record, remove_if_there, say_in, settings_diff,
+    auto_batch, emit_in, permute, progress_fields, read_record, remove_if_there, say_in, session_line, settings_diff, testing_seconds,
     sieve_fields, window_seed, window_sieve_file, write_atomic, write_record, DepthRule, HuntConfig, HuntRecord, Rejected,
     Session, Settings, SplitMix64, StageRec, Target, Twin, WindowRec, RANGE_CAP, SEED_OFFSET,
 };
@@ -652,6 +652,8 @@ pub struct DeviceTested {
     pub made: Vec<u64>,
     pub handed: Vec<u64>,
     pub errors: Vec<String>,
+    /// The seconds inside the device's calls over the batch.
+    pub device_secs: f64,
 }
 
 /// The tests of `ps` with Fermat's test to base 3 on the device: a number the device does not take, or whose call
@@ -664,6 +666,7 @@ pub fn test_on_device(kind: &SpiralKind, ps: &[SpiralParams], dev: &dyn GeneralD
     let ns: Vec<Integer> = ps.iter().map(|p| kind.value(p)).collect();
     let (mut made, mut handed) = (vec![0u64; ps.len()], vec![0u64; ps.len()]);
     let mut errors: Vec<String> = Vec::new();
+    let mut device_secs = 0.0;
     let mut arith = vec![ArithStats::default(); ps.len()];
     // Per candidate: the device's answer (probable prime, seconds), or None for the processor.
     let mut answer: Vec<Option<(bool, f64)>> = vec![None; ps.len()];
@@ -687,7 +690,9 @@ pub fn test_on_device(kind: &SpiralKind, ps: &[SpiralParams], dev: &dyn GeneralD
         }
         let batch: Vec<Integer> = chunk.iter().map(|&i| ns[i].clone()).collect();
         let t = Instant::now();
-        match dev.fermat3(&batch) {
+        let result = dev.fermat3(&batch);
+        device_secs += t.elapsed().as_secs_f64();
+        match result {
             Ok(v) if v.len() == chunk.len() => {
                 let each = t.elapsed().as_secs_f64() / chunk.len() as f64;
                 for (&i, (prp, st)) in chunk.iter().zip(v) {
@@ -737,7 +742,7 @@ pub fn test_on_device(kind: &SpiralKind, ps: &[SpiralParams], dev: &dyn GeneralD
             })
             .collect()
     });
-    DeviceTested { outs, arith, made, handed, errors }
+    DeviceTested { outs, arith, made, handed, errors, device_secs }
 }
 
 /// Up to 3 numbers of the window the kind takes: its first (`largest` false: the ones a hunt times for its cost
@@ -1158,6 +1163,10 @@ pub(crate) fn hunt_spiral_locked(
     // The probable-prime tests of this session the card made and decided, and those it handed to the processor.
     let card_made = std::cell::Cell::new(0u64);
     let card_handed = std::cell::Cell::new(0u64);
+    // 1.1.0: the seconds of this session spent proving finds (and how many), and inside the card's calls.
+    let proof_secs = std::cell::Cell::new(0.0f64);
+    let proofs = std::cell::Cell::new(0u64);
+    let card_secs = std::cell::Cell::new(0.0f64);
     // The card's failed calls in this session (each said once); at CARD_ERRORS the rest of the session runs on the
     // processor. The failed checks of the card's tests stop the hunt by the rule of the K*2^m hunts.
     let mut card_errors = 0usize;
@@ -1183,6 +1192,8 @@ pub(crate) fn hunt_spiral_locked(
         card_tests: card.map(|_| card_made.get()),
         card_to_processor: card.map(|_| card_handed.get()),
         device_choice: cfg.device_choice.clone(),
+        proof_seconds: Some(proof_secs.get()),
+        card_seconds: card.map(|_| card_secs.get()),
     };
     let fail = |rec: &mut HuntRecord, e: String| -> String {
         rec.sessions.push(session(rec, format!("error: {e}")));
@@ -1238,6 +1249,9 @@ pub(crate) fn hunt_spiral_locked(
                     emit("warning", serde_json::json!({ "code": code, "message": msg }));
                 }
             }
+            if let Some(t) = &tested {
+                card_secs.set(card_secs.get() + t.device_secs);
+            }
             let (outs, arith, made, handed): (Vec<Result<SpiralOutcome>>, Vec<ArithStats>, Vec<u64>, Vec<u64>) = match tested {
                 Some(t) => (t.outs, t.arith, t.made, t.handed),
                 None => (
@@ -1281,12 +1295,15 @@ pub(crate) fn hunt_spiral_locked(
                         Some(CmOutcome::Proved { mut cert, .. }) => {
                             cert.seconds = out.seconds;
                             let name = cert_name(&cfg.tag, &p);
+                            let tp = Instant::now();
                             // The certificate, then the hunt's settings on it (1.1.0); a fault in either is one fault.
                             let proved = prove_find(&cert, &certs.join(&name)).and_then(|()| {
                                 let on = card.map_or_else(|| "cpu".to_string(), |d| d.general_name());
                                 let so_far = prior_total + t0.elapsed().as_secs_f64();
                                 crate::certinfo::add_hunt(&certs.join(&name), &crate::certinfo::hunt_lines(&rec, &on, batch, so_far))
                             });
+                            proof_secs.set(proof_secs.get() + tp.elapsed().as_secs_f64());
+                            proofs.set(proofs.get() + 1);
                             match proved {
                                 Ok(()) => {
                                     let digits = cert.digits;
@@ -1372,12 +1389,14 @@ pub(crate) fn hunt_spiral_locked(
                 }
             }
             if last_prog.elapsed().as_secs_f64() >= cfg.progress_secs {
-                say(&progress_line(kind, &rec, rec.first_tests() - tests0, tl0.elapsed().as_secs_f64()));
+                say(&progress_line(kind, &rec, rec.first_tests() - tests0, testing_seconds(tl0.elapsed().as_secs_f64(), proof_secs.get())));
                 last_prog = Instant::now();
                 printed_at = Some(rec.first_tests());
             }
             if let Some(pr) = cfg.progress.as_deref().filter(|pr| pr.progress_due()) {
-                pr.progress(progress_fields(&rec, rec.first_tests() - tests0, tl0.elapsed().as_secs_f64(), prior_total + t0.elapsed().as_secs_f64()));
+                let session_tests = rec.first_tests() - tests0;
+                let on_card = card.map(|_| (card_made.get(), card_secs.get()));
+                pr.progress(progress_fields(&rec, session_tests, tl0.elapsed().as_secs_f64(), prior_total + t0.elapsed().as_secs_f64(), proof_secs.get(), on_card));
             }
             if last_ckpt.elapsed().as_secs_f64() >= cfg.checkpoint_secs {
                 if let Err(e) = save(&mut rec, "running") {
@@ -1443,11 +1462,18 @@ pub(crate) fn hunt_spiral_locked(
     };
     rec.sessions.push(session(&rec, reason.into()));
     save(&mut rec, reason)?;
+    let session_tests = rec.first_tests() - tests0;
+    let testing = testing_seconds(tl0.elapsed().as_secs_f64(), proof_secs.get());
+    let on_card = card.map(|_| (card_made.get(), card_secs.get()));
     if printed_at != Some(rec.first_tests()) {
-        say(&progress_line(kind, &rec, rec.first_tests() - tests0, tl0.elapsed().as_secs_f64()));
+        say(&progress_line(kind, &rec, session_tests, testing));
     }
     if let Some(p) = &cfg.progress {
-        p.progress(progress_fields(&rec, rec.first_tests() - tests0, tl0.elapsed().as_secs_f64(), rec.total_seconds));
+        p.progress(progress_fields(&rec, session_tests, tl0.elapsed().as_secs_f64(), rec.total_seconds, proof_secs.get(), on_card));
+    }
+    let named = card.zip(on_card).map(|(d, (n, s))| (d.general_name(), n, s));
+    if let Some(line) = session_line(&cfg.tag, session_tests, testing, proof_secs.get(), proofs.get(), named.as_ref().map(|(d, n, s)| (d.as_str(), *n, *s))) {
+        say(&line);
     }
     let np = not_proved(&rec);
     let np_text = if np == 0 {

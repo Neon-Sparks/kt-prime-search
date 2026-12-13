@@ -629,6 +629,34 @@ fn same_hunt(cpu: &HuntRecord, cpu_dir: &Path, dev: &HuntRecord, dev_dir: &Path,
     assert!(dev.gerbicz_failures + dev.fft_fallbacks <= handed, "{what}");
 }
 
+/// 1.1.0: a session says the seconds it spent proving finds (more than 0 after a proved find, 0.0 without one) and,
+/// on a device, the seconds inside its calls (none on the processor).
+#[test]
+fn session_times_of_device_and_processor_hunts() {
+    let spec = ranged(&GSPIRAL, 4, 118, None, 0, 1200);
+    let (cpu, cpu_dir) = hunt_on(spec, "ttcpu", None);
+    let cpu = cpu.unwrap();
+    assert!(!cpu.twins.is_empty());
+    let s = &cpu.sessions[0];
+    assert!(s.proof_seconds.unwrap() > 0.0, "{:?}", s.proof_seconds);
+    assert_eq!(s.card_seconds, None);
+    let dev = GmpGeneral::new(9);
+    let (got, dir) = hunt_on(spec, "ttdev", Some(&dev));
+    let got = got.unwrap();
+    let s = &got.sessions[0];
+    assert!(s.proof_seconds.unwrap() > 0.0 && s.card_seconds.unwrap() > 0.0, "{:?} {:?}", s.proof_seconds, s.card_seconds);
+    let results = temp_results("ttnone");
+    let mut cfg = config(spec, "h", &results);
+    cfg.max_tests = Some(0);
+    let few = hunt_in(&cfg, Some(&dev)).unwrap();
+    assert!(few.twins.is_empty());
+    assert_eq!(few.sessions[0].proof_seconds, Some(0.0));
+    assert_eq!(few.sessions[0].card_seconds, Some(0.0));
+    for d in [cpu_dir, dir, results] {
+        std::fs::remove_dir_all(d).ok();
+    }
+}
+
 // 1.0.0: each spiral kind hunted with its probable-prime tests on a device (GMP behind the device's interface, in
 /// batches of 9) finds and proves what the processor does, with the same certificates, "not proved" lines and
 /// counts; the session names the device and its counts. A device that refuses numbers above a size or fails on some

@@ -178,6 +178,32 @@ fn progress_json_of_a_small_hunt() {
     std::fs::remove_dir_all(&dir).ok();
 }
 
+/// 1.1.0: a hunt says how long its start-up took, by step, before its first sieve stage: the `startup` event, and
+/// one line for people. Every family's hunt does (twin, a base kind, a sparse kind, a spiral kind).
+#[test]
+fn a_hunt_says_how_long_its_start_took() {
+    for (i, kind) in ["twin", "cyclo-plus", "roof", "gspiral"].into_iter().enumerate() {
+        let dir = results(&format!("startup{i}"));
+        let r = dir.to_str().unwrap();
+        let o = kt(&["hunt", "record", "--kind", kind, "--digits", "300", "--tag", "s", "--results", r, "--finds", "1", "--device", "cpu", "--progress", "json"]);
+        assert_eq!(o.status.code(), Some(0), "{kind}: {}", text(&o));
+        let ev = events(&o.stdout);
+        let n = names(&ev);
+        let at = n.iter().position(|&e| e == "startup").unwrap_or_else(|| panic!("{kind}: no startup event in {n:?}"));
+        assert_eq!(n.iter().filter(|&&e| e == "startup").count(), 1, "{kind}: {n:?}");
+        let first_work = n.iter().position(|&e| e == "sieve" || e == "sieve_done" || e == "progress" || e == "find").unwrap();
+        assert!(at < first_work, "{kind}: {n:?}");
+        let total = ev[at]["seconds"].as_f64().unwrap();
+        let steps = ev[at]["steps"].as_array().unwrap();
+        let named: f64 = steps.iter().map(|s| s["seconds"].as_f64().unwrap()).sum();
+        assert!(total >= 0.0 && named <= total + 1e-6, "{kind}: {}", ev[at]);
+        assert!(steps.iter().all(|s| s["what"].is_string()), "{kind}: {}", ev[at]);
+        let err = String::from_utf8_lossy(&o.stderr);
+        assert!(err.lines().any(|l| l.starts_with("[s] start-up took ")), "{kind}: {err}");
+        std::fs::remove_dir_all(&dir).ok();
+    }
+}
+
 /// Without `--progress json` standard output has the human lines and no JSON.
 #[test]
 fn human_output_without_progress_option() {

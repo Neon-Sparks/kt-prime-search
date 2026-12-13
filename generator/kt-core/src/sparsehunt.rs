@@ -46,7 +46,7 @@ use crate::kind::sparse_proof::{proth_base, prove_find, test_member, verify_spar
 use crate::proof::ArithStats;
 use rug::Integer;
 use crate::search::{
-    auto_batch, emit_in, permute, progress_fields, read_record, remove_if_there, say_in, settings_diff,
+    auto_batch, emit_in, permute, progress_fields, read_record, remove_if_there, say_in, session_line, settings_diff, testing_seconds,
     sieve_fields, window_seed, window_sieve_file, write_atomic, write_record, DepthRule, HuntConfig, HuntRecord, Rejected,
     Session, Settings, SplitMix64, StageRec, Target, Twin, WindowRec, RANGE_CAP, SEED_OFFSET, TWINS_IN_RANGE,
 };
@@ -719,6 +719,8 @@ pub struct DeviceTested {
     pub made: Vec<u64>,
     pub handed: Vec<u64>,
     pub errors: Vec<String>,
+    /// The seconds inside the device's calls over the batch.
+    pub device_secs: f64,
 }
 
 /// The tests of `cs` with the powers on the device: the base chosen on the processor as in
@@ -753,6 +755,7 @@ pub fn test_on_device(
     let em = kind.form() == SparseForm::EmNorm;
     let bases: Vec<u32> = if em { crate::kind::sparse_proof::em_bases().collect() } else { Vec::new() };
     let mut errors: Vec<String> = Vec::new();
+    let mut device_secs = 0.0;
     let done = |prime: Option<u32>, st: &ArithStats, secs: f64| {
         Some(Ok(SparseOutcome { prime, stats: CheckStats { checks: st.gerbicz_checks, failures: st.gerbicz_failures }, seconds: secs }))
     };
@@ -830,6 +833,7 @@ pub fn test_on_device(
                 } else {
                     dev.half_power(&jobs).map(|v| v.into_iter().map(|(m1, st)| (None, m1, st)).collect())
                 };
+                device_secs += t.elapsed().as_secs_f64();
                 let each = t.elapsed().as_secs_f64() / chunk.len() as f64;
                 match answers {
                     Ok(v) if v.len() == chunk.len() => Some((v, each)),
@@ -887,7 +891,7 @@ pub fn test_on_device(
     let made = slots.iter().map(|s| s.made).collect();
     let handed = slots.iter().map(|s| s.handed).collect();
     let outs = slots.into_iter().map(|s| s.out.unwrap_or_else(|| Err("a candidate left without a verdict".into()))).collect();
-    DeviceTested { outs, arith, on_device, made, handed, errors }
+    DeviceTested { outs, arith, on_device, made, handed, errors, device_secs }
 }
 
 /// The candidates whose test is timed: up to 3 of the kind from the middle of the window on (then before it), so
@@ -1339,6 +1343,10 @@ pub(crate) fn hunt_sparse_locked(
     // The powers of this session the card made and decided, and those it handed to the processor.
     let card_made = std::cell::Cell::new(0u64);
     let card_handed = std::cell::Cell::new(0u64);
+    // 1.1.0: the seconds of this session spent proving finds (and how many), and inside the card's calls.
+    let proof_secs = std::cell::Cell::new(0.0f64);
+    let proofs = std::cell::Cell::new(0u64);
+    let card_secs = std::cell::Cell::new(0.0f64);
     // The card's failed calls in this session (each said once); at CARD_ERRORS the rest of the session runs on the
     // processor. The failed checks of the card's powers stop the hunt by the rule of the K*2^m hunts.
     let mut card_errors = 0usize;
@@ -1364,6 +1372,8 @@ pub(crate) fn hunt_sparse_locked(
         card_tests: card.map(|_| card_made.get()),
         card_to_processor: card.map(|_| card_handed.get()),
         device_choice: cfg.device_choice.clone(),
+        proof_seconds: Some(proof_secs.get()),
+        card_seconds: card.map(|_| card_secs.get()),
     };
     let fail = |rec: &mut HuntRecord, e: String| -> String {
         rec.sessions.push(session(rec, format!("error: {e}")));
@@ -1418,6 +1428,9 @@ pub(crate) fn hunt_sparse_locked(
                 }
             }
             // On the processor: the same shape, nothing on a device.
+            if let Some(t) = &tested {
+                card_secs.set(card_secs.get() + t.device_secs);
+            }
             let DeviceTested { outs, arith, on_device, made, handed, .. } = tested.unwrap_or_else(|| DeviceTested {
                 outs: pool.install(|| cs.par_iter().map(|&c| test_candidate(kind, level, c)).collect()),
                 arith: vec![ArithStats::default(); cs.len()],
@@ -1425,6 +1438,7 @@ pub(crate) fn hunt_sparse_locked(
                 made: vec![0; cs.len()],
                 handed: vec![0; cs.len()],
                 errors: Vec::new(),
+                device_secs: 0.0,
             });
             for (j, out) in outs.into_iter().enumerate() {
                 let idx = start + j;
@@ -1469,12 +1483,15 @@ pub(crate) fn hunt_sparse_locked(
                         ));
                     }
                     let name = cert_name(&cfg.tag, kind, level, c);
+                    let tp = Instant::now();
                     // The certificate, then the hunt's settings on it (1.1.0); a fault in either is one fault.
                     let proved = prove_find(kind, level, c, a, out.seconds, &certs.join(&name)).and_then(|()| {
                         let on = card.map_or_else(|| "cpu".to_string(), |d| d.general_name());
                         let so_far = prior_total + t0.elapsed().as_secs_f64();
                         crate::certinfo::add_hunt(&certs.join(&name), &crate::certinfo::hunt_lines(&rec, &on, batch, so_far))
                     });
+                    proof_secs.set(proof_secs.get() + tp.elapsed().as_secs_f64());
+                    proofs.set(proofs.get() + 1);
                     match proved {
                         Ok(()) => {
                             let digits = kind.digits(level, c);
@@ -1540,12 +1557,14 @@ pub(crate) fn hunt_sparse_locked(
                 }
             }
             if last_prog.elapsed().as_secs_f64() >= cfg.progress_secs {
-                say(&progress_line(kind, &rec, rec.first_tests() - tests0, tl0.elapsed().as_secs_f64()));
+                say(&progress_line(kind, &rec, rec.first_tests() - tests0, testing_seconds(tl0.elapsed().as_secs_f64(), proof_secs.get())));
                 last_prog = Instant::now();
                 printed_at = Some(rec.first_tests());
             }
             if let Some(p) = cfg.progress.as_deref().filter(|p| p.progress_due()) {
-                p.progress(progress_fields(&rec, rec.first_tests() - tests0, tl0.elapsed().as_secs_f64(), prior_total + t0.elapsed().as_secs_f64()));
+                let session_tests = rec.first_tests() - tests0;
+                let on_card = card.map(|_| (card_made.get(), card_secs.get()));
+                p.progress(progress_fields(&rec, session_tests, tl0.elapsed().as_secs_f64(), prior_total + t0.elapsed().as_secs_f64(), proof_secs.get(), on_card));
             }
             if last_ckpt.elapsed().as_secs_f64() >= cfg.checkpoint_secs {
                 if let Err(e) = save(&mut rec, "running") {
@@ -1618,11 +1637,18 @@ pub(crate) fn hunt_sparse_locked(
     };
     rec.sessions.push(session(&rec, reason.into()));
     save(&mut rec, reason)?;
+    let session_tests = rec.first_tests() - tests0;
+    let testing = testing_seconds(tl0.elapsed().as_secs_f64(), proof_secs.get());
+    let on_card = card.map(|_| (card_made.get(), card_secs.get()));
     if printed_at != Some(rec.first_tests()) {
-        say(&progress_line(kind, &rec, rec.first_tests() - tests0, tl0.elapsed().as_secs_f64()));
+        say(&progress_line(kind, &rec, session_tests, testing));
     }
     if let Some(p) = &cfg.progress {
-        p.progress(progress_fields(&rec, rec.first_tests() - tests0, tl0.elapsed().as_secs_f64(), rec.total_seconds));
+        p.progress(progress_fields(&rec, session_tests, tl0.elapsed().as_secs_f64(), rec.total_seconds, proof_secs.get(), on_card));
+    }
+    let named = card.zip(on_card).map(|(d, (n, s))| (d.general_name(), n, s));
+    if let Some(line) = session_line(&cfg.tag, session_tests, testing, proof_secs.get(), proofs.get(), named.as_ref().map(|(d, n, s)| (d.as_str(), *n, *s))) {
+        say(&line);
     }
     say(&format!("[{}] stopped: {}; total {:.2} s; record {}", cfg.tag, crate::progress::stop_words(reason), rec.total_seconds, json_path.display()));
     if let Some(p) = &cfg.progress {
@@ -2257,6 +2283,35 @@ mod tests {
         assert!(dev.gerbicz_checks >= made, "{what}: {} checks, {made} powers", dev.gerbicz_checks);
         assert!(dev.gerbicz_failures + dev.fft_fallbacks <= handed, "{what}");
     }
+    /// 1.1.0: a session says the seconds it spent proving finds (more than 0 after a proved find, 0.0 without one)
+    /// and, on a device, the seconds inside its calls (none on the processor).
+    #[test]
+    fn session_times_of_device_and_processor_hunts() {
+        let spec = ranged(&ROOF, Some(40), 3, 3000);
+        let (cpu, cpu_dir) = hunt_on(spec, "ttcpu", None);
+        let cpu = cpu.unwrap();
+        assert!(!cpu.twins.is_empty());
+        let s = &cpu.sessions[0];
+        assert!(s.proof_seconds.unwrap() > 0.0, "{:?}", s.proof_seconds);
+        assert_eq!(s.card_seconds, None);
+        let dev = GmpGeneral::new(7);
+        let (got, dir) = hunt_on(spec, "ttdev", Some(&dev));
+        let got = got.unwrap();
+        let s = &got.sessions[0];
+        assert!(s.proof_seconds.unwrap() > 0.0 && s.card_seconds.unwrap() > 0.0, "{:?} {:?}", s.proof_seconds, s.card_seconds);
+        // A session that tested nothing: 0.0 of both.
+        let results = temp_results("ttnone");
+        let mut cfg = config(spec, "h", &results);
+        cfg.max_tests = Some(0);
+        let few = hunt_in(&cfg, Some(&dev)).unwrap();
+        assert!(few.twins.is_empty());
+        assert_eq!(few.sessions[0].proof_seconds, Some(0.0));
+        assert_eq!(few.sessions[0].card_seconds, Some(0.0));
+        for d in [cpu_dir, dir, results] {
+            std::fs::remove_dir_all(d).ok();
+        }
+    }
+
     /// 1.0.0: each sparse kind hunted with its powers on a device (here GMP behind the device's interface, in batches
     /// of 7) finds what the processor finds, with the same certificates and counts; the session says the device and
     /// how many powers it made and handed back. A device that refuses numbers above a size, or fails on some calls,

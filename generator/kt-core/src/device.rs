@@ -145,7 +145,8 @@ pub(crate) mod gmp_general {
     /// card's two counts.
     pub const TIMES: [&str; 6] = ["sieve_seconds", "t_test", "t_test_samples", "t_test_estimated", "test_seconds", "total_seconds"];
     pub const DEVICE_FIELDS: [&str; 6] = ["gerbicz_checks", "gerbicz_failures", "fft_fallbacks", "max_fft_error", "device", "device_choice"];
-    pub const SESSION_FIELDS: [&str; 8] = ["started_utc", "seconds", "batch", "simd", "device", "card_tests", "card_to_processor", "device_choice"];
+    pub const SESSION_FIELDS: [&str; 10] =
+        ["started_utc", "seconds", "batch", "simd", "device", "card_tests", "card_to_processor", "device_choice", "proof_seconds", "card_seconds"];
 
     /// A record as JSON without the fields that may differ ([`DEVICE_FIELDS`], [`TIMES`], every `seconds` and
     /// `thread_seconds_per_removed` inside it, and of each session [`SESSION_FIELDS`]); without the sessions when

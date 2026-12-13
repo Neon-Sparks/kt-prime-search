@@ -28,6 +28,40 @@ In work; not released yet.
   `unknown key 'number'` or, from `recheck_cert.py` for the formats kt-sparse-cert-1 and kt-cm-cert-1,
   `the keys of a … certificate are …`). The names of the five formats have not
   changed, because the proof's lines have not.
+- **The rate a hunt shows is the rate of its tests.** The tests per second in the progress line and in the
+  `progress` event no longer count the seconds the session spent proving finds (writing each certificate and
+  checking it again). Before, a short hunt on the card that ended with a find showed about half the card's
+  rate, because the proof's minute or more was counted as testing time (T61). The event also gives
+  `proof_seconds` and, on a card, `card_rate`, the card's tests per second inside its own calls. Each session
+  of the record has `proof_seconds` and, on a card, `card_seconds`. A session ends with one line: its tests, the
+  seconds of testing and their rate, the seconds spent proving, and the card's own count and time.
+- **A hunt says how long its start took.** Before the first sieve stage one line gives the time from the
+  program's start and the steps in it (the processor's timings for `--device auto`, the card's check, its
+  trial); the `startup` event gives the same. One hunt of 13 Dec 2026 took two minutes to begin, and nothing it
+  wrote said where they went. It was not reproduced; the line is there so that a next time shows it.
+- **Proving a prime of `gfermat`, `cyclo-plus` or the plus number of `cyclo` takes about half the time.** The
+  N − 1 proof tries first the bases whose Jacobi symbol over N is −1, which serve the prime 2 for certain; before
+  it went through 2, 3, 4, … at one full-length power each. Measured (T62): 185 s against 364 s for a prime of
+  30,000 digits, 7.6 s against 14.2 s and 4.6 s against 6.2 s for two of about 7,000 digits. The witnesses in a
+  certificate can be other bases than 1.0.0 would name for the same number; both are proofs and both checkers
+  take both.
+- **`roof` and `gm-norm` on the card: one chain per call.** The numbers of one call that have one transform
+  length now share a digit width, so the card runs them as one chain; before, a call of 32 fell into two chains
+  run one after the other. Measured at 10,000 digits (T63): 3.21 s against 5.39 s per 32 tests for `roof`,
+  3.27 s against 7.07 s for `gm-norm`. The checks and results are the same.
+- **A round on the card no longer waits for the processor to repeat a calculation.** Before each call to the
+  card, a hunt of the sparse or spiral kinds asked for each number whether the card takes its size, and each
+  answer made a limit of 190 million bits again (about 25 ms). The limit is now kept. Measured at 10,000 digits
+  (T64): a round of 32 tests takes 2.41 s against 3.22 s for `roof`, 2.45 s against 3.28 s for `gm-norm` and
+  1.69 s against 2.43 s for `gspiral`, and the hunts now run at the rate their trial measures. Together with the
+  point above, a round of `roof` went from 5.39 s to 2.41 s and one of `gm-norm` from 7.07 s to 2.45 s since
+  1.0.0.
+- **The card's trial at the start of a hunt is shorter.** What it compares with GMP is compared side by side
+  and after the timing. Measured (T65): 11.4 s against 31.7 s for `gm-norm` at 10,000 digits where it measures
+  whole tests, 2.2 s against 4.9 s for `cyclo-plus` at 30,000 digits; the rates it measures are the same.
+- **The card's batch trial is not misled by slow first steps.** The short probe that plans each row of the
+  trial is made twice and the faster run counts. In the slow start above, the first row was timed over ten
+  steps only and came out at a fortieth of the card's rate.
 
 ## 1.0.0
 

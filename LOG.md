@@ -1566,12 +1566,66 @@ The author saw 2.0 tests/s shown against a trial of 3.8 (`cyclo-plus`, 30,000 di
   45.7 s and 366 s.
 - **Two minutes passed before the `cyclo-plus` hunt began.** I first put this down to the processor's timing
   for `--device auto`; that was a guess and wrong, and is corrected in T61's result: the same command here
-  starts in 10 s. Most likely the driver built the card's programs for the first time in that start (not
-  confirmed); the trial then mistook those slow first steps for the card's speed, which also explains its odd
-  first row (0.097 tests/s).
+  starts in 10 s. A first build of the card's programs by the driver does not explain it either (a first start
+  at a new size takes a few seconds more here, not two minutes). The two minutes are unexplained; the odd first
+  row (0.097 tests/s) fits a row timed over ten steps after slow first steps.
 - **`roof` is a true loss**: its trial promises 2.4 times what the hunt makes at 10,000 digits.
 - My first design of T61 failed for `cyclo-plus` (a run of one test takes a batch of one); said so in its result.
 
 Seven points for the build plan are listed at the end of T61's result. Order I take them in: the rate shown
 (1), the faster proof of a base kind (3), the trial's first steps and a line that says the card is being
 prepared (4, 6), the wording of the session's seconds (7), the proof alongside the tests (2), then `roof` (5).
+
+### 13 Dec 2026 (morning): the fixes after T61; T62, T63 and T64
+
+Built on `v2` for 1.1, each with its test first unless said:
+
+- **The rate shown is the rate of the tests.** The four hunts take the seconds spent proving finds out of the
+  rate of the progress line and the `progress` event; the event gains `proof_seconds` and `card_rate`, each
+  session of the record `proof_seconds` and `card_seconds`, and a session ends with one line of its tests, its
+  testing time, its proving time and the card's own time. Written by a Sonnet agent from my brief and reviewed
+  by me. Its worktree was cut from `main` (1.0.0) and not from `v2`, which I did not check before it began; the
+  patch went onto `v2` by a three-way apply with four conflicts of one shape (the lines of 1.1 that add the
+  hunt's settings to a certificate), which I joined by hand. The agent's tests failed first only as a build
+  that did not compile, not as a run.
+- **A hunt says how long its start took** (`start-up took … s: …` and the `startup` event), in
+  `kt-cli/src/startup.rs`. The timer's own unit test was written with its code; the test of the event from a
+  real hunt was seen to fail with the timer switched off.
+- **The trial's probe is made twice** and the faster run plans the row (`probe_per`, both the K·2^m trial and
+  the base kinds' trial).
+- **The N − 1 proof tries the bases with Jacobi symbol −1 first.** T62: 185 s against 364 s for the author's
+  30,000-digit `cyclo-plus` prime, 7.6 against 14.2 s and 4.6 against 6.2 s for two `gfermat` primes of about
+  7,000 digits; all proven, all certificates accepted by both checkers. The old order spent six full-length
+  powers on the bases 2 to 7, the base 4 among them, which is a square and can never serve the prime 2.
+- **One chain per call for the sparse kinds on the card** (`share_w`). T63: `roof` 3.21 s against 5.39 s per 32
+  tests, `gm-norm` 3.27 s against 7.07 s. T63's third prediction failed (the hunt still 1.43 times its trial's
+  promise), and the cause was my reading of the record: `test_seconds` is wall time, not the card's. The card's
+  own time, from the new `card_seconds`, fits the trial (2.40 s against 2.30 s). The rest was a limit of
+  190 million bits made again for each of the 32 numbers before every call (`largest_bits`, 25 ms each, 0.8 s a
+  round). It is now kept; T64 measures that.
+
+- **T64:** with the limit kept, a round of 32 takes 2.41 s for `roof` (3.22 before), 2.45 s for `gm-norm`
+  (3.28) and 1.69 s for `gspiral` (2.43); the hunts keep their trials' promise within 5%. Since 1.0.0 a round
+  of `roof` at 10,000 digits went from 5.39 s to 2.41 s, one of `gm-norm` from 7.07 s to 2.45 s.
+- **T65:** the start-up line showed its worth the same hour: the card's trial of `gm-norm` took 31.7 s at
+  10,000 digits, four whole tests compared with GMP one after the other. Side by side: 11.4 s; the base kinds'
+  trial at 30,000 digits 2.2 s against 4.9 s.
+- No prime was found in this batch's timed runs (each made 32 to 128 tests). The largest number proved again
+  was the author's 21088764^4096 − 21088764^2048 + 1 (30,000 digits), four times in T62.
+
+- **The whole suite on the final tree** (13 Dec 2026, about 08:05 to 09:10 UTC): every test of `kt-cli`
+  (64 unit, 17 front end, 34 card commands, 10 window, 1 installed) and of `kt-gpu` (60 unit and the eleven card
+  suites) passed; `kt-core` 369 passed and one failed, `autodevice::tests::threads_run_at_once`, a timing test
+  that depends on the load of the machine and passed when run alone afterwards. The linter gave no warning.
+
+Decided and not built:
+
+- **Proving a find while the card goes on testing** (point 2 of T61's list). It can only gain where the hunt
+  goes on after the find. A hunt set to one find, which both of the author's hunts were, stops with the find and
+  gains nothing; a long hunt at record sizes finds so rarely that the proof is a small share. What remains is a
+  hunt for many finds at middle sizes. Against that stand four hunt loops whose checkpoints and resume would
+  have to hold finds whose proof is still running. Left out for now; the faster proof (T62) takes the larger
+  part of the time it would have saved.
+- **Trying the first two or three bases of the N − 1 proof side by side.** Would take the second base's power
+  out of the 185 s (about 55 s). Not built; a later step if proofs at this size matter.
+

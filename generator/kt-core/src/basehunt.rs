@@ -52,7 +52,7 @@ use crate::proof::{ArithStats, Reduce};
 use crate::vsq;
 use crate::vsq::base::{fast_takes, fermat_checked};
 use crate::search::{
-    auto_batch, emit_in, median, permute, progress_fields, read_record, remove_if_there, say_in, settings_diff,
+    auto_batch, emit_in, median, permute, progress_fields, read_record, remove_if_there, say_in, session_line, settings_diff, testing_seconds,
     sieve_fields, window_seed, window_sieve_file, write_atomic, write_record, DepthRule, HuntConfig, HuntRecord, Rejected,
     Session, Settings, SplitMix64, StageRec, Target, Twin, WindowRec, RANGE_CAP, SEED_OFFSET, TWINS_IN_RANGE,
 };
@@ -621,6 +621,8 @@ pub struct BaseOutcome {
     pub later_to_processor: u64,
     /// Counts of the device's checked tests of the later members (added to the record with `stats`).
     pub later_stats: ArithStats,
+    /// The seconds inside the device's calls for the later members of this candidate (0 without a device).
+    pub later_device_secs: f64,
 }
 
 /// Where the Fermat tests of the first member run: GMP, or the checked chain of [`crate::vsq::base`] for every b
@@ -643,6 +645,20 @@ pub fn test_candidate(kind: &BaseKind, b: u64, n: u32) -> Result<BaseOutcome> {
 /// of a checked chain, so the outcomes do not depend on the path. The group's time is shared equally.
 pub fn test_group(kind: &BaseKind, bs: &[u64], n: u32, path: BasePath) -> Result<Vec<BaseOutcome>> {
     test_group_given(kind, bs, n, path, &vec![None; bs.len()], 0.0, None)
+}
+
+/// The device's Fermat test of one b of member `m`, its answer; the seconds the call took are added to `secs`.
+fn timed_fermat(
+    d: &dyn crate::device::BaseDevice,
+    m: BaseMember,
+    b: u64,
+    n: u32,
+    secs: &mut f64,
+) -> Result<Option<(bool, ArithStats)>> {
+    let tc = Instant::now();
+    let r = d.fermat(m, &[b], n).map(|mut v| v.pop());
+    *secs += tc.elapsed().as_secs_f64();
+    r
 }
 
 /// [`test_group`] where some first members' Fermat tests are already made (`given`, by a device: a card), whose time
@@ -682,7 +698,7 @@ pub fn test_group_given(
                 }
                 (0, None) => prp(&m.value(b, n)),
                 _ => match later {
-                    Some(d) if d.takes(m, b, n) => match d.fermat(m, &[b], n).map(|mut v| v.pop()) {
+                    Some(d) if d.takes(m, b, n) => match timed_fermat(d, m, b, n, &mut out.later_device_secs) {
                         Ok(Some((p, st))) => {
                             if st.gerbicz_failures == 0 && st.fft_fallbacks == 0 {
                                 out.later_on_device += 1;
@@ -1400,6 +1416,10 @@ pub(crate) fn hunt_base_locked(
     // On a card: this session's first-member tests the card made, and those it handed to the processor.
     let card_made = std::cell::Cell::new(0u64);
     let card_handed = std::cell::Cell::new(0u64);
+    // 1.1.0: the seconds of this session spent proving finds (and how many), and inside the card's calls.
+    let proof_secs = std::cell::Cell::new(0.0f64);
+    let proofs = std::cell::Cell::new(0u64);
+    let card_secs = std::cell::Cell::new(0.0f64);
     // The card's failed checks stop the hunt by the rule of the K*2^m hunts (1.0.0).
     let mut rule = crate::device::FailureRule::new();
     let session = |rec: &HuntRecord, stop: String| Session {
@@ -1419,6 +1439,8 @@ pub(crate) fn hunt_base_locked(
         card_tests: card.map(|_| card_made.get()),
         card_to_processor: card.map(|_| card_handed.get()),
         device_choice: cfg.device_choice.clone(),
+        proof_seconds: Some(proof_secs.get()),
+        card_seconds: card.map(|_| card_secs.get()),
     };
     let fail = |rec: &mut HuntRecord, e: String| -> String {
         rec.sessions.push(session(rec, format!("error: {e}")));
@@ -1477,6 +1499,7 @@ pub(crate) fn hunt_base_locked(
                     Err(e) => return Err(fail(&mut rec, format!("graphics card {}: {e}", d.base_name()))),
                 };
                 given_secs = tc.elapsed().as_secs_f64();
+                card_secs.set(card_secs.get() + given_secs);
                 for (&i, r) in idx.iter().zip(got) {
                     given[i] = Some(r);
                 }
@@ -1506,6 +1529,7 @@ pub(crate) fn hunt_base_locked(
                     Err(e) => return Err(fail(&mut rec, format!("b = {b} (position {idx}): {e}"))),
                 };
                 let card_before = (card_made.get(), card_handed.get());
+                card_secs.set(card_secs.get() + out.later_device_secs);
                 if card.is_some() {
                     if decided[j] {
                         card_made.set(card_made.get() + 1);
@@ -1553,12 +1577,15 @@ pub(crate) fn hunt_base_locked(
                     continue;
                 }
                 let name = format!("{}_{b}_{}.cert", cfg.tag, plan.n);
+                let tp = Instant::now();
                 // The certificate, then the hunt's settings on it (1.1.0); a fault in either is one fault.
                 let proved = prove_find_with(kind, b, plan.n, &out.proofs, out.seconds, &certs.join(&name), cfg.threads).and_then(|()| {
                     let on = card.map_or_else(|| "cpu".to_string(), |d| d.base_name());
                     let so_far = prior_total + t0.elapsed().as_secs_f64();
                     crate::certinfo::add_hunt(&certs.join(&name), &crate::certinfo::hunt_lines(&rec, &on, batch, so_far))
                 });
+                proof_secs.set(proof_secs.get() + tp.elapsed().as_secs_f64());
+                proofs.set(proofs.get() + 1);
                 match proved {
                     Ok(()) => {
                         let digits = kind.digits(b, plan.n);
@@ -1633,12 +1660,14 @@ pub(crate) fn hunt_base_locked(
                 }
             }
             if last_prog.elapsed().as_secs_f64() >= cfg.progress_secs {
-                say(&progress_line(kind, &rec, rec.first_tests() - tests0, tl0.elapsed().as_secs_f64()));
+                say(&progress_line(kind, &rec, rec.first_tests() - tests0, testing_seconds(tl0.elapsed().as_secs_f64(), proof_secs.get())));
                 last_prog = Instant::now();
                 printed_at = Some(rec.first_tests());
             }
             if let Some(p) = cfg.progress.as_deref().filter(|p| p.progress_due()) {
-                p.progress(progress_fields(&rec, rec.first_tests() - tests0, tl0.elapsed().as_secs_f64(), prior_total + t0.elapsed().as_secs_f64()));
+                let session_tests = rec.first_tests() - tests0;
+                let on_card = card.map(|_| (card_made.get(), card_secs.get()));
+                p.progress(progress_fields(&rec, session_tests, tl0.elapsed().as_secs_f64(), prior_total + t0.elapsed().as_secs_f64(), proof_secs.get(), on_card));
             }
             if last_ckpt.elapsed().as_secs_f64() >= cfg.checkpoint_secs {
                 if let Err(e) = save(&mut rec, "running") {
@@ -1712,11 +1741,18 @@ pub(crate) fn hunt_base_locked(
     };
     rec.sessions.push(session(&rec, reason.into()));
     save(&mut rec, reason)?;
+    let session_tests = rec.first_tests() - tests0;
+    let testing = testing_seconds(tl0.elapsed().as_secs_f64(), proof_secs.get());
+    let on_card = card.map(|_| (card_made.get(), card_secs.get()));
     if printed_at != Some(rec.first_tests()) {
-        say(&progress_line(kind, &rec, rec.first_tests() - tests0, tl0.elapsed().as_secs_f64()));
+        say(&progress_line(kind, &rec, session_tests, testing));
     }
     if let Some(p) = &cfg.progress {
-        p.progress(progress_fields(&rec, rec.first_tests() - tests0, tl0.elapsed().as_secs_f64(), rec.total_seconds));
+        p.progress(progress_fields(&rec, session_tests, tl0.elapsed().as_secs_f64(), rec.total_seconds, proof_secs.get(), on_card));
+    }
+    let named = card.zip(on_card).map(|(d, (n, s))| (d.base_name(), n, s));
+    if let Some(line) = session_line(&cfg.tag, session_tests, testing, proof_secs.get(), proofs.get(), named.as_ref().map(|(d, n, s)| (d.as_str(), *n, *s))) {
+        say(&line);
     }
     say(&format!("[{}] stopped: {}; total {:.2} s; record {}", cfg.tag, crate::progress::stop_words(reason), rec.total_seconds, json_path.display()));
     if let Some(p) = &cfg.progress {
@@ -2357,6 +2393,36 @@ mod tests {
             assert_eq!(on_gmp.sessions[0].card_tests, None);
             std::fs::remove_dir_all(&rd).ok();
             std::fs::remove_dir_all(&rg).ok();
+        }
+    }
+
+    /// 1.1.0: a session says the seconds it spent proving finds (more than 0 after a proved find, 0.0 without one)
+    /// and, on a device, the seconds inside its calls (those of the later members too); none on the processor.
+    #[test]
+    fn session_times_of_device_and_processor_hunts() {
+        let (n, lo, hi) = (7u32, 2u64, 20000u64);
+        let rc = temp_results("times_cpu");
+        let mut cfg = config(ranged(&CYCLO, n, lo, hi), 0, "d", &rc);
+        cfg.reduce = Reduce::Generic;
+        let cpu = hunt(&cfg, &AtomicBool::new(false)).unwrap();
+        assert!(!cpu.twins.is_empty());
+        let s = &cpu.sessions[0];
+        assert!(s.proof_seconds.unwrap() > 0.0, "{:?}", s.proof_seconds);
+        assert_eq!(s.card_seconds, None);
+        let dev = GmpDevice { calls: std::sync::Mutex::new(Vec::new()), minus_fails: false, minus_refused: false, failed_checks: false };
+        let rd = temp_results("times_dev");
+        let got = crate::search::hunt_with(&config(ranged(&CYCLO, n, lo, hi), 0, "d", &rd), &AtomicBool::new(false), Some(&dev)).unwrap();
+        let s = &got.sessions[0];
+        assert!(s.proof_seconds.unwrap() > 0.0 && s.card_seconds.unwrap() > 0.0, "{:?} {:?}", s.proof_seconds, s.card_seconds);
+        let rn = temp_results("times_none");
+        let mut cfg = config(ranged(&CYCLO, n, lo, hi), 0, "d", &rn);
+        cfg.max_tests = Some(2);
+        let few = crate::search::hunt_with(&cfg, &AtomicBool::new(false), Some(&dev)).unwrap();
+        assert!(few.twins.is_empty());
+        assert_eq!(few.sessions[0].proof_seconds, Some(0.0));
+        assert!(few.sessions[0].card_seconds.unwrap() > 0.0);
+        for d in [rc, rd, rn] {
+            std::fs::remove_dir_all(d).ok();
         }
     }
 

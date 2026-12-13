@@ -777,6 +777,9 @@ pub fn base_trial(card: &mut Card, member: BaseMember, b0: u64, n: u32, secs: f6
     let s = if member == BaseMember::GFermat { 2 } else { 1 };
     let sizes = trial_sizes(a.batch, most, |b| base_memory_check(a.len, a.primes, b, 64, memory).is_ok());
     let mut rows = Vec::new();
+    // What each row leaves to compare with GMP after the timing: the batch, the steps, and for two lanes the
+    // modulus, the start value, the card's value and whether the card's own check failed.
+    let mut checks: Vec<(usize, u64, Integer, Integer, Integer, bool)> = Vec::new();
     for &batch in &sizes {
         let bs: Vec<u64> = (0..batch as u64).map(|i| b0 + s * i).filter(|&b| card_takes(member, b, n)).collect();
         let block = 2048;
@@ -786,11 +789,12 @@ pub fn base_trial(card: &mut Card, member: BaseMember, b0: u64, n: u32, secs: f6
             ch.set(l, x)?;
         }
         let no = |_: usize, _: u64| false;
-        let probe = 20u64;
-        let t = Instant::now();
-        ch.steps(0..probe, &no)?;
-        ch.get(0)?;
-        let per = t.elapsed().as_secs_f64() / probe as f64;
+        let (per, probe) = crate::trial::probe_per(&mut |steps| {
+            let t = Instant::now();
+            ch.steps(0..steps, &no)?;
+            ch.get(0)?;
+            Ok(t.elapsed().as_secs_f64())
+        })?;
         let row = row_seconds(secs, per, bits, batch, most);
         let warm = ((WARM_UP.min(row) / per) as u64).max(1);
         ch.steps(0..warm, &no)?;
@@ -802,17 +806,25 @@ pub fn base_trial(card: &mut Card, member: BaseMember, b0: u64, n: u32, secs: f6
         let got: Vec<Integer> = pick.iter().map(|&l| ch.get(l)).collect::<Result<_>>()?;
         let seconds = t.elapsed().as_secs_f64();
         let total = probe + warm + steps;
-        for (&l, g) in pick.iter().zip(&got) {
-            let m = ch.modulus(l);
-            let want = starts[l].clone().pow_mod(&(Integer::from(1) << total as u32), m).expect("positive modulus");
-            if ch.failed(l)? || *g != want {
+        for (&l, g) in pick.iter().zip(got) {
+            checks.push((batch, total, ch.modulus(l).clone(), starts[l].clone(), g, ch.failed(l)?));
+        }
+        rows.push((batch, batch as f64 * steps as f64 / seconds / bits * WHOLE_TEST_FACTOR));
+    }
+    // Every row's two lanes against GMP, after the timing and side by side (1.1.0; before, one after the other
+    // inside each row, which at 30,000 digits was most of the trial's time).
+    {
+        use rayon::prelude::*;
+        checks.par_iter().try_for_each(|(batch, total, m, start, got, failed)| -> Result<()> {
+            let want = start.clone().pow_mod(&(Integer::from(1) << *total as u32), m).expect("positive modulus");
+            if *failed || *got != want {
                 return Err(format!(
                     "graphics card: the base family's trial differs from GMP after {total} steps (batch {batch}, n = {n}); \
                      the card's arithmetic is not to be trusted"
                 ));
             }
-        }
-        rows.push((batch, batch as f64 * steps as f64 / seconds / bits * WHOLE_TEST_FACTOR));
+            Ok(())
+        })?;
     }
     let &(batch, tests_per_second) =
         rows.iter().max_by(|x, y| x.1.total_cmp(&y.1)).ok_or("graphics card: no batch of the trial fits its memory")?;

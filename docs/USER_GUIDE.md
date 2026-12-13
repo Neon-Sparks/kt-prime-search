@@ -629,6 +629,7 @@ card, only on the processor, or only for some kinds):
 | a few lines of the load trial | On the processor: a trial of about four seconds that picks how many numbers each thread tests at once, and on how many threads. |
 | `processor: X s per test on one thread …` and `processor: Y tests/s on T threads, …` | The newer kinds under `--device auto`: the processor's time on one thread, then the rate the card is compared with and how it was found (measured on the hunt's threads, or scaled from one thread and why). |
 | `--device auto: …` | Where the tests run, and if not on the card, the reason in one line. For the newer kinds it also gives both rates where they were measured. |
+| `start-up took S s: processor timing … s, graphics card check … s, graphics card trial … s` | From 1.1.0: how long the hunt took before its first sieve stage, and which step took how long (a step under a twentieth of a second is not named; `other` is what no step names). On the processor alone the line is short, because the processor's timing is then part of the hunt itself. The first hunt of a size on a card can take longer to start than later ones: the graphics driver builds the card's programs then and keeps them. |
 | `kind riesel: K*2^m-1; record mode: K odd in [A, B) (… odd K of 40 bits), m = …, numbers of D-D digits` | The kind and the range: which K, which m, and the size of the numbers. For twins the line begins `record mode:` and says `pairs of D-D digits`. |
 | `kind gfermat: b^(2^n)+1 at n = …; b in [A, B) (…), numbers of D-D digits` | The same for the powers of a base: the level n, the range of b and the size. roof names m and the range of k; gm-norm and em-norm the range of p. |
 | `kind …: the checked Fermat test of …`, `kind …: a Fermat test to base 3 of … on the processor …`, `kind … runs on the processor with GMP: …` | How the kind's numbers are tested and proved (kinds other than twin). For the powers of a base the line also says that with `--device gpu` the card makes the Fermat tests at n = 11 to 23; for the sparse and spiral kinds, what the card makes with `--device gpu` and that every prime it reports is confirmed with GMP. |
@@ -639,7 +640,8 @@ card, only on the processor, or only for some kinds):
 | `depth …: N survivors of …, expected E tests per twin` | The sieve is finished. N values of K are left (the survivors); on average one find comes every E tests. The last word is the kind's own: twin, prime, pair, triple, chain or bi-twin. |
 | `tests on <card> in batches of B …` or `tests run 8 at a time on T threads (…)` | The tests start. |
 | `tests X (-1) / Y (+1), R tests/s, -1 primes P, twins T, expected time to next twin ~S s` | Progress of a twin hunt, about every 30 seconds. X numbers K·2^m − 1 tested; P of those were prime, so their K·2^m + 1 was tested too (Y); R tests per second in this session; the average time to the next twin at this rate, in seconds. |
-| `tests X, R tests/s, P primes, expected time to next prime ~S s` | Progress of a single-prime hunt. |
+| `tests X, R tests/s, P primes, expected time to next prime ~S s` | Progress of a single-prime hunt. From 1.1.0 the rate R of every progress line is the rate of the tests: the seconds the session spent proving finds are not counted in it. |
+| `this session: N tests in T s of testing (R tests/s); P s proving F finds; on <card>: C tests in S s (Q tests/s)` | From 1.1.0, at the end of a session: its tests, the seconds of testing and their rate, the seconds spent proving finds (each certificate written and checked again), and on a card the tests it made and the seconds inside its own calls. The card's rate Q is higher than R because a round also holds the processor's part of the work. |
 | `tests X of K*2^m-1 and Y of later members, R tests/s of K*2^m-1, P of them prime, F pairs, …` | Progress of a pair, triple, chain, bi-twin or cyclotomic twin hunt: X tests of the first number, Y tests of the other numbers ("members") of the group. After the first window it begins `window W, survivor S of N;`. |
 | `twin proven: K*2^m -/+ 1 (D digits)` | A find was proved, and its certificate written and checked again. Other kinds say `prime proven:`, `pair proven:`, `triple proven:`, `chain proven:` or `bi-twin proven:`. |
 | `window W: K odd in [A, B) …` | Every survivor of the range was tested: the hunt goes on in the next range ("window") of K (or of b, k or p) by itself. See [`--next-window`](#kt-hunt-record-and-kt-hunt-family). |
@@ -1127,14 +1129,17 @@ digits = 600
 
 The powers of a base write format `kt-base-cert-1`, with b, n and one line per number. Each line names the
 proof and what it needs: for the N − 1 test the factored part F and a base a for each prime of F; for the N + 1
-test F and the two numbers P and Q of its Lucas sequence:
+test F and the two numbers P and Q of its Lucas sequence. The base named for a prime is the first that serves it
+in the order the program tries them. From 1.1.0 that order begins with the bases whose Jacobi symbol over N is
+−1, so a certificate of 1.1.0 can name other bases than one of 1.0.0 for the same number (below, 7 and 11 where
+1.0.0 wrote 7, 5 and 2); each is a proof, and the checkers accept either set of bases:
 
 ```
 format = kt-base-cert-1
 kind = cyclo
 b = 7572
 n = 7
-member = b^(2^n)-b^(2^(n-1))+1 prime by N-1 (Pocklington), F = b^(2^(n-1)), a = 2:7 3:5 631:2
+member = b^(2^n)-b^(2^(n-1))+1 prime by N-1 (Pocklington), F = b^(2^(n-1)), a = 2:7 3:11 631:7
 member = b^(2^n)-b^(2^(n-1))-1 prime by N+1 (Morrison), F = b^(2^(n-1))*(b^2-1), P = 2, Q = 7
 digits = 497
 …
@@ -1179,7 +1184,7 @@ format = kt-base-cert-1
 kind = cyclo-plus
 b = 48536
 n = 7
-member = b^(2^n)-b^(2^(n-1))+1 prime by N-1 (Pocklington), F = b^(2^(n-1)), a = 2:7 6067:2
+member = b^(2^n)-b^(2^(n-1))+1 prime by N-1 (Pocklington), F = b^(2^(n-1)), a = 2:7 6067:7
 digits = 600
 found = 2026-12-13T04:05:03Z
 seconds = 0.0393884
@@ -1227,7 +1232,7 @@ kinds; those are written `|(34+118i)^4-i|^2` (the squared size of the complex nu
 | `hunt device` | The device of the session that made the find, `processor` or the card's name, and the batch size. In a card session the numbers the card does not take are still tested on the processor. |
 | `hunt threads` | The processor threads of the hunt. |
 | `hunt tests to this find` | Tests of the kind's first number (for a twin the −1 number) the hunt had made, up to and including this find, over all its sessions. |
-| `hunt seconds to this find` | How long the hunt had run when it made the find: sieve and tests, over all its sessions. |
+| `hunt seconds to this find` | How long the hunt had run when it made the find: sieve and tests, over all its sessions. The start-up of a session (the timings, the card's check and its trial) is not in it; the hunt's `start-up took` line gives that. |
 
 **`seconds` is not the hunt's time.** The line `seconds` in the proof's part is the time of that one number's
 own test and proof (for a test made on the card in a batch, its share of the batch). The time of the hunt is
