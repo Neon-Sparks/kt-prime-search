@@ -1790,3 +1790,18 @@ beside the card and does not hold it; only runs of one or two batches (T68, T69)
 would also make the count of −1 primes a count of probable primes unless each is still proved, for no gain in a
 long hunt. Lesson: T69's failed prediction and my wrong start-up sentence have the same cause: a whole-run
 figure of a short run taken for the thing itself.
+
+13 Dec 2026 (evening): **where a card hunt's time before its first test really goes: the sieve** (one unregistered
+run, to see; the hunt's own lines). `kt hunt record --kind twin --digits 20000 --device gpu` with the automatic
+depth: card check and trial 5.0 s; then the window of 10^9 odd K was sieved in 25 stages to 2^40, the plan's
+cap, in 719 s before the first test (the last four stages 44, 84, 166 and 336 s on 12 threads, each removing
+about 4.9% of the survivors); 1,082,472 survivors, 869,608 expected tests per twin, 22 tests a second: the
+window is 13.7 hours of tests. Two things follow. (1) The depth rule compares the sieve's thread-seconds per
+removed pair with the test time, and on a card hunt the test time is the card's; but the processor's threads
+are nearly idle while the card tests, so a thread-second is not worth a card second there. In wall time the
+last stage paid about seven times over (336 s for 56,087 removals worth 2,450 s of card tests). (2) Past 2^40
+the cap stops it, where two more stages would still pay even if the card waited for them. The idea that
+follows (H6 in `research/stage2_novel_ideas.md`): sieve the next window in the background while the card tests
+this one, deeper than the rule or the cap allow today. Estimated 17% fewer card tests per twin at 20,000 digits
+for 2^44, 29% at 5,000 digits for 2^41.5 in place of 2^35; nothing of this is measured. A design has been asked
+of a separate agent; a test will be registered before any build.
