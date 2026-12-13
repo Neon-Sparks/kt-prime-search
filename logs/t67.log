@@ -1,0 +1,15 @@
+== 12:15:33 5000 digits cpu_alone: exit 0, 2016 tests in 24.6 s of testing (81.8 tests/s), 8 prime, twins [], checks 2016, failed 0
+== 12:15:33 5000 digits gpu_alone: exit 0, 5120 tests in 22.2 s of testing (230.3 tests/s), 16 prime, twins [], checks 5120, failed 0
+== 12:15:33 5000 digits cpu_both: exit 0, 9216 tests in 139.7 s of testing (66.0 tests/s), 26 prime, twins [], checks 9216, failed 0
+== 12:15:33 5000 digits gpu_both: exit 0, 30720 tests in 128.8 s of testing (238.4 tests/s), 79 prime, twins ['707829629793*2^16568+-1', '707883502383*2^16568+-1'], checks 30720, failed 0
+== 12:15:33 5000 digits: both at once make 1.32 times the tests of the faster device alone
+== 12:21:24 10000 digits cpu_alone: exit 0, 672 tests in 36.4 s of testing (18.4 tests/s), 1 prime, twins [], checks 672, failed 0
+== 12:21:24 10000 digits gpu_alone: exit 0, 3072 tests in 28.4 s of testing (108.4 tests/s), 5 prime, twins [], checks 3072, failed 0
+== 12:21:24 10000 digits cpu_both: exit 0, 2304 tests in 137.8 s of testing (16.7 tests/s), 1 prime, twins [], checks 2304, failed 0
+== 12:21:24 10000 digits gpu_both: exit 0, 12288 tests in 137.5 s of testing (89.4 tests/s), 16 prime, twins [], checks 12288, failed 0
+== 12:21:24 10000 digits: both at once make 0.98 times the tests of the faster device alone
+== 12:27:33 20000 digits cpu_alone: exit 0, 144 tests in 41.8 s of testing (3.4 tests/s), 0 prime, twins [], checks 144, failed 0
+== 12:27:33 20000 digits gpu_alone: exit 0, 256 tests in 23.8 s of testing (10.7 tests/s), 0 prime, twins [], checks 256, failed 0
+== 12:27:33 20000 digits cpu_both: exit 0, 336 tests in 127.1 s of testing (2.6 tests/s), 0 prime, twins [], checks 336, failed 0
+== 12:27:33 20000 digits gpu_both: exit 0, 1408 tests in 139.2 s of testing (10.1 tests/s), 2 prime, twins [], checks 1408, failed 0
+== 12:27:33 20000 digits: both at once make 1.19 times the tests of the faster device alone

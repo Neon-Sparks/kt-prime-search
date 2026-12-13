@@ -1,0 +1,137 @@
+[
+ {
+  "digits": 5000,
+  "cpu_alone": {
+   "exit": 0,
+   "tests": 2016,
+   "testing_seconds": 24.6381884,
+   "rate": 81.82419775635776,
+   "minus_primes": 8,
+   "checks": 2016,
+   "failed_checks": 0,
+   "twins": []
+  },
+  "gpu_alone": {
+   "exit": 0,
+   "tests": 5120,
+   "testing_seconds": 22.2298881,
+   "rate": 230.32054758746176,
+   "minus_primes": 16,
+   "checks": 5120,
+   "failed_checks": 0,
+   "twins": []
+  },
+  "cpu_both": {
+   "exit": 0,
+   "tests": 9216,
+   "testing_seconds": 139.6673919,
+   "rate": 65.9853375553725,
+   "minus_primes": 26,
+   "checks": 9216,
+   "failed_checks": 0,
+   "twins": []
+  },
+  "gpu_both": {
+   "exit": 0,
+   "tests": 30720,
+   "testing_seconds": 128.832888,
+   "rate": 238.4484309627523,
+   "minus_primes": 79,
+   "checks": 30720,
+   "failed_checks": 0,
+   "twins": [
+    "707829629793*2^16568+-1",
+    "707883502383*2^16568+-1"
+   ]
+  },
+  "both_over_best_alone": 1.3217829312537532
+ },
+ {
+  "digits": 10000,
+  "cpu_alone": {
+   "exit": 0,
+   "tests": 672,
+   "testing_seconds": 36.4315174,
+   "rate": 18.445567134132055,
+   "minus_primes": 1,
+   "checks": 672,
+   "failed_checks": 0,
+   "twins": []
+  },
+  "gpu_alone": {
+   "exit": 0,
+   "tests": 3072,
+   "testing_seconds": 28.351708,
+   "rate": 108.35326041027228,
+   "minus_primes": 5,
+   "checks": 3072,
+   "failed_checks": 0,
+   "twins": []
+  },
+  "cpu_both": {
+   "exit": 0,
+   "tests": 2304,
+   "testing_seconds": 137.8208963,
+   "rate": 16.717348833552755,
+   "minus_primes": 1,
+   "checks": 2304,
+   "failed_checks": 0,
+   "twins": []
+  },
+  "gpu_both": {
+   "exit": 0,
+   "tests": 12288,
+   "testing_seconds": 137.4625195,
+   "rate": 89.39163958798237,
+   "minus_primes": 16,
+   "checks": 12288,
+   "failed_checks": 0,
+   "twins": []
+  },
+  "both_over_best_alone": 0.9792874530933413
+ },
+ {
+  "digits": 20000,
+  "cpu_alone": {
+   "exit": 0,
+   "tests": 144,
+   "testing_seconds": 41.8384042,
+   "rate": 3.4418138730061796,
+   "minus_primes": 0,
+   "checks": 144,
+   "failed_checks": 0,
+   "twins": []
+  },
+  "gpu_alone": {
+   "exit": 0,
+   "tests": 256,
+   "testing_seconds": 23.8460855,
+   "rate": 10.735514640337929,
+   "minus_primes": 0,
+   "checks": 256,
+   "failed_checks": 0,
+   "twins": []
+  },
+  "cpu_both": {
+   "exit": 0,
+   "tests": 336,
+   "testing_seconds": 127.0837789,
+   "rate": 2.643925156367852,
+   "minus_primes": 0,
+   "checks": 336,
+   "failed_checks": 0,
+   "twins": []
+  },
+  "gpu_both": {
+   "exit": 0,
+   "tests": 1408,
+   "testing_seconds": 139.2231344,
+   "rate": 10.11326175113035,
+   "minus_primes": 2,
+   "checks": 1408,
+   "failed_checks": 0,
+   "twins": []
+  },
+  "both_over_best_alone": 1.1883162880300107
+ }
+]

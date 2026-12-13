@@ -4043,3 +4043,31 @@ the two. Both give the same rate within about a tenth.
   the two hunts do not begin testing at the same second (the card's check and trial take longer), so the first
   part of the processor's three minutes is undisturbed and its side-by-side rate is flattered a little; other
   kinds; sizes above 20,000 digits; a deeper sieve, which changes neither rate.
+- **Result** (13 Dec 2026, 12:02 to 12:27 UTC, PC otherwise idle; `logs/t67.log`,
+  `results/stage2/t67_summary.json`). Tests of K·2^m − 1 a second:
+
+  | size | processor alone | card alone | processor, both | card, both | both ÷ card alone |
+  |---|---|---|---|---|---|
+  | 5,000 digits | 81.8 | 230.3 | 66.0 | 238.4 | 1.32 |
+  | 10,000 digits | 18.4 | 108.4 | 16.7 | 89.4 | 0.98 |
+  | 20,000 digits | 3.4 | 10.7 | 2.6 | 10.1 | 1.19 |
+
+  Predictions: **1** met (twelve runs, exit code 0, 66,000 checked tests, no failed check). **2** met (the card
+  2.8, 5.9 and 3.1 times the processor). **3 failed** at 10,000 digits: the card kept 0.82 of its rate (1.04 and
+  0.94 at the other sizes); the processor kept 0.81, 0.91 and 0.76. **4** met where it was stated (1.32 at 5,000
+  digits, 1.19 at 20,000), but at 10,000 digits the two hunts together made no more tests than the card alone.
+  The test failed by its own rule.
+- **Why the card lost at 10,000 digits:** its record shows 12,288 tests in 102.5 s inside the card's own calls
+  (119.8 a second, against 123.5 alone) but 137.5 s of testing: a quarter of the time the card waited for the
+  processor, whose twelve threads the other hunt was using. Two separate hunts starve the card's processor
+  stages; one hunt that keeps threads for them would not, and would then gain about 1.14 at 10,000 digits by
+  these figures (not measured).
+- **Found on the way, and larger than the question:** the card makes 108 tests a second at 10,000 digits and
+  10.7 at 20,000, a tenth for twice the size. Short hunts made after the test (512 tests each, not registered
+  runs) gave 14.5, 11.3 and 7.2 a second at 15,000, 20,000 and 30,000 digits, all three with the same line `d =
+  21, length 2^14`: the table of two primes has a row of length 2^12 sized for 10,000 digits and the next one is
+  2^14, so sizes from about 10,500 to 25,900 digits run on a transform twice as long as they need. T68 takes
+  this up before anything is built for testing on both devices.
+- **Finds:** the card's three-minute hunt at 5,000 digits proved two twins, 707829629793·2^16568 ± 1 and
+  707883502383·2^16568 ± 1 (5,000 digits each, certificates written and checked again by the hunt). They were
+  made in a scratch folder for the timing and are not kept.
