@@ -255,6 +255,12 @@ Facts from `CHANGELOG.md`, `TESTS.md`, `LOG.md`, `research/spiral_cm_proof.md`, 
 - **Small points:** the 0.6.0 CHANGELOG says "a few of the smallest b" go to the processor; the user guide names
   them (b = 4 at n = 23 for `gfermat`; b = 3 from n = 12 and b = 4 from n = 19 for `cyclo-plus` and `cyclo`).
 
+- **After 1.1.0 (13 Dec 2026), for the software paper:** T67 (a processor hunt beside a card hunt gains 1.32,
+  0.98 and 1.19 at 5,000, 10,000 and 20,000 digits; two separate hunts starve the card's processor stages) and
+  T68 (four new rows of the card's table: 1.28 to 2.78 times the tests a second between 12,000 and 35,000 digits,
+  unchanged at 10,000 and 50,000). The card rates quoted for 1.1.0 at 9,999 and 50,000 digits and above stand; any
+  statement about sizes between them must use T68's figures. Not released.
+
 ## Rules for the paper and GitHub
 
 - Only measured results are reported as results; estimates are labelled.

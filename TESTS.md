@@ -4106,3 +4106,61 @@ the two. Both give the same rate within about a tenth.
   by the table's own tests, not timed here); the kinds of the other families, whose card arithmetic is separate;
   sizes above 37,000 digits; another card; a thorough tuning (a handful of splits per row, as for the rows from
   2^19 up).
+- **Result** (13 Dec 2026, 12:35 to 13:12 UTC, PC otherwise idle during the timed parts; `logs/t68.log`,
+  `results/stage2/t68_summary.json`).
+  - Step 1, microseconds per squaring per number (`kt bench`, median of three runs of 2,000 squarings, each
+    checked against GMP). Taken into the table: 2^12 with two primes at 21 bits, all 12 stages local, work group
+    256, batch 1,024: 0.238 at 12,000 digits (batch 512: 0.246; 2,048: 0.234; work group 128: 0.336). 2^12 with
+    three primes, the same split, batch 512: 0.426 at 15,000 digits (batch 256: 0.439; 1,024: 0.438; work group
+    128: 0.432). 2^13 with two primes, one outer pass of 3 stages and 10 local, work group 64, batch 256: 0.619
+    at 20,000 digits (batch 128: 0.645; 512: 0.735; work group 128: 0.662; 2 + 11 stages: 0.667 and 0.699; 1 + 12:
+    0.807; all 13 local: refused, the kernels would need 67,584 bytes of local memory). 2^13 with three primes,
+    the same split, batch 256: 0.962 at 30,000 digits (batch 128: 0.975; 512: 1.117; work group 128: 1.030;
+    2 + 11: 1.023; 1 + 12: 1.177). What these sizes took before, the row of 2^14 with two primes: 1.289 at
+    15,000 digits and 1.291 at 30,000. All four candidate rows were faster and went in. The table now takes, by
+    size: up to 10,465 digits 2^12 at 17 bits (unchanged), to 12,925 digits 2^12 at 21 bits, to 18,461 digits
+    2^12 with three primes, to 25,871 digits 2^13 with two primes, to 36,956 digits 2^13 with three primes, then
+    2^14 as before.
+  - Step 2, tests of K·2^m − 1 a second in the hunts, old build and new:
+
+    | size | tests | old | new | new ÷ old | primes old, new |
+    |---|---|---|---|---|---|
+    | 10,000 digits | 3,072 | 107.9 | 107.9 | 1.00 | 5, 5 |
+    | 12,000 digits | 512 | 18.8 | 52.3 | 2.78 | 2, 2 |
+    | 15,000 digits | 512 | 15.1 | 41.9 | 2.78 | 0, 0 |
+    | 20,000 digits | 512 | 11.3 | 22.3 | 1.97 | 0, 0 |
+    | 25,000 digits | 256 | 8.68 | 16.2 | 1.86 | 0, 0 |
+    | 30,000 digits | 256 | 7.41 | 9.51 | 1.28 | 0, 0 |
+    | 35,000 digits | 256 | 6.08 | 8.20 | 1.35 | 0, 0 |
+    | 50,000 digits | 128 | 4.19 | 4.18 | 1.00 | 0, 0 |
+
+  - Step 3: `kt selftest --device gpu` on the new build passed (14.8 s).
+  - Predictions: **1** met (sixteen runs, exit code 0, 11,008 checked tests, no failed check, the same number
+    of primes at every size). **2** met (2.78 and 1.97 at 15,000 and 20,000 digits; 2.78, 1.86, 1.28 and 1.35
+    at 12,000, 25,000, 30,000 and 35,000). **3** met (1.00 and 1.00). **4** met. The test passed.
+  - Deviations: the summary's field `arithmetic` is empty (the script looked for the hunt's line in the wrong
+    stream); which row a size takes is fixed by the table's own tests. Each candidate row was tuned at one size
+    only.
+  - Noted: at 12,000 digits the card's own calls took 5.3 s of the new build's 9.8 s of testing (27.0 of 27.2 s
+    in the old build). A run of 512 tests is one or two batches, whose preparing and judging on the processor
+    cannot overlap with the card's work as they do in a long hunt, so the new build's rates at the small sizes
+    are probably lower here than a long hunt's. Not measured.
+  - New tests in the suites: the table's choices between 10,000 and 60,000 digits and the bands of 2^12 and 2^13
+    (`arith.rs`); the four rows on the card for both signs, ten squarings and a product as the model and 500
+    squarings as GMP (`card_rows_of_2_12_and_2_13_equal_model`); 24 whole tests per row with the processor's
+    verdicts (`verdicts_equal_processor_at_the_rows_of_2_12_and_2_13`); and the card settings of the other
+    families at these two lengths pinned as they were (`the_small_levels_keep_their_settings`,
+    `the_small_lengths_keep_their_settings`).
+  - Known primes, added after the registered steps: hunts of the old build (length 2^14, with the list of single
+    primes on) found eight primes K·2^m − 1 at 12,999, 18,500 and 26,000 digits in 10,300 tests, each proved by
+    the Lucas–Lehmer–Riesel test: K = 761569761303, 761601688995, 760860049593 at m = 43,142; 761494240617,
+    761084134995, 761714749803 at m = 61,414; 760629540057, 761054875215 at m = 86,328. The new build's card test
+    passes all eight on its new rows and fails a neighbour of each, as the processor does
+    (`known_primes_pass_at_the_rows_of_2_12_and_2_13`). The primes are in that test; the hunts' folders were
+    scratch.
+  - Suites on the final source (13:15 to 13:40 UTC): kt-gpu unit tests 63 passed; `card_vs_model` 12, `hunts` 13,
+    `long_rows` 1, `whole_tests` 28 and `trial` 3 passed (the tests marked for long runs were not run; `trial`'s
+    rate test failed once while the card was shared with the search above and passed alone); kt-cli's
+    `gpu_commands` 34 passed; clippy without warnings. Not run again: the card suites of the other families
+    (their settings are pinned by the two tests above), kt-core's and the rest of kt-cli's suites (no source of
+    theirs changed).

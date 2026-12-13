@@ -226,20 +226,23 @@ pub fn card_takes(member: BaseMember, b: u64, n: u32) -> bool {
 }
 
 /// The card's arithmetic for level n with `primes` primes: the row of the table at length 2^(n+1) (its passes,
-/// local stages, work group and batch), or for length 2^13, where the table has none, one outer pass of 3 stages
-/// and 10 local stages (as the row of 2^14 with one stage fewer outside). None outside the card's levels, and for
-/// two primes above [`N_TWO_MAX`].
+/// local stages, work group and batch). At 2^12 and 2^13 the batch is the one this family had before the table got
+/// T68's rows for K·2^m ∓ 1 there (1024 and 64; those rows' batches were timed for K·2^m alone); the passes, local
+/// stages and work group are the same as before. None outside the card's levels, and for two primes above
+/// [`N_TWO_MAX`].
 pub fn base_arith_with(n: u32, primes: u32) -> Option<Arith> {
     if !(N_CARD_MIN..=N_CARD_MAX).contains(&n) || (primes == 2 && n > N_TWO_MAX) || !(2..=3).contains(&primes) {
         return None;
     }
     let len = 1usize << (n + 1);
     let all = rows(primes);
-    if let Some(a) = all.iter().find(|a| a.len == len) {
-        return Some(a.clone());
-    }
-    let r14 = all.iter().find(|a| a.len == 1 << 14)?;
-    Some(Arith { len, outer: vec![3], local: 10, lwg: 64, batch: 64, ..r14.clone() })
+    let a = all.iter().find(|a| a.len == len)?;
+    let batch = match n + 1 {
+        12 => 1024,
+        13 => 64,
+        _ => a.batch,
+    };
+    Some(Arith { batch, ..a.clone() })
 }
 
 /// The two-prime arithmetic of level n ([`base_arith_with`]); from n = [`N_TWO_MAX`] + 1 the three-prime one.
@@ -847,6 +850,19 @@ pub fn base_trial(card: &mut Card, member: BaseMember, b0: u64, n: u32, secs: f6
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// T68's rows of 2^12 and 2^13 were tuned for K·2^m ∓ 1; this family keeps the settings it had at those
+    /// lengths (levels 11 and 12): the batch its trial starts from is 1024 at 2^12 and 64 at 2^13, as before.
+    #[test]
+    fn the_small_levels_keep_their_settings() {
+        let got = |n, primes| base_arith_with(n, primes).map(|a| (a.primes, a.d, a.len, a.outer, a.local, a.lwg, a.batch));
+        assert_eq!(got(11, 2), Some((2, 17, 1 << 12, vec![], 12, 256, 1024)));
+        assert_eq!(got(11, 3), Some((3, 30, 1 << 12, vec![], 12, 256, 1024)));
+        assert_eq!(got(12, 2), Some((2, 21, 1 << 13, vec![3], 10, 64, 64)));
+        assert_eq!(got(12, 3), Some((3, 30, 1 << 13, vec![3], 10, 64, 64)));
+        assert_eq!(got(13, 2), Some((2, 21, 1 << 14, vec![4], 10, 64, 128)));
+        assert_eq!(got(13, 3), Some((3, 30, 1 << 14, vec![3], 11, 128, 128)));
+    }
 
     /// A part-filled batch gets the least of a few fixed lane counts that holds it, not the whole batch (1.0.0); one
     /// number one lane.

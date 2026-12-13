@@ -1,0 +1,24 @@
+== 12:48:35 10000 digits old: exit 0, 3072 tests in 28.5 s of testing (107.94 tests/s), 5 prime, twins [], checks 3072, failed 0; None
+== 12:49:46 10000 digits new: exit 0, 3072 tests in 28.5 s of testing (107.94 tests/s), 5 prime, twins [], checks 3072, failed 0; None
+== 12:49:46 10000 digits: the new build makes 1.00 times the old build's tests a second
+== 12:51:04 12000 digits old: exit 0, 512 tests in 27.2 s of testing (18.80 tests/s), 2 prime, twins [], checks 512, failed 0; None
+== 12:52:01 12000 digits new: exit 0, 512 tests in 9.8 s of testing (52.31 tests/s), 2 prime, twins [], checks 512, failed 0; None
+== 12:52:01 12000 digits: the new build makes 2.78 times the old build's tests a second
+== 12:53:18 15000 digits old: exit 0, 512 tests in 34.0 s of testing (15.06 tests/s), 0 prime, twins [], checks 512, failed 0; None
+== 12:54:17 15000 digits new: exit 0, 512 tests in 12.2 s of testing (41.93 tests/s), 0 prime, twins [], checks 512, failed 0; None
+== 12:54:17 15000 digits: the new build makes 2.78 times the old build's tests a second
+== 12:55:48 20000 digits old: exit 0, 512 tests in 45.2 s of testing (11.33 tests/s), 0 prime, twins [], checks 512, failed 0; None
+== 12:57:02 20000 digits new: exit 0, 512 tests in 22.9 s of testing (22.33 tests/s), 0 prime, twins [], checks 512, failed 0; None
+== 12:57:02 20000 digits: the new build makes 1.97 times the old build's tests a second
+== 12:58:26 25000 digits old: exit 0, 256 tests in 29.5 s of testing (8.68 tests/s), 0 prime, twins [], checks 256, failed 0; None
+== 12:59:35 25000 digits new: exit 0, 256 tests in 15.8 s of testing (16.16 tests/s), 0 prime, twins [], checks 256, failed 0; None
+== 12:59:35 25000 digits: the new build makes 1.86 times the old build's tests a second
+== 13:00:57 30000 digits old: exit 0, 256 tests in 34.5 s of testing (7.41 tests/s), 0 prime, twins [], checks 256, failed 0; None
+== 13:02:14 30000 digits new: exit 0, 256 tests in 26.9 s of testing (9.51 tests/s), 0 prime, twins [], checks 256, failed 0; None
+== 13:02:14 30000 digits: the new build makes 1.28 times the old build's tests a second
+== 13:03:52 35000 digits old: exit 0, 256 tests in 42.1 s of testing (6.08 tests/s), 0 prime, twins [], checks 256, failed 0; None
+== 13:05:19 35000 digits new: exit 0, 256 tests in 31.2 s of testing (8.20 tests/s), 0 prime, twins [], checks 256, failed 0; None
+== 13:05:19 35000 digits: the new build makes 1.35 times the old build's tests a second
+== 13:06:42 50000 digits old: exit 0, 128 tests in 30.6 s of testing (4.19 tests/s), 0 prime, twins [], checks 128, failed 0; None
+== 13:08:05 50000 digits new: exit 0, 128 tests in 30.6 s of testing (4.18 tests/s), 0 prime, twins [], checks 128, failed 0; None
+== 13:08:05 50000 digits: the new build makes 1.00 times the old build's tests a second

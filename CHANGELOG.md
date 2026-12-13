@@ -2,6 +2,19 @@
 
 Each version's section is also the text of its release on GitHub.
 
+## In work for 1.2 (not released)
+
+- **Hunts between 10,500 and 37,000 digits on the graphics card are 1.3 to 2.8 times as fast.** The card's size
+  table for K·2^m ∓ 1 had entries for 10,000 digits and for 50,000 digits and none between, so every size from
+  about 10,500 to 37,000 digits ran on a transform twice or four times as long as it needs. Four entries are
+  new: length 2^12 with two primes at 21 bits per digit (to about 12,900 digits), 2^12 with three primes (to
+  18,500), 2^13 with two primes (to 25,900) and 2^13 with three primes (to 37,000). Measured with twin hunts on
+  an RTX 4070, old build against new (T68): 52.3, 41.9, 22.3, 16.2, 9.51 and 8.20 tests per second at 12,000,
+  15,000, 20,000, 25,000, 30,000 and 35,000 digits, against 18.8, 15.1, 11.3, 8.68, 7.41 and 6.08; the same
+  rate as before at 10,000 and 50,000 digits; the same primes in the same tests; no failed check. All nine kinds
+  of K·2^m ± 1 share this table; only twins were timed. The other kinds' card arithmetic is unchanged. A hunt
+  started with an earlier version continues with the new entries: its record does not depend on them.
+
 ## 1.1.0
 
 13 December 2026. The second full release. New people start with the beginner's guide (`BEGINNERS_GUIDE.md`);

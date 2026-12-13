@@ -760,3 +760,51 @@ fn run_to_save_on(st: &dyn kt_core::device::StagedDevice, fs: &[Form], saves: us
     let file = PartFile { tag: "t".into(), start: 0, seconds: 1.0, forms: fs.to_vec(), part: last.unwrap() };
     PartFile::from_bytes(&file.bytes()).unwrap().part
 }
+
+/// The smallest m at which a 40-bit K gives `digits` digits.
+fn m_at(digits: u64) -> u32 {
+    let k = Integer::from(1u64 << 39);
+    let guess = ((digits as f64 - 12.0) / std::f64::consts::LOG10_2) as u32;
+    (guess.saturating_sub(64)..).find(|&m| Form { k: k.clone(), m }.digits() >= digits).unwrap()
+}
+
+/// T68's rows of 2^12 and 2^13 through the whole test, as the table takes them: at 12,000, 15,000, 20,000 and
+/// 30,000 digits the card's verdicts for 24 random candidates are the processor's, with no failed check.
+#[test]
+fn verdicts_equal_processor_at_the_rows_of_2_12_and_2_13() {
+    let Some(dev) = device() else { return };
+    for (i, (digits, primes, len_log)) in [(12_000u64, 2u32, 12u32), (15_000, 3, 12), (20_000, 2, 13), (30_000, 3, 13)].into_iter().enumerate() {
+        let m = m_at(digits);
+        let a = kt_gpu::arith_for(&Form { k: Integer::from(P10K), m }).expect("inside the table");
+        assert_eq!((a.primes, a.len), (primes, 1 << len_log), "{digits} digits: the table's row");
+        compare_with_processor(&dev, 680 + i as u64, 24, m);
+    }
+}
+
+/// Primes K·2^m − 1 at T68's rows, found on 13 Dec 2026 by hunts of the build before those rows (which tested these
+/// sizes at length 2^14) and proved by the Lucas–Lehmer–Riesel test: the card's test with the new rows passes each
+/// of them, and gives the processor's verdict for a neighbour of each.
+/// 12,999, 18,500 and 26,000 digits: three primes at 2^12, two primes at 2^13, three primes at 2^13.
+const T68_PRIMES: [(u32, &[u64], u32, u32); 3] = [
+    (43142, &[761569761303, 761601688995, 760860049593], 3, 12),
+    (61414, &[761494240617, 761084134995, 761714749803], 2, 13),
+    (86328, &[760629540057, 761054875215], 3, 13),
+];
+
+#[test]
+fn known_primes_pass_at_the_rows_of_2_12_and_2_13() {
+    let Some(dev) = device() else { return };
+    for (m, primes, row_primes, len_log) in T68_PRIMES {
+        let a = kt_gpu::arith_for(&Form { k: Integer::from(primes[0]), m }).expect("inside the table");
+        assert_eq!((a.primes, a.len), (row_primes, 1 << len_log), "m = {m}: the table's row");
+        let near: Vec<u64> = primes.iter().map(|&k| (1..).map(|i| k + 2 * i).find(|&n| no_3_or_5(n, m)).unwrap()).collect();
+        let (count, fs) = (primes.len(), forms(&[primes, near.as_slice()].concat(), m));
+        let t = std::time::Instant::now();
+        let r = dev.fermat(&fs).unwrap();
+        println!("m = {m}: {:?} in {:.1} s", verdicts(&r).iter().map(|v| v.probable_prime).collect::<Vec<_>>(), t.elapsed().as_secs_f64());
+        assert!(r[..count].iter().all(|(v, s)| v.probable_prime && v.base == 3 && s.gerbicz_checks == 1), "m = {m}: the known primes pass on the card");
+        assert_eq!(verdicts(&r[count..]), verdicts(&cpu().fermat(&fs[count..]).unwrap()), "m = {m}: the neighbours as the processor");
+        assert!(r[count..].iter().all(|(v, _)| !v.probable_prime), "m = {m}: the neighbours are composite");
+        assert_eq!(failures(&r), 0);
+    }
+}

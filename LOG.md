@@ -1713,3 +1713,27 @@ the release's list) and installed on this PC over 1.0.0. `kt --version` says 1.1
 its Start-menu entry are there; a twin hunt of 300 digits with `--keep-singles` by the installed program found
 861500095725·2^954 ∓ 1, listed 19 single primes, and `kt recheck` accepted its certificate (a check in a
 temporary folder, not kept).
+
+13 Dec 2026 (afternoon): the pause announced after 1.1.0 ended the same day; work on 1.2 began with the ideas
+on the rate of finds. **T67** (a twin hunt on the processor and one on the card, each alone and both at once):
+both at once made 1.32, 0.98 and 1.19 times the tests of the card alone at 5,000, 10,000 and 20,000 digits. At
+10,000 digits nothing was gained: the card's hunt spent a quarter of its time waiting for the processor, which
+the other hunt was using. So two separate hunts are no way to use both devices; one hunt that keeps threads
+for the card's stages is the design to build (planned, not built). T67's timing hunts proved two twins of
+5,000 digits on the way, 707829629793·2^16568 ± 1 and 707883502383·2^16568 ± 1 (scratch, not kept).
+
+The same test showed something larger. The card made 108 tests a second at 10,000 digits and 10.7 at 20,000.
+The cause: the card's size table for K·2^m ∓ 1 had a row of length 2^12 sized for 10,000 digits (17 bits per
+digit) and the next row was 2^14, so every size from about 10,500 to 37,000 digits ran on a transform twice or
+four times as long as it needs. This has been so since the table was first made (T49 tuned it at 10,000,
+50,000 and 100,448 digits, and no hunt between was ever timed). **T68** added four rows (2^12 at 21 bits, 2^12
+with three primes, 2^13 with two primes, 2^13 with three) and compared old build and new: 2.78, 2.78, 1.97,
+1.86, 1.28 and 1.35 times the tests a second at 12,000, 15,000, 20,000, 25,000, 30,000 and 35,000 digits, 1.00
+at 10,000 and 50,000, the same primes in the same tests, no failed check. A hunt begun with the old build was
+continued by the new one at 15,000 digits without complaint (128 tests each; the record does not depend on the
+row). Eight primes of 12,999 to 26,000 digits found by the old build (largest 761054875215·2^86328 − 1, 26,000
+digits) pass the new rows' test and are kept as a test. The card arithmetic of the other families reads the same table for its starting batch at these two
+lengths; it is held to what it was, by tests. Lesson: a table tuned at a few sizes should be checked for what
+the sizes between take. Left open by T68: at 12,000 digits the card's own calls took only 5.3 s of the 9.8 s
+of testing; the run was one or two batches, whose processor stages cannot overlap with the card's work as in a
+long hunt, so a long hunt's rate there is probably higher than the 52 a second measured.

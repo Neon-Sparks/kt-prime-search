@@ -634,3 +634,58 @@ fn card_three_prime_rows_equal_model() {
         println!("m = {m} ({digits} digits): {} as the model in {:.1} s", kt_gpu::trial::describe(&a), t.elapsed().as_secs_f64());
     }
 }
+
+/// T68's rows of 2^12 and 2^13 as the table takes them (12,000 digits: two primes at 21 bits, 2^12; 15,000: three
+/// primes, 2^12; 20,000: two primes, 2^13; 30,000: three primes, 2^13): for K·2^m − 1 and for K·2^m + 1, ten
+/// squarings and a product as the model word for word; for K·2^m − 1 also 500 squarings as GMP. K just below 2^47
+/// and random K, eight numbers per batch.
+#[test]
+fn card_rows_of_2_12_and_2_13_equal_model() {
+    let Some(mut card) = card() else { return };
+    let mut rng = Rng(68);
+    const STEPS: u32 = 500;
+    for (digits, primes, d, len_log) in [(12_000u64, 2u32, 21u32, 12u32), (15_000, 3, 30, 12), (20_000, 2, 21, 13), (30_000, 3, 30, 13)] {
+        let t = std::time::Instant::now();
+        let m = m_for(digits);
+        let ks: Vec<u64> = (0..LANES).map(|i| if i == 0 { (1 << K_BITS) - 1 } else { rng.k() }).collect();
+        let row = arith_for(&Form { k: Integer::from(ks[1]), m }).expect("inside the table");
+        assert_eq!((row.primes, row.d, row.len), (primes, d, 1 << len_log), "{digits} digits: the table's row");
+        let a = Arith { batch: LANES, ..row };
+        for plus in [false, true] {
+            let what = format!("{digits} digits, {}1", if plus { '+' } else { '-' });
+            let n = |k: u64| if plus { (Integer::from(k) << m) + 1u32 } else { modulus(k, m) };
+            card.load_signed(&a, &ks, m, plus).unwrap_or_else(|e| panic!("{what}: {e}"));
+            let x: Vec<Vec<u32>> = ks.iter().map(|&k| int_to_digits(&rng.below(&n(k)), a.d, a.len)).collect();
+            card.write(Slot::X, &x).unwrap();
+            card.square(Slot::X, 10).unwrap();
+            let mut want = x;
+            for _ in 0..10 {
+                want = want.iter().zip(&ks).map(|(z, &k)| model_square_signed(&a, k, m, plus, z)).collect();
+            }
+            assert_eq!(card.read(Slot::X).unwrap(), want, "{what}: 10 squarings");
+            let y: Vec<Vec<u32>> = ks.iter().map(|&k| int_to_digits(&rng.below(&n(k)), a.d, a.len)).collect();
+            card.write(Slot::D, &y).unwrap();
+            card.product(Slot::X, Slot::D).unwrap();
+            let want: Vec<Vec<u32>> =
+                want.iter().zip(&y).zip(&ks).map(|((x, y), &k)| model_product_signed(&a, k, m, plus, x, y)).collect();
+            assert_eq!(card.read(Slot::X).unwrap(), want, "{what}: a product");
+        }
+        // K·2^m − 1: many squarings as GMP, through the R-form.
+        let rbits = r_bits(&a, m);
+        card.load(&a, &ks, m).unwrap();
+        let starts: Vec<Integer> = ks.iter().map(|&k| rng.below(&modulus(k, m))).collect();
+        let lanes: Vec<Vec<u32>> =
+            starts.iter().zip(&ks).map(|(x, &k)| int_to_digits(&to_r_form(x, &modulus(k, m), rbits), a.d, a.len)).collect();
+        card.write(Slot::X, &lanes).unwrap();
+        card.square(Slot::X, STEPS).unwrap();
+        let got = card.read(Slot::X).unwrap();
+        let e = Integer::from(1) << STEPS;
+        for (i, (&k, x)) in ks.iter().zip(&starts).enumerate() {
+            let n = modulus(k, m);
+            let want = x.clone().pow_mod(&e, &n).unwrap();
+            let v = from_r_form(&(digits_to_int(&got[i], a.d) % &n), &n, rbits);
+            assert_eq!(v, want, "{digits} digits, lane {i}, K = {k}: x^(2^{STEPS}) differs from GMP");
+        }
+        println!("m = {m} ({digits} digits): {} as the model and GMP in {:.1} s", kt_gpu::trial::describe(&a), t.elapsed().as_secs_f64());
+    }
+}

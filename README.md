@@ -152,9 +152,18 @@ shutdown, and a launcher without a console window (on Windows a console window s
   best whole-PC rate: the six ran at three sizes together, and other numbers of copies or threads were not
   tried. The card's lead shrinks with size. From 200,000 digits a batch on the card is saved while it runs,
   so a hunt stopped in the middle of a batch continues from there.
+- **Sizes between 10,500 and 37,000 digits on the card, after 1.1.0** (T68, 13 Dec 2026; in the development
+  branch, not in a release yet): the card's size table had no entry between the one for 10,000 digits and the
+  one for 50,000, so these sizes ran on a transform twice or four times as long as they need. With four new
+  entries, twin hunts on the RTX 4070 made 52.3, 41.9, 22.3, 16.2, 9.51 and 8.20 tests per second at 12,000,
+  15,000, 20,000, 25,000, 30,000 and 35,000 digits, which is 2.78, 2.78, 1.97, 1.86, 1.28 and 1.35 times the
+  rate of the build before (18.8, 15.1, 11.3, 8.68, 7.41 and 6.08). At 10,000 and 50,000 digits, whose entries
+  did not change, the two builds made the same rate. Both builds found the same primes in the same tests, and no
+  check failed in 11,008 tests. These are short runs (128 to 3,072 tests a size) of one kind on one card; each
+  new entry was tuned at one size only.
 - **Three primes on the card** (T55): in some size bands (about 51,800 to 73,900, 103,600 to 147,900, 207,100
   to 295,900, 414,300 to 591,800, 828,600 to 1,183,700 and 1,657,200 to 2,367,400 digits, and above about 3.3
-  million) the card's arithmetic uses three primes at half the transform length, by itself. In the four bands below 600,000 digits a squaring took 63% to 75% of the two-prime time (timed
+  million; after 1.1.0 also about 12,900 to 18,500 and 25,900 to 37,000 digits, T68) the card's arithmetic uses three primes at half the transform length, by itself. In the four bands below 600,000 digits a squaring took 63% to 75% of the two-prime time (timed
   with `kt bench` at 60,000, 125,000, 250,000 and 500,000 digits); no hunt with three primes has been timed
   yet.
 - **Every kind of K·2^m ± 1 checked, in short runs** (T56, 10 Dec 2026): all nine were run to finds on the processor
@@ -319,6 +328,8 @@ about half the time (T62); a round of a `roof`, `gm-norm` or `gspiral` hunt on t
 time, or 0.7 of it for `gspiral`, at 10,000 digits (T63, T64); an option (a tick box in the window) to keep the
 single primes a hunt for pairs, triples or chains meets on its way; the program's icon; and a
 [beginner's guide](docs/BEGINNERS_GUIDE.md) in plain English (`CHANGELOG.md`).
+In work for 1.2 (the development branch, not released): the card's size table has entries for the sizes between
+10,500 and 37,000 digits, where hunts now make 1.3 to 2.8 times the tests per second (T68).
 Work on the project pauses after 1.1.0. Planned for the next version, when it resumes: the points left open by
 T58 and T59 (`TESTS.md`), more speed work on the card, sieving on the processor while the card tests, a
 certificate for each kept single prime made beside the tests (T66 says what it costs between them), a start of

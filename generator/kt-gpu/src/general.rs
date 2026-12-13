@@ -323,18 +323,24 @@ pub fn model_step(b: &Bound, nd: &[u32], npd: &[u32], x: &[u32], y: &[u32], f: u
 const SRC: &str = concat!(include_str!("kernels.cl"), "\n", include_str!("general.cl"));
 
 /// The transform's settings for length `len` with three primes: the table's row where it has one with an outer pass
-/// or wholly local up to 2^12; below 2^12 wholly local (one block, the local kernels reading the digits); at 2^13
-/// one outer pass of 3 stages and 10 local stages (as the base family's chain). None outside 32 to 2^24.
+/// or wholly local up to 2^12; below 2^12 wholly local (one block, the local kernels reading the digits). At 2^12
+/// and 2^13 the row's batch is the one this engine had before the table got T68's rows for K·2^m ∓ 1 there (1024
+/// and 1); the passes, local stages and work group are the same as before. None outside 32 to 2^24.
 pub fn general_arith(len: usize) -> Option<Arith> {
     if !len.is_power_of_two() || !(2 * D_MIN..=2 * D_MAX).contains(&len) {
         return None;
     }
     let all = rows(3);
     let r14 = all.iter().find(|a| a.len == 1 << 14)?.clone();
-    if let Some(a) = all.iter().find(|a| a.len == len && (!a.outer.is_empty() || a.local <= 12)) {
-        return Some(a.clone());
-    }
     let ll = len.trailing_zeros();
+    if let Some(a) = all.iter().find(|a| a.len == len && (!a.outer.is_empty() || a.local <= 12)) {
+        let batch = match ll {
+            12 => 1024,
+            13 => 1,
+            _ => a.batch,
+        };
+        return Some(Arith { batch, ..a.clone() });
+    }
     Some(if ll <= 12 {
         Arith { len, outer: vec![], local: ll, lwg: if ll >= 12 { 256 } else { 64 }, batch: 1, ..r14 }
     } else {
@@ -1713,6 +1719,17 @@ fn routed<T>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// T68's rows of 2^12 and 2^13 were tuned for K·2^m ∓ 1; this engine keeps the settings it had at those
+    /// lengths.
+    #[test]
+    fn the_small_lengths_keep_their_settings() {
+        let got = |len| general_arith(len).map(|a| (a.primes, a.d, a.len, a.outer, a.local, a.lwg, a.batch));
+        assert_eq!(got(1 << 11), Some((3, 30, 1 << 11, vec![], 11, 64, 1)));
+        assert_eq!(got(1 << 12), Some((3, 30, 1 << 12, vec![], 12, 256, 1024)));
+        assert_eq!(got(1 << 13), Some((3, 30, 1 << 13, vec![3], 10, 64, 1)));
+        assert_eq!(got(1 << 14), Some((3, 30, 1 << 14, vec![3], 11, 128, 128)));
+    }
 
     /// 1.1.0: the largest size the engine takes with a base is worked out once and kept. A hunt asks it for every
     /// number of every call (`GeneralCardDevice::takes`), and working it out takes about 25 ms (a limit of
