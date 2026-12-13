@@ -65,7 +65,7 @@ What it does not do:
 ## Install
 
 The downloads are on the repository's
-[Releases page](https://github.com/Neon-Sparks/kt-twin-prime-search/releases). Each release has a file
+[Releases page](https://github.com/Neon-Sparks/kt-prime-search/releases). Each release has a file
 `kt-<version>-SHA256SUMS.txt` with the SHA-256 of every download, so you can check a file before you use it.
 
 `kt` needs a 64-bit (x86-64) PC. Its fastest arithmetic on the processor needs a processor with AVX-512, or
@@ -120,7 +120,7 @@ its full path.
 The folder also holds this guide, `PROGRESS_JSON.md`, `CHANGELOG.md`, `LICENSE`, `recheck_cert.py` and
 `INSTALL.txt` (which also shows how to add a menu entry for the window). The program is built on GitHub's
 current Ubuntu image; on a much older distribution its C library may be too old, and then the program has to
-be built from source (see the repository, <https://github.com/Neon-Sparks/kt-twin-prime-search>).
+be built from source (see the repository, <https://github.com/Neon-Sparks/kt-prime-search>).
 
 The window on Linux opens in your default web browser through `xdg-open`, so a browser and `xdg-open` (part of
 most desktops) must be installed.
@@ -1416,7 +1416,7 @@ anyone:
 **Announcing a find is your own choice.** `kt` sends nothing anywhere, and nobody learns of your find unless
 you say so. Whether, when and where to announce it is up to you. If you want
 the author of `kt` to know, open an issue on the repository's
-[Issues page](https://github.com/Neon-Sparks/kt-twin-prime-search/issues) with the numbers, the size and the
+[Issues page](https://github.com/Neon-Sparks/kt-prime-search/issues) with the numbers, the size and the
 certificate. Please report failed checks and other problems there too, with the command and its output.
 
 ## Versions and updates
@@ -1432,4 +1432,4 @@ certificate. Please report failed checks and other problems there too, with the 
   old folder or into a new one. **On Linux**, stop hunts the same way before installing the new `kt` over the
   old one, then continue them.
 - If a resume is refused after an update, the message says why; a refused resume does not change the record.
-- To build from source, see the repository: <https://github.com/Neon-Sparks/kt-twin-prime-search>.
+- To build from source, see the repository: <https://github.com/Neon-Sparks/kt-prime-search>.

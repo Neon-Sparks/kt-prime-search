@@ -1,16 +1,16 @@
-# Log
 
-## 2026-12-06
+### 13 Dec 2026: the repository renamed to `kt-prime-search`
 
-- Project skeleton created (README, LOG, TESTS, LICENSE, requirements, `software/_paths.py`).
-- Prior-work check done (see `research/prior_work.md`): no search for the best k in kn² ± 1 twin pairs, and no
-  published table of such k, was found; only the general Bateman–Horn framework and N ± 1 proof methods.
-- Task 2: `software/kt_math.py` (family maths) and `tests/test_cpu.py` section 1 written; T1 passed (`SECTION 1 PASS`).
-- Task 3: `software/kt_gpu.py` (GPU engine: forced p^2 classes, square guard for p <= 251, kernels score, ksum,
-  brute) and section 2 of `tests/test_cpu.py`; T2 passed. Sieve 4.8-5.4 x 10^11 pairings/s on a 30-digit forced
-  layout; every k scored at 5.1 x 10^8 k/s (12 digits about 30 min on the card).
-- Task 4: `software/kt_digits.py` (size driver: configurations, combination order, checkpoints, STOP/PAUSE/RUNNING,
-  progress.json, ledger, count) and `software/kt_cpu.py` (processor-only scorer for --cpu); section 3 of
+- The author renamed the repository on GitHub from `kt-twin-prime-search` to `kt-prime-search` (the program now
+  searches twenty kinds, not only twins) and set its short description to match. GitHub redirects the old
+  address, so the links of the installed 1.0.0 and of the v1.0.0 downloads keep working.
+- The nine places that named the old address are changed: the README (1), the user guide (4), the installer's
+  script (3) and the window's page (1). They reach users with the next version. Entries of this log before today
+  keep the old name.
+- Also on 12 Dec, after the release, at the author's wish: a hunt for a twin of 100,000 digits (seed 762858690,
+  on the card, 1.08 tests/s in its trial) was started and stopped by them after 13.5 minutes, all of it sieve (to
+  2^40, 1,082,701 pairs left of 10^9); no test ran. The program's figure there: 21.7 million tests per twin.
+y scorer for --cpu); section 3 of
   `tests/test_cpu.py` and `tests/test_resume.py`; T3 passed. Every k: 10 digits 46 s, 11 digits 199 s (4.95e8 k/s),
   12 digits would be about 30 min, so EVERY_K_MAX = 11. Above that each size tries three configurations (the number
   j of primes = 3 mod 4 forced into k: the best j by a processor estimate and its neighbours; j is 0 or 1 at 12-16

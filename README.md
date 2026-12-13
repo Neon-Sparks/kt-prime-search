@@ -34,7 +34,7 @@ automatically on Windows and Linux, and its fastest arithmetic on the processor 
 ## Install
 
 Ready-made downloads (the newest is 1.0.0, the first full release; 0.2.0 to 0.7.0 were pre-releases) are on the
-[Releases page](https://github.com/Neon-Sparks/kt-twin-prime-search/releases): an installer and a zip for
+[Releases page](https://github.com/Neon-Sparks/kt-prime-search/releases): an installer and a zip for
 Windows, a tar.gz for Linux, and a file with the SHA-256 of each. The Windows installer adds a Start-menu entry
 **kt** that opens the window, and **kt command line** for typed commands. The
 [user guide](docs/USER_GUIDE.md) explains installing, the window, the kinds of prime, every command and option,
