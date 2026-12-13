@@ -3959,3 +3959,32 @@ Left as it is: at this size the trial of a sparse kind measures whole tests in s
 of tests in others (1.5 s), because its first estimate of a call lies near the three seconds that decide between
 the two. Both give the same rate within about a tenth.
 
+## T66: what it would cost a twin hunt to prove every single prime it meets
+
+- **Registered:** 13 Dec 2026, before any of its runs. Build: the working tree's release build (`v2` at
+  `ab4f5fc`). For the planned option of a twin hunt to keep the single primes it meets (K·2^m − 1 prime, K·2^m + 1
+  not): the hunt already decides each of them with the Lucas–Lehmer–Riesel test under checked arithmetic, so
+  writing them to a list costs nothing. The open question is a certificate for each: written and checked again
+  with GMP, as for a find. Run with the processor and the card otherwise idle, at the 65 W limit.
+- **Question:** how often does a twin hunt meet such a prime, how long does its proof with certificate take, and
+  what share of the hunt's testing time would the proofs be, on the processor and on the card?
+- **Method:** with `logs/t66.py`, at 3,000 and at 10,000 digits:
+  1. `kt hunt record --kind riesel --digits D --seed 66 --finds 5 --device cpu --progress json`: the session's
+     `proof_seconds` over its five finds is the seconds of one proof with certificate (as a hunt makes it); each
+     certificate is then given to `kt recheck`.
+  2. `kt hunt record --kind twin --digits D --seed 66 --max-tests N --device cpu` and the same with
+     `--device gpu`, N = 6,000 at 3,000 digits and 2,400 at 10,000 digits: from each record the tests of
+     K·2^m − 1, how many were prime, and the session's seconds of testing.
+  3. The share: primes met × seconds of one proof ÷ seconds of testing, for each device. This is the cost if the
+     proofs run one after the other inside the hunt, as a find's proof does today.
+- **Predictions** (each can fail):
+  1. Every run ends with exit code 0, no check fails, and `kt recheck` accepts all ten certificates.
+  2. A twin hunt meets one such prime per 100 to 300 tests at 3,000 digits and per 200 to 800 tests at 10,000
+     digits, the same count on the processor and on the card.
+  3. On the processor the proofs would be at most 5% of the testing time at both sizes.
+  4. On the card the share is larger than on the processor at both sizes, and at most 40% at 10,000 digits.
+- **Failure:** any prediction not met. Prediction 1 failing is a fault of the product.
+- **What it does not show:** larger sizes (the primes get rarer and each proof longer; the share is not
+  measured there); the other kinds with more than one member; a proof made on the processor while the card goes
+  on testing, which would hide part of the cost on a card hunt and is not built.
+
