@@ -3776,6 +3776,36 @@ steps for its first row, and over ten steps the reading of the result back weigh
 - **What it does not show:** primes of `cyclo-minus` (their N + 1 proof is not changed); the time of a find in a
   hunt, where the card's test comes before the proof; other sizes; machines with other numbers of cores.
 
+### Result (13 Dec 2026, 07:03 to 07:28 UTC)
+
+All three predictions were met. Lines in `logs/t62.log`, figures in `results/stage2/t62_summary.json`.
+
+| number | digits | old build, median | new build, median | new / old | witnesses, old | witnesses, new |
+|---|---|---|---|---|---|---|
+| 21088764^4096 − 21088764^2048 + 1 | 30,000 | 364.35 s | 185.22 s | 0.51 | 2:7 3:5 585799:2 | 2:7 3:11 585799:7 |
+| 4650^2048 + 1 | 7,511 | 14.24 s | 7.64 s | 0.54 | 2:7 3:2 5:2 31:2 | 2:7 3:11 5:7 31:7 |
+| 2558^2048 + 1 | 6,980 | 6.23 s | 4.57 s | 0.73 | 2:3 1279:2 | 2:3 1279:3 |
+
+1. Met: all fourteen runs said "prime, proven"; the new build's `kt recheck` accepted all fourteen
+   certificates, and `recheck_cert.py` the four it was given (one of each build of the two smaller numbers).
+2. Met: 0.51 against a bound of 0.70.
+3. Met: 0.54 and 0.73 against a bound of 1.05.
+
+What the witnesses show: the old order needed the bases 2 to 7 for the first two numbers (six full-length
+powers, among them the base 4, a square, which can never serve the prime 2) and 2 and 3 for the third; the new
+order needs two bases for the first two (7, then 11: 7 serves the primes 2 and 585799 but not 3) and one for the
+third. A witness is the first base in the order that serves its prime, so a certificate of the new build names
+other bases than one of the old build for the same number; both are proofs, and both builds' certificates pass
+both checkers.
+
+Of the 185 s for the 30,000-digit number, about 55 s are the re-check of the certificate (its powers side by
+side) and the rest the two bases' powers, one after the other. Trying the first two or three bases of the order
+side by side would take the second power's time out again; that is a further step, not built and not measured.
+
+One change to the registered method: the new build was run from a copy kept beside the old one (named by
+`KT_NEW`), because the working tree's build had moved on to further changes before the runs. The copy is the
+build of commit `5edff74` with the one change in `base_proof.rs`, as registered.
+
 ## T63: the rate of a `roof` and a `gm-norm` hunt on the card when one call's numbers share a chain
 
 - **Registered:** 13 Dec 2026, before any of its runs. Old build: the branch `v2` at commit `5edff74` (release
@@ -3804,3 +3834,51 @@ steps for its first row, and over ten steps the reading of the result back weigh
 - **Failure:** any prediction not met. Prediction 1 failing is a fault of the product.
 - **What it does not show:** other sizes; `em-norm` (its numbers are powers of 3; the same rule applies, not
   measured here); the time of a hunt's sieve and proofs; other cards.
+
+### Result (13 Dec 2026, 07:29 to 07:36 UTC)
+
+Three predictions met, one not. Lines in `logs/t63.log`, figures in `results/stage2/t63_summary.json`.
+
+| kind | old build, median s per 32 tests | new build | new / old | new build against its trial's promise |
+|---|---|---|---|---|
+| `roof` | 5.39 | 3.21 | 0.60 | 1.43 |
+| `gm-norm` | 7.07 | 3.27 | 0.46 | 1.41 |
+
+1. Met: all twelve runs ended with exit code 0 after 128 tests and 128 checks, none failed; no run found a
+   prime in its 128 tests, old or new.
+2. Met: 0.60 against a bound of 0.65.
+3. **Not met:** 1.43 against a bound of 1.3. The hunt still took more per 32 tests than its trial promises.
+4. Met: 0.46 against a bound of 1.05. `gm-norm` gained more than `roof`.
+
+A mistake in the method, mine: I took the record's `test_seconds` for the card's time. It is the wall time since
+the tests began. The record of the new build has the card's own time (`card_seconds`, new in 1.1): 9.60 s for
+the 128 tests of the first `roof` run, 2.40 s per call of 32, against the 2.30 s its trial promises (1.04). So the
+trial was right about the card, and the 0.8 s a round that remain are spent outside the card's call. Found
+afterwards with a throwaway timing (not registered, not kept): before each call the hunt asks the device, for
+each of the 32 numbers, whether it takes a number of that size, and each answer worked the same limit out again,
+about 25 ms each. T64 measures the hunt with that limit kept.
+
+## T64: a round of a `roof`, `gm-norm` and `gspiral` hunt on the card with the size limit kept
+
+- **Registered:** 13 Dec 2026, before any of its runs. Old build: T63's new build (a copy kept outside the
+  repository, named by `KT_OLD`). New build: the working tree's release build, which differs from it in one
+  place that these hunts use: `largest_bits` in `kt-gpu/src/general.rs` keeps its answer for a base and digit
+  size, where before it made a limit of 190 million bits at every call (about 25 ms; a hunt of the sparse or
+  spiral family asks once per number before each call to the card). Run with the processor and the card
+  otherwise idle, at the 65 W limit.
+- **Question:** how much shorter is a round of 32 tests, and does the hunt then keep what its trial promises?
+- **Method:** as T63, with `logs/t64.py`: `kt hunt record --kind <kind> --digits 10000 --seed 61 --device gpu
+  --batch 32 --max-tests 128 --progress json` for `roof`, `gm-norm` and `gspiral`, in the order old, new, three
+  times each. From each record: `test_seconds` over the tests, times 32 (the wall seconds of a round of 32, all
+  of the hunt's work in it), `card_seconds` the same way (the card's calls alone), the tests, checks, failed
+  checks and finds; from the `trial` event the promised seconds per 32.
+- **Predictions** (each can fail):
+  1. Every run ends with exit code 0 and no failed check, and old and new make the same tests and finds.
+  2. `roof`: the new build's median wall seconds per 32 are at most 0.85 times the old build's.
+  3. `roof`, new build: the wall seconds per 32 are at most 1.15 times what its trial promises.
+  4. `gm-norm`: at most 0.85 times the old build's.
+  5. `gspiral`: at most 0.95 times the old build's. (Its loop asks the same question per number; I do not know
+     what share of its round that is.)
+- **Failure:** any prediction not met. Prediction 1 failing is a fault of the product.
+- **What it does not show:** other sizes (the 25 ms do not grow with the size of the numbers, so the share
+  falls as the tests get longer); other cards and processors.

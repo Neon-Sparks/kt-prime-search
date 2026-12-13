@@ -16,7 +16,8 @@ import subprocess
 import sys
 import time
 
-NEW = os.path.abspath(os.path.join("generator", "target", "release", "kt.exe"))
+# The new build: a copy named by KT_NEW where set (the working tree moved on before the runs), else the tree's build.
+NEW = os.environ.get("KT_NEW") or os.path.abspath(os.path.join("generator", "target", "release", "kt.exe"))
 PATH_RE = re.compile(r"[A-Za-z]:[/\\][^ ;,)\"]*")
 CASES = [("cyclo-plus", 21088764, 12, 2, False), ("gfermat", 4650, 11, 3, True), ("gfermat", 2558, 11, 3, True)]
 

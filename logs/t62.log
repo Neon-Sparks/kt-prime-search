@@ -1,0 +1,23 @@
+== 07:09:53 cyclo-plus b=21088764 n=12 old run 1: exit 0, 364.50 s, verdict: prime, proven; certificate <pat; witnesses 2:7 3:5 585799:2; kt recheck exit 0 in 59.7 s
+== 07:13:53 cyclo-plus b=21088764 n=12 new run 1: exit 0, 185.06 s, verdict: prime, proven; certificate <pat; witnesses 2:7 3:11 585799:7; kt recheck exit 0 in 55.1 s
+== 07:20:57 cyclo-plus b=21088764 n=12 old run 2: exit 0, 364.19 s, verdict: prime, proven; certificate <pat; witnesses 2:7 3:5 585799:2; kt recheck exit 0 in 59.7 s
+== 07:24:58 cyclo-plus b=21088764 n=12 new run 2: exit 0, 185.37 s, verdict: prime, proven; certificate <pat; witnesses 2:7 3:11 585799:7; kt recheck exit 0 in 55.2 s
+== 07:24:58 cyclo-plus b=21088764: median old 364.35 s, new 185.22 s, new/old 0.51
+== 07:25:14 gfermat b=4650 n=11 old run 1: exit 0, 14.16 s, verdict: prime, proven; certificate <pat; witnesses 2:7 3:2 5:2 31:2; kt recheck exit 0 in 2.3 s
+== 07:25:27 gfermat b=4650 old: recheck_cert.py exit 0 in 13.1 s
+== 07:25:37 gfermat b=4650 n=11 new run 1: exit 0, 7.64 s, verdict: prime, proven; certificate <pat; witnesses 2:7 3:11 5:7 31:7; kt recheck exit 0 in 2.5 s
+== 07:25:51 gfermat b=4650 new: recheck_cert.py exit 0 in 13.9 s
+== 07:26:08 gfermat b=4650 n=11 old run 2: exit 0, 14.24 s, verdict: prime, proven; certificate <pat; witnesses 2:7 3:2 5:2 31:2; kt recheck exit 0 in 2.3 s
+== 07:26:18 gfermat b=4650 n=11 new run 2: exit 0, 7.77 s, verdict: prime, proven; certificate <pat; witnesses 2:7 3:11 5:7 31:7; kt recheck exit 0 in 2.5 s
+== 07:26:35 gfermat b=4650 n=11 old run 3: exit 0, 14.46 s, verdict: prime, proven; certificate <pat; witnesses 2:7 3:2 5:2 31:2; kt recheck exit 0 in 2.6 s
+== 07:26:45 gfermat b=4650 n=11 new run 3: exit 0, 7.58 s, verdict: prime, proven; certificate <pat; witnesses 2:7 3:11 5:7 31:7; kt recheck exit 0 in 2.4 s
+== 07:26:45 gfermat b=4650: median old 14.24 s, new 7.64 s, new/old 0.54
+== 07:26:53 gfermat b=2558 n=11 old run 1: exit 0, 6.18 s, verdict: prime, proven; certificate <pat; witnesses 2:3 1279:2; kt recheck exit 0 in 2.0 s
+== 07:26:59 gfermat b=2558 old: recheck_cert.py exit 0 in 5.8 s
+== 07:27:05 gfermat b=2558 n=11 new run 1: exit 0, 4.57 s, verdict: prime, proven; certificate <pat; witnesses 2:3 1279:3; kt recheck exit 0 in 1.8 s
+== 07:27:11 gfermat b=2558 new: recheck_cert.py exit 0 in 6.0 s
+== 07:27:20 gfermat b=2558 n=11 old run 2: exit 0, 6.23 s, verdict: prime, proven; certificate <pat; witnesses 2:3 1279:2; kt recheck exit 0 in 2.0 s
+== 07:27:26 gfermat b=2558 n=11 new run 2: exit 0, 4.52 s, verdict: prime, proven; certificate <pat; witnesses 2:3 1279:3; kt recheck exit 0 in 1.7 s
+== 07:27:34 gfermat b=2558 n=11 old run 3: exit 0, 6.34 s, verdict: prime, proven; certificate <pat; witnesses 2:3 1279:2; kt recheck exit 0 in 1.6 s
+== 07:27:41 gfermat b=2558 n=11 new run 3: exit 0, 5.11 s, verdict: prime, proven; certificate <pat; witnesses 2:3 1279:3; kt recheck exit 0 in 1.8 s
+== 07:27:41 gfermat b=2558: median old 6.23 s, new 4.57 s, new/old 0.73
