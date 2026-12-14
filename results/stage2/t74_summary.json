@@ -1,0 +1,198 @@
+{
+ "20000": {
+  "order": {
+   "exit": 0,
+   "tests": 8192,
+   "testing_seconds": 352.3597768,
+   "rate": 23.248964664459397,
+   "proof_seconds": 0.0,
+   "whole_seconds": 430.64989161491394,
+   "before_and_after_tests": 78.29011481491392,
+   "sieve_done_at": 78.11650705337524,
+   "card_seconds": 351.2438661,
+   "minus_primes": 11,
+   "checks": 8192,
+   "failed_checks": 0,
+   "twins": [],
+   "m": 66396,
+   "depth": 4294967296,
+   "survivors": 1692296,
+   "expected": 1358762.4004890488,
+   "depth_at_first_test": 4294967296,
+   "expected_at_first_test": 1358762.4004890488,
+   "stages": [
+    {
+     "from_p": 3,
+     "to_p": 4294967296,
+     "removed": 998307704,
+     "seconds": 72.344322,
+     "threads": 12,
+     "thread_seconds_per_removed": 8.696034905085738e-07,
+     "survivors": 1692296,
+     "value_factor": null
+    }
+   ],
+   "deeper": [],
+   "order": "hash",
+   "status": "test cap",
+   "stopped": "test cap",
+   "beyond_card_seconds": 1.115910700000029
+  },
+  "on": {
+   "exit": 0,
+   "tests": 8192,
+   "testing_seconds": 359.0014212,
+   "rate": 22.818851169495037,
+   "proof_seconds": 0.0,
+   "whole_seconds": 436.0724067687988,
+   "before_and_after_tests": 77.07098556879885,
+   "sieve_done_at": 76.91540431976318,
+   "card_seconds": 350.4244126,
+   "minus_primes": 14,
+   "checks": 8192,
+   "failed_checks": 0,
+   "twins": [],
+   "m": 66396,
+   "depth": 274877906944,
+   "survivors": 1199510,
+   "expected": 963554.5000697959,
+   "depth_at_first_test": 4294967296,
+   "expected_at_first_test": 1358762.4004890488,
+   "stages": [
+    {
+     "from_p": 3,
+     "to_p": 4294967296,
+     "removed": 998307704,
+     "seconds": 71.5318182,
+     "threads": 12,
+     "thread_seconds_per_removed": 8.598369169752496e-07,
+     "survivors": 1692296,
+     "value_factor": null
+    },
+    {
+     "from_p": 4294967296,
+     "to_p": 8589934592,
+     "removed": 100732,
+     "seconds": 4.7089168,
+     "threads": 12,
+     "thread_seconds_per_removed": 0.0005609637612675217,
+     "survivors": 1591564,
+     "value_factor": null
+    },
+    {
+     "from_p": 8589934592,
+     "to_p": 17179869184,
+     "removed": 92332,
+     "seconds": 5.6858052,
+     "threads": 12,
+     "thread_seconds_per_removed": 0.0007389600831780963,
+     "survivors": 1499232,
+     "value_factor": null
+    },
+    {
+     "from_p": 17179869184,
+     "to_p": 34359738368,
+     "removed": 84443,
+     "seconds": 11.6496228,
+     "threads": 12,
+     "thread_seconds_per_removed": 0.0016555010314650116,
+     "survivors": 1414789,
+     "value_factor": null
+    },
+    {
+     "from_p": 34359738368,
+     "to_p": 68719476736,
+     "removed": 77878,
+     "seconds": 24.8373236,
+     "threads": 12,
+     "thread_seconds_per_removed": 0.0038271127044865044,
+     "survivors": 1336911,
+     "value_factor": null
+    },
+    {
+     "from_p": 68719476736,
+     "to_p": 137438953472,
+     "removed": 71292,
+     "seconds": 54.0524879,
+     "threads": 12,
+     "thread_seconds_per_removed": 0.009098213751893621,
+     "survivors": 1265619,
+     "value_factor": null
+    },
+    {
+     "from_p": 137438953472,
+     "to_p": 274877906944,
+     "removed": 66109,
+     "seconds": 124.1048876,
+     "threads": 12,
+     "thread_seconds_per_removed": 0.022527320806546763,
+     "survivors": 1199510,
+     "value_factor": null
+    }
+   ],
+   "deeper": [
+    {
+     "at": 112.00056838989258,
+     "index": 512,
+     "depth": 17179869184,
+     "survivors": 1499232,
+     "to_test": 1498787,
+     "removed_untested": 192997,
+     "expected_tests_per_find": 1203609.6004332053,
+     "stages": 2,
+     "seconds": 10.394722
+    },
+    {
+     "at": 149.14975094795227,
+     "index": 1280,
+     "depth": 34359738368,
+     "survivors": 1414789,
+     "to_test": 1413632,
+     "removed_untested": 84387,
+     "expected_tests_per_find": 1135814.4474292125,
+     "stages": 1,
+     "seconds": 11.6496228
+    },
+    {
+     "at": 177.87822008132935,
+     "index": 2048,
+     "depth": 68719476736,
+     "survivors": 1336911,
+     "to_test": 1335087,
+     "removed_untested": 77777,
+     "expected_tests_per_find": 1073590.0448308531,
+     "stages": 1,
+     "seconds": 24.8373236
+    },
+    {
+     "at": 250.21876072883606,
+     "index": 3328,
+     "depth": 137438953472,
+     "survivors": 1265619,
+     "to_test": 1262675,
+     "removed_untested": 71132,
+     "expected_tests_per_find": 1016342.3653037145,
+     "stages": 1,
+     "seconds": 54.0524879
+    },
+    {
+     "at": 353.02900552749634,
+     "index": 6144,
+     "depth": 274877906944,
+     "survivors": 1199510,
+     "to_test": 1194055,
+     "removed_untested": 65804,
+     "expected_tests_per_find": 963554.5000697959,
+     "stages": 1,
+     "seconds": 124.1048876
+    }
+   ],
+   "order": "hash",
+   "status": "test cap",
+   "stopped": "test cap",
+   "beyond_card_seconds": 8.5770086
+  },
+  "counts_ok": true,
+  "on_over_order": 0.9814996710102161
+ }
+}

@@ -4,6 +4,13 @@ Each version's section is also the text of its release on GitHub.
 
 ## In work for 1.3 (not released)
 
+- **The card no longer waits for the processor after a probable prime.** When the card finds a probable prime,
+  the processor tests it (and for a twin its partner) with GMP. At large sizes that takes longer than one batch
+  on the card, and the card stood still until it was done. These tests now run on a thread of their own, and
+  the results are still applied in test order. Measured in one pair of twin hunts at 20,000 digits (T73 before,
+  T74 after, the same 8,192 tests): 23.25 tests a second against 21.67, 1.073 times. At 5,000 digits these
+  tests are short and nothing changes.
+
 - **An option that lets the processor sieve on while the graphics card tests** (`kt hunt record
   --background-sieve on`, for a new tag of a K·2^m ± 1 kind on the card; off by default). The first sieve of a
   window stops at the depth rule's bound, or at 2^40; after that the processor has little to do on a card hunt.
@@ -17,7 +24,8 @@ Each version's section is also the text of its release on GitHub.
   background stage takes 1.1 to 2.2 times as long as the same stage before the tests. A third measurement in one
   test order for both (T73, failed): at 20,000 digits the hunt with the option made 0.712 of the rate without
   it, because the processor's tests after a −1 prime, which the card waits for, are slowed by the sieve; at
-  5,000 digits a hunt begun at 2^32 took seven stages to 2^39 at 1.038 of the rate. Not measured: the gain
+  5,000 digits a hunt begun at 2^32 took seven stages to 2^39 at 1.038 of the rate. After the change above
+  (T74, all predictions met) the hunt with the option makes 0.981 of the rate without it at 20,000 digits. Not measured: the gain
   over a whole window. Windows sets the thread priority; other systems do not yet.
 
 ## 1.2.0

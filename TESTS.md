@@ -4667,3 +4667,27 @@ the two. Both give the same rate within about a tenth.
 - **What it does not show:** other sizes (at 5,000 digits these tests are short; at larger sizes they are longer
   against a batch, and four batches may not be enough); hunts that meet twins often; other kinds; the
   processor's test order; another card, processor or system; power drawn.
+- **Result** (14 Dec 2026, 05:47 to 06:02 UTC, PC otherwise idle; `logs/t74.log`,
+  `results/stage2/t74_summary.json`; build `99267e1`): **all four predictions met.**
+
+  | twin hunt, 20,000 digits, RTX 4070, 12 threads, start depth 2^32, 8,192 tests | tests/s | card's own seconds | testing beyond them | −1 primes | takings |
+  |---|---|---|---|---|---|
+  | `order`, T73 (before the change) | 21.67 | 352.6 | 25.4 s | 11 | |
+  | `order`, T74 | 23.25 | 351.2 | 1.1 s | 11 | |
+  | `on`, T73 (before the change) | 15.43 | 352.9 | 177.9 s | 14 | 6, to 2^39 |
+  | `on`, T74 | 22.82 | 350.4 | 8.6 s | 14 | 5, to 2^38 |
+
+  1. Met: the `order` hunt's testing took 0.3% more than the card's own seconds (bound 2%), 23.25 tests a second
+     (bound 22.7). Against T73's same hunt: 1.073 times the rate.
+  2. Met: the `on` hunt made 0.981 of the rate of the `order` hunt (bound 0.97; T73: 0.712).
+  3. Met: both exit code 0; 16,384 checks, none failed; 11 −1 primes in the `order` hunt as in T73, 14 in the
+     `on` hunt.
+  4. Met: the survivors after each stage are T71's (2^33 to 2^37), and all five takings are at the position the
+     count gives.
+  So the cause T73 named is the cause: with the processor's tests of a probable prime off the stage that judges
+  the card's batches, the wait is gone, without the background sieve (25.4 s to 1.1 s) and with it (177.9 s to
+  8.6 s). No twin; the largest primes met are −1 primes of 20,000 digits, which the hunt does not keep.
+  **What is still not shown for the background sieve:** a gain. In these 8,192 tests it cost 1.9% of the rate
+  and removed 29% of the window's survivors (to 2^38); what that is worth is the formula's figure (expected
+  tests per twin 963,555 against 1,358,762) and T73's reckoning at 5,000 digits (0.908), not a window run to
+  its end.

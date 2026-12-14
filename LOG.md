@@ -2019,3 +2019,22 @@ wait }>`), which no command sets yet.
 - All survivor counts equal T71's; all 13 takings at the position the count gives; no failed check in 409,600.
 - One card test of the command line (`auto_small_newer_hunts_take_the_processor`) failed once in a full run of
   its suite and passed alone and in the next full run: it rests on a timed choice. Not looked into yet.
+
+## 14 Dec 2026: H7 built; T74, all predictions met
+
+- H7: in the staged loop the processor's tests of a batch's probable primes (`follow_up`) run on a thread of
+  their own for each batch that has one; the hunt's thread waits for the results in test order; up to four
+  judged batches wait behind (`JUDGED_AHEAD`). Test first: `follow_up_does_not_hold_up_the_device` (a two-second
+  delay in the first batch; before the change the three batches after it ran 2.0 s later, now at once; the
+  record equals the one without the delay).
+- T74 (`TESTS.md`), 20,000 digits, 8,192 tests, same order: without the background sieve 23.25 tests a second
+  (T73: 21.67; 1.073 times), the wait beyond the card's own work 1.1 s (T73: 25.4 s). With the background sieve
+  22.82, that is 0.981 of the hunt without it (T73: 0.712), the wait 8.6 s (T73: 177.9 s).
+- The background sieve now keeps the rate in the same test order at 20,000 digits and at 5,000 digits (T73:
+  1.038). It stays off by default and unreleased: its gain over a whole window is a reckoning (0.908 of the
+  window's time at 5,000 digits), not a run; the rule for when a stage is worth sieving, the window's setting
+  and the guides are not done.
+- An audit of the public texts changed since `main` by a separate reader: three figures and four stale
+  statements corrected (TESTS.md T71 and T73, LOG.md, the ideas file's H6 and H7 rows and "The choice", the
+  option's help text). No personal details found.
+- Suites on the build with H7: kt-core 387 passed; kt-cli 66, 19, 35, 12, 1, 1; kt-gpu all files passed.

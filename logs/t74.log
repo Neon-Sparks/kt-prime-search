@@ -1,0 +1,28 @@
+== 05:55:08 20000 digits order: exit 0, 8192 tests in 352.4 s of testing (23.25 tests/s), card 351.2438661 s, whole run 430.6 s (78.3 s outside the tests, sieve done at 78.1 s), 11 prime, twins [], checks 8192, failed 0, depth 2^32.00, 1692296 survivors, 1358762 expected tests per twin, test cap
+== 05:55:08    stage 3 to 2^32.00: 72.34 s on 12 threads, 998307704 removed, 1692296 survivors
+== 05:55:08    testing beyond the card's own seconds: 1.12 s, 11 -1 prime(s), 0.10 s each
+== 06:02:24 20000 digits on: exit 0, 8192 tests in 359.0 s of testing (22.82 tests/s), card 350.4244126 s, whole run 436.1 s (77.1 s outside the tests, sieve done at 76.9 s), 14 prime, twins [], checks 8192, failed 0, depth 2^38.00, 1199510 survivors, 963555 expected tests per twin, test cap
+== 06:02:24    at 112.0 s, position 512, a deeper sieve taken: to 2^34 (2 stage(s), 10.4 s), 1499232 survivors, 1498787 of them still to test (192997 removed), 1203610 expected
+== 06:02:24    at 149.1 s, position 1280, a deeper sieve taken: to 2^35 (1 stage(s), 11.6 s), 1414789 survivors, 1413632 of them still to test (84387 removed), 1135814 expected
+== 06:02:24    at 177.9 s, position 2048, a deeper sieve taken: to 2^36 (1 stage(s), 24.8 s), 1336911 survivors, 1335087 of them still to test (77777 removed), 1073590 expected
+== 06:02:24    at 250.2 s, position 3328, a deeper sieve taken: to 2^37 (1 stage(s), 54.1 s), 1265619 survivors, 1262675 of them still to test (71132 removed), 1016342 expected
+== 06:02:24    at 353.0 s, position 6144, a deeper sieve taken: to 2^38 (1 stage(s), 124.1 s), 1199510 survivors, 1194055 of them still to test (65804 removed), 963555 expected
+== 06:02:24    stage 3 to 2^32.00: 71.53 s on 12 threads, 998307704 removed, 1692296 survivors
+== 06:02:24    stage 4294967296 to 2^33.00: 4.71 s on 12 threads, 100732 removed, 1591564 survivors
+== 06:02:24    stage 8589934592 to 2^34.00: 5.69 s on 12 threads, 92332 removed, 1499232 survivors
+== 06:02:24    stage 17179869184 to 2^35.00: 11.65 s on 12 threads, 84443 removed, 1414789 survivors
+== 06:02:24    stage 34359738368 to 2^36.00: 24.84 s on 12 threads, 77878 removed, 1336911 survivors
+== 06:02:24    stage 68719476736 to 2^37.00: 54.05 s on 12 threads, 71292 removed, 1265619 survivors
+== 06:02:24    stage 137438953472 to 2^38.00: 124.10 s on 12 threads, 66109 removed, 1199510 survivors
+== 06:02:24    testing beyond the card's own seconds: 8.58 s, 14 -1 prime(s), 0.61 s each
+== 06:02:24    stage to 2^33: 1591564 survivors, T71 1591564 (equal); 4.71 s on 12 threads, 1.55 times the foreground stage (3.03 s)
+== 06:02:24    stage to 2^34: 1499232 survivors, T71 1499232 (equal); 5.69 s on 12 threads, 1.06 times the foreground stage (5.37 s)
+== 06:02:24    stage to 2^35: 1414789 survivors, T71 1414789 (equal); 11.65 s on 12 threads, 0.85 times the foreground stage (13.72 s)
+== 06:02:24    stage to 2^36: 1336911 survivors, T71 1336911 (equal); 24.84 s on 12 threads, 1.18 times the foreground stage (21.03 s)
+== 06:02:24    stage to 2^37: 1265619 survivors, T71 1265619 (equal); 54.05 s on 12 threads, 0.96 times the foreground stage (56.34 s)
+== 06:02:24    taking at position 512: by count 512 (equal)
+== 06:02:24    taking at position 1280: by count 1280 (equal)
+== 06:02:24    taking at position 2048: by count 2048 (equal)
+== 06:02:24    taking at position 3328: by count 3328 (equal)
+== 06:02:24    taking at position 6144: by count 6144 (equal)
+== 06:02:24 20000 digits: on makes 0.981 of the tests a second of the same order without the sieve; -1 primes 14 against 11
