@@ -3923,7 +3923,9 @@ fn hunt_locked(
             continue;
         }
         // The background sieve of this window.
-        if let Some(d) = cfg.deepen.as_ref().filter(|_| hashed && staged.is_some() && left_behind.is_none() && deepener.is_none()) {
+        // (None where the cap leaves no stage to sieve: the hash order alone was asked for.)
+        let wanted = cfg.deepen.as_ref().filter(|d| rec.window_depth().checked_mul(2).is_some_and(|t| t <= d.cap));
+        if let Some(d) = wanted.filter(|_| hashed && staged.is_some() && left_behind.is_none() && deepener.is_none()) {
             let stages = rec.windows.last().map_or(&rec.sieve_stages, |w| &w.sieve_stages);
             let last = stages.last().cloned().unwrap_or_else(|| StageRec {
                 from_p: 3,

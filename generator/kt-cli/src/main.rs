@@ -683,8 +683,9 @@ struct HuntOpts {
     /// keep their rate. Each stage is sieved only when it is expected to save more
     /// test time than a quarter of its own time and to end before the window's tests do. On the processor, in family
     /// mode and for a tag made without it, the option does nothing, and one line says so; the kinds of the other
-    /// families refuse it. off (default): the window is sieved before its tests only.
-    #[arg(long, value_parser = ["on", "off"], default_value = "off")]
+    /// families refuse it. off (default): the window is sieved before its tests only. order: the test order of on
+    /// and no background sieve (for measurements: the same tests in the same order with and without the sieve).
+    #[arg(long, value_parser = ["on", "off", "order"], default_value = "off")]
     background_sieve: String,
     /// With --background-sieve on: the threads of the background sieve (default: the hunt's threads).
     #[arg(long, value_parser = clap::value_parser!(u64).range(1..))]
@@ -1675,10 +1676,10 @@ fn keep_singles(o: &HuntOpts, members: usize) -> Result<bool, String> {
 }
 
 /// The background sieve the options ask for (`--background-sieve on`), on `threads` threads unless
-/// `--sieve-threads` names another number.
+/// `--sieve-threads` names another number. `order`: its test order with a cap no stage is under, so none is sieved.
 fn deepen_of(o: &HuntOpts, threads: usize) -> Option<search::Deepen> {
-    (o.background_sieve == "on").then(|| search::Deepen {
-        cap: search::DEEPEN_CAP,
+    (o.background_sieve != "off").then(|| search::Deepen {
+        cap: if o.background_sieve == "on" { search::DEEPEN_CAP } else { 0 },
         threads: o.sieve_threads.map_or(threads, |n| n as usize),
         wait: false,
     })
@@ -1686,7 +1687,7 @@ fn deepen_of(o: &HuntOpts, threads: usize) -> Option<search::Deepen> {
 
 /// The kinds of the base, sparse and spiral families have no sieve of K to deepen: the option is refused.
 fn no_background_sieve(o: &HuntOpts, kind: &str) -> Result<(), String> {
-    if o.background_sieve == "on" {
+    if o.background_sieve != "off" {
         return Err(format!("--background-sieve on applies to the K*2^m kinds (twin, riesel, proth, ...), not to kind {kind}"));
     }
     Ok(())
@@ -3058,6 +3059,11 @@ mod tests {
         assert_eq!((d.cap, d.threads, d.wait), (kt_core::search::DEEPEN_CAP, 12, false));
         let d = deepen_of(&opts(&["--background-sieve", "on", "--sieve-threads", "5"]), 12).unwrap();
         assert_eq!(d.threads, 5);
+        // order: the test order of the background sieve and no stage of it (a cap no stage is under).
+        let d = deepen_of(&opts(&["--background-sieve", "order"]), 12).unwrap();
+        assert_eq!((d.cap, d.wait), (0, false));
+        assert!(no_background_sieve(&opts(&["--background-sieve", "order"]), "gfermat").is_err());
+        assert!(no_background_sieve(&opts(&[]), "gfermat").is_ok());
         assert!(Cli::try_parse_from(["kt", "hunt", "record", "--digits", "300", "--background-sieve", "maybe"]).is_err());
         assert!(Cli::try_parse_from(["kt", "hunt", "record", "--digits", "300", "--sieve-threads", "0"]).is_err());
     }

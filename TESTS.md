@@ -4569,3 +4569,42 @@ the two. Both give the same rate within about a tenth.
   stage times that are longer at the lowest priority.
   **Found on the way** (not part of this test): at 20,000 digits the processor's tests after a −1 prime hold up
   the card's stages by about 3 to 5 s each, with or without the background sieve (idea H7).
+
+## T73: the background sieve against the same test order without it; a hunt that takes many stages
+
+- **Registered:** 14 Dec 2026, before any timed run of the build. Build: `v2` with one more value of the option,
+  `--background-sieve order`: the test order of `on` (by a hash of K) and no background sieve.
+- **What is tried, and why:** T72 compared the sieve on with the sieve off, which test in different orders, so
+  one −1 prime in one of the hunts moved the rate by 5%. Here both hunts test in the same order. And T72's long
+  hunt took one stage; here a hunt starts at a small depth and takes one stage after another, which also gives
+  a first figure for what the background sieve is worth against sieving the window to the automatic depth
+  before the tests.
+- **Method:** `logs/t73.py`, RTX 4070, 12 threads, PC otherwise idle, twin hunts, `--seed 71`, `--depth 2^32`.
+  1. `same`: 20,000 digits, 8,192 tests, `--background-sieve order`, then `on`.
+  2. `long`: 5,000 digits, `order` for 40,960 tests; then `on` with a target of 100 twins, stopped through its
+     control file 30 s after the stage to 2^39 is taken, or after 900 s of tests.
+  3. The window's clock, from the long hunt: the seconds from the program's start to the taking to 2^39, plus
+     the survivors then still to test over the hunt's own tests a second. Against it, for a window sieved to
+     2^39 before its tests: 367.1 s (T72's hunt with the automatic depth had its sieve done then) plus 1,139,713
+     survivors (T71) over the same tests a second.
+  4. A count for idea H7, from the two hunts of step 1: the seconds of testing beyond the card's own seconds,
+     and that per −1 prime.
+- **Predictions** (each can fail):
+  1. At 20,000 digits the hunt with the sieve on makes at least 0.97 of the tests a second of the hunt in the
+     same order without it, and meets at least as many −1 primes.
+  2. Every run ends with exit code 0 and no failed check.
+  3. The survivors after each stage are those T71 found for that bound, and at every taking the position is
+     exact by count (as T72, prediction 3).
+  4. The long hunt takes the stage to 2^39 within 900 s of tests and makes at least 0.97 of the tests a second
+     of the `order` hunt at 5,000 digits.
+  5. The window's clock with the background sieve is at most 0.92 of the clock for the window sieved to 2^39
+     before its tests.
+- **Failure:** any prediction not met; the background sieve then stays off by default and unreleased, and the
+  cause is looked for before anything else is built on it.
+- **The count of step 4 decides** what is built next: if the testing beyond the card's own seconds is 3% or
+  more of the testing time at 20,000 digits, the processor's tests after a −1 prime get a thread of their own
+  (H7); below that H7 is set aside.
+- **What it does not show:** a whole window run to its end (the clock of step 3 is reckoned from 10 to 15
+  minutes of a window of about an hour, and its foreground side from figures of T71 and T72, not from a run
+  made here); other depths than the automatic one for the foreground side; large sizes; other kinds; another
+  card, processor or system; power drawn.

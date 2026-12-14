@@ -468,6 +468,17 @@ fn hunt_gpu_background_sieve() {
     let o = kt(&hunt_args("5000", "16", "p", r, &["--device", "gpu", "--depth", "1048576"]), false);
     assert_eq!(o.status.code(), Some(0), "{}", text(&o));
     assert!(record(&dir, "p")["settings"].get("order").is_none());
+    // order: the same test order, and no stage of the background sieve whatever the hunt's length.
+    let extra = ["--device", "gpu", "--background-sieve", "order", "--depth", "1048576", "--progress", "json"];
+    let o = kt(&hunt_args("5000", "2048", "o", r, &extra), false);
+    assert_eq!(o.status.code(), Some(0), "{}", text(&o));
+    let events = String::from_utf8_lossy(&o.stdout).to_string();
+    assert!(!events.contains("sieve_deeper"), "{events}");
+    let rec = record(&dir, "o");
+    assert_eq!((&rec["tests_minus"], &rec["settings"]["order"]), (&serde_json::json!(2048), &serde_json::json!("hash")));
+    assert!(rec.get("order_from").is_none_or(|v| v.is_null()), "{rec}");
+    let deeper = std::fs::read_dir(&dir).unwrap().filter(|e| e.as_ref().unwrap().file_name().to_string_lossy().ends_with(".deeper")).count();
+    assert_eq!(deeper, 0);
     std::fs::remove_dir_all(&dir).ok();
 }
 
