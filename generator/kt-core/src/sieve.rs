@@ -26,7 +26,7 @@ use rug::integer::Order;
 use rug::Integer;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::Instant;
 
 /// One sieving stage: primes from_p <= p < to_p were applied and `removed` candidates were cleared.
@@ -273,6 +273,18 @@ pub fn stage_workers(lo: u64, hi: u64, threads: usize) -> f64 {
 /// Run `f(p)` for every prime p in [lo, hi) (lo >= 3) on a local pool of `threads` workers, the range cut
 /// into pieces that each worker sieves for itself.
 pub(crate) fn for_each_prime<F: Fn(u64) + Sync>(lo: u64, hi: u64, threads: usize, f: F) -> Result<()> {
+    for_each_prime_unless(lo, hi, threads, &AtomicBool::new(false), f)
+}
+
+/// [`for_each_prime`] that gives up once `stop` is set: each worker looks at the flag before each chunk of primes
+/// (at most 2^20 primes), so some primes of the range have then been given to `f` and some have not.
+pub(crate) fn for_each_prime_unless<F: Fn(u64) + Sync>(
+    lo: u64,
+    hi: u64,
+    threads: usize,
+    stop: &AtomicBool,
+    f: F,
+) -> Result<()> {
     if lo >= hi {
         return Ok(());
     }
@@ -290,7 +302,13 @@ pub(crate) fn for_each_prime<F: Fn(u64) + Sync>(lo: u64, hi: u64, threads: usize
         .collect();
     pool.install(|| {
         pieces.par_iter().for_each(|&(a, b)| {
+            if stop.load(Ordering::Relaxed) {
+                return;
+            }
             for chunk in PrimeChunks::new(a, b) {
+                if stop.load(Ordering::Relaxed) {
+                    return;
+                }
                 for p in chunk {
                     f(p);
                 }
@@ -350,9 +368,29 @@ fn run_stage<F>(
 where
     F: Fn(u64, &[AtomicU64]) + Sync,
 {
+    let never = AtomicBool::new(false);
+    Ok(run_stage_unless(bits, depth, n_min_minus_1, b, threads, &never, per_prime)?
+        .expect("a stage that nobody stops runs to its end"))
+}
+
+/// [`run_stage`] that gives up once `stop` is set: then `None`, with `bits` and `depth` untouched (the stage works
+/// on a copy of the bits, which is dropped). A stage that reached its end before the flag was seen counts as
+/// stopped too.
+fn run_stage_unless<F>(
+    bits: &mut Vec<u64>,
+    depth: &mut u64,
+    n_min_minus_1: &Integer,
+    b: u64,
+    threads: usize,
+    stop: &AtomicBool,
+    per_prime: F,
+) -> Result<Option<StageStats>>
+where
+    F: Fn(u64, &[AtomicU64]) + Sync,
+{
     let t0 = Instant::now();
     if b <= *depth {
-        return Ok(StageStats { from_p: *depth, to_p: *depth, removed: 0, seconds: 0.0 });
+        return Ok(Some(StageStats { from_p: *depth, to_p: *depth, removed: 0, seconds: 0.0 }));
     }
     if b > 1u64 << 63 {
         return Err(format!("sieve bound {b} above 2^63"));
@@ -364,11 +402,14 @@ where
     }
     let before = count_ones(bits);
     let atoms: Vec<AtomicU64> = bits.iter().map(|&w| AtomicU64::new(w)).collect();
-    for_each_prime((*depth).max(3), b, threads, |p| per_prime(p, &atoms))?;
+    for_each_prime_unless((*depth).max(3), b, threads, stop, |p| per_prime(p, &atoms))?;
+    if stop.load(Ordering::SeqCst) {
+        return Ok(None);
+    }
     *bits = atoms.into_iter().map(AtomicU64::into_inner).collect();
     let from_p = *depth;
     *depth = b;
-    Ok(StageStats { from_p, to_p: b, removed: before - count_ones(bits), seconds: t0.elapsed().as_secs_f64() })
+    Ok(Some(StageStats { from_p, to_p: b, removed: before - count_ones(bits), seconds: t0.elapsed().as_secs_f64() }))
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -428,23 +469,16 @@ impl RecordSieve {
         (self.k_lo, self.k_hi)
     }
 
-    fn first(&self) -> u64 {
-        self.k_lo | 1
-    }
-
-    fn len(&self) -> u64 {
-        (self.k_hi - self.first()).div_ceil(2)
-    }
-}
-
-impl Sieve for RecordSieve {
-    fn sieve_to(&mut self, b: u64, threads: usize) -> Result<StageStats> {
+    /// As [`Sieve::sieve_to`], but gives up once `stop` is set (looked at before each chunk of at most 2^20 primes
+    /// on each worker): then `None`, and the sieve, bits and depth, is as it was before the call, so the stage can
+    /// be run again. For a sieve that is deepened beside a hunt's tests.
+    pub fn sieve_to_unless(&mut self, b: u64, threads: usize, stop: &AtomicBool) -> Result<Option<StageStats>> {
         let (first, n, m) = (self.first(), self.len(), self.m as u64);
         // Every member is at least K·2^m − 1, so a prime below this bound equals none of them.
         let n_min_minus_1 = (Integer::from(first) << self.m) - 1u32;
         if !self.is_twin() {
             let members = self.members.clone();
-            return run_stage(&mut self.bits, &mut self.depth, &n_min_minus_1, b, threads, |p, bits| {
+            return run_stage_unless(&mut self.bits, &mut self.depth, &n_min_minus_1, b, threads, stop, |p, bits| {
                 let mt = Mont::new(p);
                 let f = first % p;
                 // r = 2^(−(m+j)) mod p, once per shift j.
@@ -466,7 +500,7 @@ impl Sieve for RecordSieve {
                 }
             });
         }
-        run_stage(&mut self.bits, &mut self.depth, &n_min_minus_1, b, threads, |p, bits| {
+        run_stage_unless(&mut self.bits, &mut self.depth, &n_min_minus_1, b, threads, stop, |p, bits| {
             let mt = Mont::new(p);
             let r = mt.pow(p.div_ceil(2), m); // 2^(−m) mod p
             let f = first % p;
@@ -477,6 +511,21 @@ impl Sieve for RecordSieve {
                 clear_progression(bits, n, i0, p);
             }
         })
+    }
+
+    fn first(&self) -> u64 {
+        self.k_lo | 1
+    }
+
+    fn len(&self) -> u64 {
+        (self.k_hi - self.first()).div_ceil(2)
+    }
+}
+
+impl Sieve for RecordSieve {
+    fn sieve_to(&mut self, b: u64, threads: usize) -> Result<StageStats> {
+        let never = AtomicBool::new(false);
+        Ok(self.sieve_to_unless(b, threads, &never)?.expect("a stage that nobody stops runs to its end"))
     }
 
     fn survivors(&self) -> Vec<u64> {
@@ -960,6 +1009,55 @@ mod tests {
                 assert!(minus_only.len() < want.len() && minus_only.iter().all(|k| want.binary_search(k).is_ok()));
             }
         }
+    }
+
+    /// A stage given a stop flag: with the flag never set it is `sieve_to`; with the flag set before or during the
+    /// stage it returns `None` soon and leaves the sieve (bits and depth) exactly as it was, so the stage can be
+    /// run again later. Twin members and members with shifts.
+    #[test]
+    fn stopped_stage_leaves_the_sieve_as_it_was() {
+        use std::sync::atomic::AtomicBool;
+        let sets: [&[Member]; 2] = [&TWIN, &[Member::minus(0), Member::minus(1), Member::plus(1)]];
+        for members in sets {
+            let mut s = RecordSieve::with_members(3_000, 1_000_001, 1_400_001, members).unwrap();
+            s.sieve_to(1 << 20, 4).unwrap();
+            let before = s.clone();
+
+            // The flag never set: the stage of `sieve_to`.
+            let (mut a, mut b) = (s.clone(), s.clone());
+            let never = AtomicBool::new(false);
+            let st = a.sieve_to_unless(1 << 22, 4, &never).unwrap().expect("no stop was asked for");
+            let want = b.sieve_to(1 << 22, 4).unwrap();
+            assert_eq!((st.from_p, st.to_p, st.removed), (want.from_p, want.to_p, want.removed));
+            assert_eq!(a, b);
+
+            // Set before the stage begins.
+            let set = AtomicBool::new(true);
+            assert!(s.sieve_to_unless(1 << 22, 4, &set).unwrap().is_none());
+            assert_eq!(s, before);
+
+            // Set while a stage runs that would take minutes (the primes up to 2^37 on two threads).
+            let stop = AtomicBool::new(false);
+            let t = Instant::now();
+            let out = std::thread::scope(|sc| {
+                sc.spawn(|| {
+                    std::thread::sleep(std::time::Duration::from_millis(300));
+                    stop.store(true, Ordering::SeqCst);
+                });
+                s.sieve_to_unless(1 << 37, 2, &stop)
+            });
+            assert!(out.unwrap().is_none(), "the stage ended although it was stopped");
+            assert!(t.elapsed().as_secs_f64() < 30.0, "the stop took {:.1} s", t.elapsed().as_secs_f64());
+            assert_eq!(s, before);
+
+            // The stage can be run again and gives what it would have given.
+            let st = s.sieve_to_unless(1 << 22, 4, &never).unwrap().unwrap();
+            assert_eq!(st.removed, want.removed);
+            assert_eq!(s, b);
+        }
+        // A bound that is refused is refused with a flag too.
+        let mut s = RecordSieve::new(3_000, 1_000_001, 1_400_001).unwrap();
+        assert!(s.sieve_to_unless(u64::MAX, 2, &AtomicBool::new(false)).is_err());
     }
 
     #[test]

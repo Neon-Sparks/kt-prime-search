@@ -1862,3 +1862,22 @@ so two faults were planted one after the other to see it fail (the +1 root dropp
 shift of a member ignored above 2^44): caught both times, file restored. No program code changed. The sieve
 suite: 9 passed; linter clean. Not covered: primes above 2^52, where the prime generator takes its large
 segments (a stage there removes about one K of such a window per 2^28 primes, too few to show anything).
+
+14 Dec 2026 (night): **H6: the design chosen, T71 registered, a sieve stage that can be stopped.**
+*Design.* Read against `hunt_locked` and `staged_loop`: the window being tested is deepened, not the next one
+(at record sizes a window is never used up: 10^9 K at 500,000 digits is about 270 days of card tests). The
+obstacle was the test order, a permutation of the first sieve's survivors in which every position is a test.
+The form chosen: for deepened windows the order is the survivors sorted by a keyed hash of K, so that a deeper
+sieve only shortens the list and `next_index` stays the count of tests; older records, processor hunts and the
+suites' known answers keep the permutation. The whole of it is in `research/stage2_novel_ideas.md` ("The
+choice"); T71 holds the predictions (card rate at least 0.95 with the sieve running beside it; survivors after
+a taken stage equal to a foreground sieve's; a background stage at most 1.8 times the foreground's wall time;
+start unchanged; at 5,000 digits at least 4% fewer expected tests per twin within 12 minutes).
+*Built, test first:* `RecordSieve::sieve_to_unless(b, threads, stop)` (kt-core, `sieve.rs`): a stage that gives
+up once a flag is set, looked at before each chunk of at most 2^20 primes on each worker, and then leaves bits
+and depth as they were (a stage works on a copy of the bits). `sieve_to` is now that stage with a flag nobody
+sets. Test `stopped_stage_leaves_the_sieve_as_it_was`: flag never set = `sieve_to`; set before; set 0.3 s into a
+stage that would take minutes (returns in under 30 s, the sieve equal to its copy); the stage run again gives
+what it would have; twin members and members with shifts. Seen failing first against a stub that ignored the
+flag. kt-core's suite: 375 passed, none failed; linter clean. Not built yet: the hash order, the background
+thread, taking a stage in the hunt, the record's fields.
