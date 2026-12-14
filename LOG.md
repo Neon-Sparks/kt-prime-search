@@ -2038,3 +2038,10 @@ wait }>`), which no command sets yet.
   statements corrected (TESTS.md T71 and T73, LOG.md, the ideas file's H6 and H7 rows and "The choice", the
   option's help text). No personal details found.
 - Suites on the build with H7: kt-core 387 passed; kt-cli 66, 19, 35, 12, 1, 1; kt-gpu all files passed.
+- The public Windows build of the H7 commit failed in one test (`deeper_file_left_behind_waits_for_a_part_batch`;
+  Linux passed, and so did this PC). The test bounded where a deeper sieve left by an earlier session is taken
+  by the old depth of the stages (at most two batches begun beyond the first). With H7 up to four judged
+  batches more may wait, so on a slow machine the taking came later than the test allowed. The bound now
+  follows `JUDGED_AHEAD`; the program's behaviour is as intended (the batches the device has begun are judged
+  and applied before the deeper sieve is taken).
+

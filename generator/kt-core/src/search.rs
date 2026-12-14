@@ -6684,13 +6684,15 @@ mod tests {
             c.deepen = None;
             c
         };
-        // Taken after the first batch of the next session (and the one or two the device had begun by then).
+        // Taken after the first batch of the next session and the batches the device had begun by then: one being
+        // judged, one run, and those that may wait judged behind the first (`JUDGED_AHEAD`).
         let mut c = first(&rb);
         c.max_tests = Some(128);
         let b = hunt_with(&c, &stop, Some(&slow(2, 16))).unwrap();
         assert_eq!((b.next_index, b.depth), (128, 1 << 17));
         let from = b.order_from.expect("taken after tests").index;
-        assert!((32..=64).contains(&from) && from.is_multiple_of(16), "{from}");
+        let most = 16 * (3 + JUDGED_AHEAD as u64);
+        assert!((32..=most).contains(&from) && from.is_multiple_of(16), "{from}");
         assert!(!rb.join("w.batch").exists() && !rb.join("sieve").join("w.sieve.deeper").exists());
         // The window's tests end with that batch: the next windows are not touched by it.
         let mut c = first(&rc);
