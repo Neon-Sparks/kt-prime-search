@@ -307,6 +307,9 @@ struct DeeperState {
     ended: bool,
     /// Why it ended, where that is an error.
     note: Option<String>,
+    /// A result has been handed to the hunt and its file does not yet have the sieve file's name: the thread
+    /// writes no new file meanwhile, so the deeper file stays the sieve that was handed out.
+    held: bool,
 }
 
 /// What the thread of the background sieve needs to know.
@@ -359,6 +362,8 @@ impl Deepener {
         is_ready: &AtomicBool,
         remaining: &AtomicU64,
     ) -> Result<()> {
+        // Background work: the stages' workers take only the processor time the hunt's own threads leave.
+        crate::sieve::background_stages(true);
         let mut sieve = job.plan.load_record_sieve(&job.file)?;
         let (threads, deeper) = (job.deepen.threads.max(1), deeper_path(&job.file));
         let mut last = job.last.clone();
@@ -386,8 +391,15 @@ impl Deepener {
             let Some(stats) = sieve.sieve_to_unless(to, threads, stop)? else { break };
             let survivors = sieve.survivors();
             last = StageRec::of(&stats, threads, survivors.len() as u64);
-            // The file and the result change together, under the lock the hunt holds while it takes them.
+            // The file and the result change together under the lock, and not while the hunt is taking the last
+            // result (a stage finished then waits here; stopped while it waits, it leaves nothing).
             let mut st = shared.0.lock().unwrap();
+            while st.held && !stop.load(Ordering::SeqCst) {
+                st = shared.1.wait_timeout(st, Duration::from_millis(20)).unwrap().0;
+            }
+            if st.held {
+                break;
+            }
             sieve.save(&deeper)?;
             match &mut st.ready {
                 Some(d) => {
@@ -408,13 +420,21 @@ impl Deepener {
         self.is_ready.load(Ordering::SeqCst)
     }
 
-    /// The newest result, with the lock that keeps the thread from writing the next one: the hunt holds it until the
-    /// deeper file has the sieve file's name.
-    fn take(&self) -> Option<(Deeper, std::sync::MutexGuard<'_, DeeperState>)> {
+    /// The newest result, for a taking that ends with [`Deepener::end_take`]: until then the thread writes no new
+    /// file, so the deeper file stays the sieve handed out here (the stages go over to it at once; the record and
+    /// the file's name follow when the tests reach that position).
+    fn begin_take(&self) -> Option<Deeper> {
         let mut st = self.shared.0.lock().unwrap();
         self.is_ready.store(false, Ordering::SeqCst);
         let d = st.ready.take()?;
-        Some((d, st))
+        st.held = true;
+        Some(d)
+    }
+
+    /// The taking is done: the deeper file has the sieve file's name, and the thread may write the next.
+    fn end_take(&self) {
+        self.shared.0.lock().unwrap().held = false;
+        self.shared.1.notify_all();
     }
 
     /// After a batch: the survivors still to test; and with `Deepen::wait`, one stage asked for and waited for.
@@ -425,7 +445,7 @@ impl Deepener {
             return;
         }
         let mut st = self.shared.0.lock().unwrap();
-        if st.ended {
+        if st.ended || st.held {
             return;
         }
         st.asked += 1;
@@ -2429,17 +2449,20 @@ fn follow_up(
 }
 
 /// What the stages of a staged hunt share: the device, the hunt's pool, the plan and the test order of the window
-/// (whose first entry is test position `base`), the positions [`from`, `to`) still to test (the test cap applied),
+/// (whose first entry is test position `base`; `before`, called with the first position of every batch but the
+/// first before it is prepared, may take K out of the order from that position on, as a deeper sieve of the window
+/// does), the positions from `from` still to test, to the order's end or `limit` (the test cap) if that is less,
 /// the batch, the test fault, and whether a stop of the kind that keeps the device's batch (the user's interrupt,
 /// the time cap) has been asked for.
 struct StagedRun<'a> {
     st: &'a dyn StagedDevice,
     pool: &'a rayon::ThreadPool,
     plan: &'a Plan,
-    order: &'a [u64],
+    order: &'a std::sync::RwLock<Vec<u64>>,
     base: usize,
     from: usize,
-    to: usize,
+    limit: usize,
+    before: &'a (dyn Fn(usize) + Sync),
     batch: usize,
     fault: Option<(u64, Fault)>,
     requested: &'a (dyn Fn() -> bool + Sync),
@@ -2528,10 +2551,22 @@ fn staged_loop(
         // Prepare: the start values of each batch in turn, on the hunt's pool.
         s.spawn(move || {
             let mut start = run.from;
-            while start < run.to && !halt.load(Ordering::SeqCst) && !(run.requested)() {
-                let end = (start + run.batch).min(run.to);
+            while !halt.load(Ordering::SeqCst) && !(run.requested)() {
+                // The first batch stays as it is: a part batch goes on with the numbers it was begun with.
+                if start > run.from {
+                    (run.before)(start);
+                }
+                let cands: Vec<u64> = {
+                    let order = run.order.read().unwrap();
+                    let to = run.limit.min(run.base + order.len());
+                    if start >= to {
+                        break;
+                    }
+                    order[start - run.base..(start + run.batch).min(to) - run.base].to_vec()
+                };
+                let end = start + cands.len();
                 let t = Instant::now();
-                let p = run.order[start - run.base..end - run.base]
+                let p = cands
                     .iter()
                     .map(|&c| run.plan.form_of(c))
                     .collect::<Result<Vec<Form>>>()
@@ -3803,6 +3838,7 @@ fn hunt_locked(
             "sieve_deeper",
             serde_json::json!({
                 "window": rec.window(),
+                "index": rec.next_index,
                 "depth": d.depth,
                 "survivors": new,
                 "to_test": left,
@@ -3830,7 +3866,7 @@ fn hunt_locked(
         }
     }
     // One pass per window of K: the hunt's current window, then (with `next_window`) each next one; and one more
-    // each time a deeper sieve of the window is taken.
+    // when a deeper sieve of the window left by an earlier session is taken.
     let reason = loop {
         // The window's survivors in test order; they hold the test positions [base, end_pos).
         let mut order = std::mem::take(&mut survivors);
@@ -3865,12 +3901,14 @@ fn hunt_locked(
                 return Err(format!("tag {}: its record names a test order this version does not know ({other})", cfg.tag))
             }
         };
-        let end_pos = base + order.len();
-        let at = |idx: usize| order[idx - base];
+        // A deeper sieve taken while the stages run shortens the order ahead of the batch being prepared.
+        let order = std::sync::RwLock::new(order);
+        let end_pos = || base + order.read().unwrap().len();
+        let at = |idx: usize| order.read().unwrap()[idx - base];
         // The last K tested in this window, if any: where the rest of the order begins when a deeper sieve is taken.
         let last_tested = |rec: &HuntRecord| -> Option<u64> {
             if rec.next_index as usize > base {
-                Some(order[rec.next_index as usize - 1 - base])
+                Some(order.read().unwrap()[rec.next_index as usize - 1 - base])
             } else {
                 rec.order_from.map(|f| f.after_k)
             }
@@ -3881,7 +3919,7 @@ fn hunt_locked(
         if left_behind.is_some() && hashed && !(first_window && staged.is_some() && part.path.exists()) {
             let d = left_behind.take().expect("a deeper sieve left behind");
             let after = last_tested(&rec);
-            survivors = take_stage(&mut rec, d, after, end_pos as u64 - from0, "left by an earlier session")?;
+            survivors = take_stage(&mut rec, d, after, end_pos() as u64 - from0, "left by an earlier session")?;
             continue;
         }
         // The background sieve of this window.
@@ -3905,9 +3943,37 @@ fn hunt_locked(
                     last,
                     secs_per_test: cfg.device_report.as_ref().map_or(rec.t_test, |r| 1.0 / r.tests_per_second),
                 },
-                end_pos as u64 - from0,
+                end_pos() as u64 - from0,
             ));
         }
+        // A deeper sieve the stages have gone over to and the record has not yet: the position its order begins at,
+        // the sieve, and the survivors that were still to test from that position.
+        let pending: Mutex<Option<(usize, Deeper, u64)>> = Mutex::new(None);
+        // Before a batch is prepared (on the stages' thread): a finished stage of the background sieve takes its K
+        // out of the order from that batch on, so the stages never stop for it. The K before stay: they are
+        // prepared, run or judged already.
+        let switch = |start: usize| {
+            let Some(dp) = deepener.as_ref().filter(|d| d.ready()) else { return };
+            let mut pend = pending.lock().unwrap();
+            if pend.is_some() {
+                return;
+            }
+            let Some(d) = dp.begin_take() else { return };
+            let mut o = order.write().unwrap();
+            let head = start - base;
+            let rest = (o.len() - head) as u64;
+            let mut w = head;
+            for i in head..o.len() {
+                let k = o[i];
+                // The sieve lists its survivors in rising order.
+                if d.survivors.binary_search(&k).is_ok() {
+                    o[w] = k;
+                    w += 1;
+                }
+            }
+            o.truncate(w);
+            *pend = Some((start, d, rest));
+        };
 
         // Applies the results of the batch that starts at position `start`, in test order: Ok(Err(e)) for an error
         // that stops the hunt with its session recorded; the failure rule is fed where one is given.
@@ -4114,7 +4180,7 @@ fn hunt_locked(
                 emit("checkpoint", serde_json::json!({ "record": json_path.display().to_string(), "next_index": rec.next_index }));
             }
             if let Some(d) = &deepener {
-                d.after_batch((end_pos as u64).saturating_sub(rec.next_index));
+                d.after_batch((end_pos() as u64).saturating_sub(rec.next_index));
             }
             Ok(())
         };
@@ -4123,21 +4189,23 @@ fn hunt_locked(
             if twins_done(rec) {
                 // Twin records keep the words they always had; the other kinds' finds are not twins.
                 Some(if plan.kind.record_kind().is_none() { "twins target reached" } else { "target of finds reached" })
-            } else if rec.next_index >= end_pos as u64 {
+            } else if rec.next_index >= end_pos() as u64 {
                 Some("survivors exhausted")
             } else if let Some(r) = other_stop(rec) {
                 Some(r)
-            } else if deepener.as_ref().is_some_and(|d| d.ready()) || (left_behind.is_some() && rec.next_index > from0) {
-                // Not a stop: the staged loop is left, the deeper sieve taken, and the tests go on.
+            } else if left_behind.is_some() && rec.next_index > from0 {
+                // Not a stop: the staged loop is left, the deeper sieve of an earlier session taken, and the tests go
+                // on. (A stage of this session's background sieve is taken without leaving the stages.)
                 Some(DEEPER_SIEVE)
             } else {
                 None
             }
         };
-        let to = match cfg.max_tests {
-            Some(mx) => (rec.next_index + mx.saturating_sub(rec.first_tests())).min(end_pos as u64) as usize,
-            None => end_pos,
+        let limit = match cfg.max_tests {
+            Some(mx) => (rec.next_index + mx.saturating_sub(rec.first_tests())) as usize,
+            None => usize::MAX,
         };
+        let to = limit.min(end_pos());
         if std::mem::take(&mut first_window) && part.path.exists() {
             let from = rec.next_index as usize;
             match staged {
@@ -4161,6 +4229,8 @@ fn hunt_locked(
                         }
                         let end = (from + batch).min(to);
                         let forms = order
+                            .read()
+                            .unwrap()
                             .get(from.saturating_sub(base)..end.saturating_sub(base))
                             .unwrap_or(&[])
                             .iter()
@@ -4202,14 +4272,29 @@ fn hunt_locked(
                 order: &order,
                 base,
                 from: rec.next_index as usize,
-                to,
+                limit,
+                before: &switch,
                 batch,
                 fault,
                 requested: &requested,
                 part: &part,
                 progress: cfg.progress.as_deref(),
                 card_nanos: &card_nanos,
-            }, &mut rec, &stop_now, &mut |rec, start, outs, rule| apply(rec, start, outs, Some(rule)), &mut after_batch)? {
+            }, &mut rec, &stop_now, &mut |rec, start, outs, rule| {
+                // The batch the deeper sieve's order begins with: the record and the sieve file go over to it first.
+                let due = {
+                    let mut p = pending.lock().unwrap();
+                    if p.as_ref().is_some_and(|(at, ..)| *at == start) { p.take() } else { None }
+                };
+                if let Some((_, d, rest)) = due {
+                    let after = last_tested(rec);
+                    take_stage(rec, d, after, rest, "in the background")?;
+                    if let Some(dp) = &deepener {
+                        dp.end_take();
+                    }
+                }
+                apply(rec, start, outs, Some(rule))
+            }, &mut after_batch)? {
                 Ok(reason) => reason,
                 Err(e) => return Err(fail(&mut rec, e)),
             }
@@ -4219,11 +4304,12 @@ fn hunt_locked(
                     break reason;
                 }
                 let start = rec.next_index as usize;
-                let mut end = (start + batch).min(end_pos);
+                let mut end = (start + batch).min(end_pos());
                 if let Some(mx) = cfg.max_tests {
                     end = end.min(start + (mx - rec.first_tests()) as usize);
                 }
-                let cands = &order[start - base..end - base];
+                let cands = order.read().unwrap()[start - base..end - base].to_vec();
+                let cands = &cands[..];
                 let outs: Vec<Result<Outcome>> = if checked {
                     let tc = Instant::now();
                     let outs = test_batch_checked(device, &pool, &plan, cands, start as u64, fault, cfg.progress.as_deref());
@@ -4257,17 +4343,21 @@ fn hunt_locked(
         };
         if reason == DEEPER_SIEVE {
             let after = last_tested(&rec);
-            let rest = (end_pos as u64).saturating_sub(rec.next_index);
-            survivors = if let Some(d) = left_behind.take() {
-                take_stage(&mut rec, d, after, rest, "left by an earlier session")?
-            } else {
-                let (d, held) = deepener.as_ref().and_then(|d| d.take()).ok_or("the background sieve had no stage to take")?;
-                let s = take_stage(&mut rec, d, after, rest, "in the background")?;
-                drop(held);
-                s
-            };
+            let rest = (end_pos() as u64).saturating_sub(rec.next_index);
+            let d = left_behind.take().ok_or("no deeper sieve of an earlier session to take")?;
+            survivors = take_stage(&mut rec, d, after, rest, "left by an earlier session")?;
             last_ckpt = Instant::now();
             continue;
+        }
+        // The stages went over to a deeper sieve whose first batch never came back. Where the window's tests ended
+        // just there (nothing of it was left to test), the record and the file go over to it; else the hunt stops
+        // here and the deeper file stays for the next session, which takes it before its first test.
+        let unapplied = pending.lock().unwrap().take();
+        if let Some((at, d, rest)) = unapplied {
+            if reason == "survivors exhausted" && at as u64 == rec.next_index {
+                let after = last_tested(&rec);
+                take_stage(&mut rec, d, after, rest, "in the background")?;
+            }
         }
         // The window's background sieve ends with its tests (or with the hunt): a stage finished and not taken stays
         // in its file for the next session, unless the window is done.
@@ -6368,6 +6458,36 @@ mod tests {
         for r in [ra, rb, rc] {
             std::fs::remove_dir_all(&r).ok();
         }
+    }
+
+    /// A stage of the background sieve is taken while the device's stages go on: no batch the device prepared is
+    /// thrown away for it (every batch prepared is run and judged, so the device never waits for a new start of the
+    /// stages), and the taking is at a batch boundary as the record says.
+    #[test]
+    fn a_stage_is_taken_without_leaving_the_stages() {
+        if vfft_lanes().is_none() {
+            return;
+        }
+        use crate::device::slow::Stage;
+        let r = temp_results("deep_stay");
+        let stop = AtomicBool::new(false);
+        let dev = slow(2, 8);
+        let mut c = deep_config(&r, 1 << 20, 1 << 23, 3);
+        c.max_tests = Some(160);
+        let b = hunt_with(&c, &stop, Some(&dev)).unwrap();
+        assert_eq!((b.status.as_str(), b.next_index, b.tests_minus), ("test cap", 160, 160));
+        assert!(b.depth > 1 << 20 && b.foreground_depth == Some(1 << 20), "a stage taken: {}", b.depth);
+        let spans = dev.spans();
+        let count = |s: Stage| spans.iter().filter(|x| x.stage == s).count();
+        assert_eq!((count(Stage::Prepare), count(Stage::Run), count(Stage::Judge)), (20, 20, 20), "20 batches of 8, none prepared twice");
+        let from = b.order_from.expect("a stage taken after tests");
+        assert!(from.index >= 8 && from.index < 160 && from.index.is_multiple_of(8), "{from:?}");
+        // The sieve file is the record's, and nothing waits beside it that the record does not know of... a stage
+        // finished after the last taking may: it is the next session's.
+        let (base, rest) = rest_of(&b, &r);
+        assert_eq!(base, from.index);
+        assert!(!rest.is_empty());
+        std::fs::remove_dir_all(&r).ok();
     }
 
     /// A stage finished when the hunt stops is left beside the sieve file; the next session takes it before its

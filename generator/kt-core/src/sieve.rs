@@ -277,7 +277,8 @@ pub(crate) fn for_each_prime<F: Fn(u64) + Sync>(lo: u64, hi: u64, threads: usize
 }
 
 /// [`for_each_prime`] that gives up once `stop` is set: each worker looks at the flag before each chunk of primes
-/// (at most 2^20 primes), so some primes of the range have then been given to `f` and some have not.
+/// (at most 2^20 primes), so some primes of the range have then been given to `f` and some have not. On a thread
+/// that called [`background_stages`] the workers run at the lowest thread priority.
 pub(crate) fn for_each_prime_unless<F: Fn(u64) + Sync>(
     lo: u64,
     hi: u64,
@@ -289,10 +290,11 @@ pub(crate) fn for_each_prime_unless<F: Fn(u64) + Sync>(
         return Ok(());
     }
     let threads = threads.max(1);
-    let pool = rayon::ThreadPoolBuilder::new()
-        .num_threads(threads)
-        .build()
-        .map_err(|e| format!("thread pool: {e}"))?;
+    let mut pool = rayon::ThreadPoolBuilder::new().num_threads(threads);
+    if BACKGROUND.with(|b| b.get()) {
+        pool = pool.start_handler(|_| priority::lower_this_thread());
+    }
+    let pool = pool.build().map_err(|e| format!("thread pool: {e}"))?;
     let span = hi - lo;
     let n_pieces = pieces_of(lo, hi, threads);
     let width = span.div_ceil(n_pieces);
@@ -316,6 +318,46 @@ pub(crate) fn for_each_prime_unless<F: Fn(u64) + Sync>(
         })
     });
     Ok(())
+}
+
+thread_local! {
+    /// Whether the sieve stages this thread runs are background work ([`background_stages`]).
+    static BACKGROUND: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Says whether the stoppable sieve stages the calling thread runs from now on are background work: their workers
+/// then run at the lowest thread priority, so they take the processor time nothing else wants. A hunt's own
+/// threads, which feed the graphics card, come first, as does everything else on the computer. (Windows; on other
+/// systems the workers run as any others do.)
+pub(crate) fn background_stages(on: bool) {
+    BACKGROUND.with(|b| b.set(on));
+}
+
+#[cfg(windows)]
+#[allow(unsafe_code)]
+mod priority {
+    use windows_sys::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_LOWEST};
+
+    /// The calling thread goes to the lowest priority of its class. A refusal is not an error: the thread then runs
+    /// as it did.
+    pub fn lower_this_thread() {
+        // SAFETY: the pseudo handle of the calling thread, valid for its whole life, and a plain value.
+        unsafe {
+            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_LOWEST);
+        }
+    }
+
+    /// The calling thread's priority.
+    #[cfg(test)]
+    pub fn of_this_thread() -> i32 {
+        // SAFETY: the pseudo handle of the calling thread, which the call only reads.
+        unsafe { windows_sys::Win32::System::Threading::GetThreadPriority(GetCurrentThread()) }
+    }
+}
+
+#[cfg(not(windows))]
+mod priority {
+    pub fn lower_this_thread() {}
 }
 
 /// Run `f(p)` for every prime p ≡ 1 (mod m) in [lo, hi) (m even) on a local pool of `threads` workers: one
@@ -880,6 +922,33 @@ fn read_checkpoint_of(path: &Path, kinds: &[u8]) -> Result<(Reader, u8)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The workers of a stage sieved as background work run at the lowest thread priority, so they take the
+    /// processor time nothing else wants (a hunt's own threads, which feed the graphics card, come first); the
+    /// workers of any other stage run at the normal one.
+    #[cfg(windows)]
+    #[test]
+    fn background_stage_workers_run_at_the_lowest_priority() {
+        use windows_sys::Win32::System::Threading::{THREAD_PRIORITY_LOWEST, THREAD_PRIORITY_NORMAL};
+        let seen = |background: bool| -> Vec<i32> {
+            std::thread::spawn(move || {
+                background_stages(background);
+                let got = std::sync::Mutex::new(Vec::new());
+                for_each_prime_unless(3, 1 << 16, 2, &AtomicBool::new(false), |_| {
+                    let mut g = got.lock().unwrap();
+                    if g.len() < 8 {
+                        g.push(priority::of_this_thread());
+                    }
+                })
+                .unwrap();
+                got.into_inner().unwrap()
+            })
+            .join()
+            .unwrap()
+        };
+        assert_eq!(seen(true), vec![THREAD_PRIORITY_LOWEST; 8]);
+        assert_eq!(seen(false), vec![THREAD_PRIORITY_NORMAL; 8]);
+    }
     use crate::family::Form;
     use crate::modp::{inv, jacobi_u64, mulmod, sqrt_mod};
     use crate::primes::primes_in;

@@ -1956,3 +1956,32 @@ wait }>`), which no command sets yet.
 - Suites: kt-core 384 passed, none failed; kt-cli 66 + 19 + 35 + 12 + 1 + 1; kt-gpu hunts 14, general_hunts 8,
   base_hunts 6; linter clean. `logs/t71.py` written; the old build for T71 is the local release build of
   1.2.0 (made at the release commit), kept outside the repository.
+
+14 Dec 2026 (01:30 to 02:30 UTC): **T71 run: the background sieve as first built fails its rate prediction.**
+- Five twins of 5,000 digits in the 12-minute hunt (K = 1081056321603, 1081452537627, 1080896900397,
+  1080121208235, 1080226145193, m = 16568), each proved; 352,256 tests, no failed check.
+- Prediction 1 failed: with the background sieve on the card hunt made 0.799 (5,000 digits) and 0.672 (20,000)
+  of the tests a second of the hunt with it off; with 6 sieve threads 0.890 and 0.854. The other five
+  predictions are met (survivor counts equal to a foreground sieve at every bound; stage times 0.84 to 1.57
+  times the foreground's; 4.9% fewer expected tests per twin after one stage in 12 minutes). Figures in TESTS.md.
+- Two causes, both measured: each taking left the stages (a prepared batch thrown away, the card waiting 3 s at
+  5,000 digits and 14 s at 20,000); and the sieve's 12 threads slow the feeding of the card by 14% while a stage
+  runs. In the 12 minutes the feature cost about 10% of the tests for a 4.9% saving from the taking on.
+- Decision: not released as it is; off by default as before. Both causes taken out, T72 registered before any
+  run of the changed build.
+
+14 Dec 2026 (after T71): **H6: a stage is taken while the stages run; background sieve workers at the lowest priority.**
+- `staged_loop`: the order is behind a lock, and the thread that prepares the batches calls `before(start)` for
+  every batch but the first. The hunt's `switch` takes a finished stage there (`Deepener::begin_take`), keeps the
+  K before that batch and takes the removed K out of the rest (the order by hash only loses entries), and notes
+  the position. When the results of the batch at that position arrive, the hunt's thread writes the record and
+  renames the file (`take_stage`, as before) and ends the taking (`end_take`). Between the two the background
+  thread writes no new deeper file, so the file beside the sieve is always the sieve handed out. A hunt that
+  stops in between leaves that file; the next session takes it before its first test (the path there already).
+  Leaving the stages remains only for a file left by an earlier session that waits for a part batch.
+- Test first: `a_stage_is_taken_without_leaving_the_stages` counted 23 batches prepared for 20 run before the
+  change, 20 for 20 after. The 15 background-sieve tests pass three runs in a row.
+- `sieve::background_stages(true)` on the background thread: the workers of its stages run at
+  `THREAD_PRIORITY_LOWEST` (Windows; nothing on other systems yet). Test
+  `background_stage_workers_run_at_the_lowest_priority`.
+- The event `sieve_deeper` carries `index`.
