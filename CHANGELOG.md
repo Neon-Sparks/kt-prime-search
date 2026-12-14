@@ -14,7 +14,10 @@ Each version's section is also the text of its release on GitHub.
   failed); after two changes it keeps the rate at 5,000 digits (1.002 of the hunt without it; 1.024 over a
   12-minute hunt) and made 0.949 at 20,000 digits in a run where the other test order met a prime (the bound of
   0.95 was missed); the survivors after every stage are those of a sieve to that bound before the tests; a
-  background stage takes 1.1 to 2.2 times as long as the same stage before the tests. Not measured: the gain
+  background stage takes 1.1 to 2.2 times as long as the same stage before the tests. A third measurement in one
+  test order for both (T73, failed): at 20,000 digits the hunt with the option made 0.712 of the rate without
+  it, because the processor's tests after a −1 prime, which the card waits for, are slowed by the sieve; at
+  5,000 digits a hunt begun at 2^32 took seven stages to 2^39 at 1.038 of the rate. Not measured: the gain
   over a whole window. Windows sets the thread priority; other systems do not yet.
 
 ## 1.2.0

@@ -4608,3 +4608,38 @@ the two. Both give the same rate within about a tenth.
   minutes of a window of about an hour, and its foreground side from figures of T71 and T72, not from a run
   made here); other depths than the automatic one for the foreground side; large sizes; other kinds; another
   card, processor or system; power drawn.
+- **Result** (14 Dec 2026, 03:58 to 04:31 UTC, PC otherwise idle; `logs/t73.log`,
+  `results/stage2/t73_summary.json`; build `41ba525`): **prediction 1 failed; 2 to 5 met.** The background sieve
+  stays off by default and unreleased.
+
+  | twin hunt, RTX 4070, 12 threads, start depth 2^32 | tests | tests/s | card's own seconds | testing beyond them | −1 primes | takings |
+  |---|---|---|---|---|---|---|
+  | 20,000 digits, `order` | 8,192 | 21.67 | 352.6 | 25.4 s | 11 | |
+  | 20,000 digits, `on` | 8,192 | 15.43 | 352.9 | 177.9 s | 14 | 6, to 2^39 |
+  | 5,000 digits, `order` | 40,960 | 547.58 | 73.3 | 1.5 s | 146 | |
+  | 5,000 digits, `on`, to the stage to 2^39 | 352,256 | 568.20 | 631.5 | | 1,397 | 7, to 2^39 |
+
+  1. **Failed.** In the same test order the hunt with the sieve on made 0.712 of the tests a second of the hunt
+     without it at 20,000 digits (bound 0.97). It met 14 −1 primes against 11 (as predicted: not fewer). The
+     card's own seconds are equal (352.9 and 352.6): the card worked as fast and waited longer.
+  2. Met: every run exit code 0; 409,600 checks in the four runs, none failed.
+  3. Met: the survivors after each stage are T71's at every bound T71 has (2^33 to 2^37 at 20,000 digits, 2^33 to
+     2^39 at 5,000), and all 13 takings are at the position the count gives.
+  4. Met: the stage to 2^39 was taken 598 s into the tests (671.5 s after the program's start), and the long
+     hunt made 1.038 of the tests a second of the `order` hunt.
+  5. Met, narrowly: the window's clock is 2,154 s with the background sieve from 2^32 (671.5 s, then 842,157
+     survivors at 568.2 tests a second) against 2,373 s for the window sieved to 2^39 first (367.1 s, then
+     1,139,713): 0.908 (bound 0.92).
+  **The count of step 4:** without the background sieve the testing took 25.4 s more than the card's own work,
+  2.3 s for each −1 prime: 6.7% of the testing time, over the 3% line, so H7 is built next. With the sieve on it
+  is 177.9 s, 12.7 s for each −1 prime, a third of the testing time.
+  **Cause of the failure, as far as the figures show it** (to be tested by T74, not shown here): after a −1
+  prime the processor tests the two numbers with GMP, on the stage that judges the card's batches, and the card
+  waits for whatever that takes beyond one batch (about 11 s). The background sieve's 12 threads share the
+  cores with those tests; if they then take about 1.8 times as long, as the background stages themselves do
+  against foreground ones, 13 s becomes about 24 s and the wait per prime goes from 2 s to 13 s, which is what
+  was counted. T72 did not see this: its 2,048 tests met one −1 prime.
+  **Background stage against the foreground stage of T71, 12 threads:** 0.85 to 1.55 at 20,000 digits, 1.36 to
+  1.87 at 5,000 digits (the bound of T72's prediction 5, 1.8, passed at four of seven stages there).
+  **Largest primes:** the five twins of 5,000 digits that T71 and T72 found in this window (same seed), largest
+  1081452537627·2^16568 ± 1; none new. At 20,000 digits 14 −1 primes, no twin.

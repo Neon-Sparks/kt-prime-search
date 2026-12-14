@@ -2001,3 +2001,21 @@ wait }>`), which no command sets yet.
   stages after the automatic depth.
 - New idea H7 (in `research/stage2_novel_ideas.md`): the tests that follow a −1 prime run on the stage that
   judges the card's batches; at 20,000 digits they take longer than a batch and the card waits.
+
+## 14 Dec 2026: T73, the background sieve in the same test order; the card's wait after −1 primes counted
+
+- New value `--background-sieve order`: the hash order of `on` and no background sieve, for comparisons on the
+  same tests. With a cap no stage is under, the sieve's thread is not started.
+- T73 (`TESTS.md`): at 20,000 digits and 8,192 tests the hunt with the sieve on made 0.712 of the rate of the
+  same order without it. **Failed** (bound 0.97). The card's own seconds are equal; the time went into waiting:
+  177.9 s beyond the card's work with the sieve on, 25.4 s without, for 14 and 11 −1 primes.
+- The same count answers H7: without the background sieve the card waits 6.7% of the testing time at 20,000
+  digits for the processor's tests after −1 primes (2.3 s each). With the sieve's threads on all cores those
+  tests are slower and the wait is 12.7 s each. H7 (those tests off the stage that judges the card's batches)
+  is the next thing built; T74 then repeats the pair of hunts.
+- At 5,000 digits the hunt started at 2^32 and took seven stages to 2^39 in 598 s of tests at 1.038 of the rate
+  without the sieve. Reckoned for the whole window: 2,154 s against 2,373 s for sieving to 2^39 first (0.908).
+  A reckoning from 10 minutes of the window, its foreground side from T71 and T72.
+- All survivor counts equal T71's; all 13 takings at the position the count gives; no failed check in 409,600.
+- One card test of the command line (`auto_small_newer_hunts_take_the_processor`) failed once in a full run of
+  its suite and passed alone and in the next full run: it rests on a timed choice. Not looked into yet.

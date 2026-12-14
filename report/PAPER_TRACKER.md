@@ -280,6 +280,10 @@ Facts from `CHANGELOG.md`, `TESTS.md`, `LOG.md`, `research/spiral_cm_proof.md`, 
   foreground time. The gain over a window is not measured; only the formula (ln N / ln B)² speaks for it. A
   paper may state the method and these figures, and must say that the gain is computed. Any sentence that the
   background sieve "speeds up" hunts needs a longer test first.
+- **T73 (14 Dec 2026), for the software paper, not in a release:** in the same test order the background sieve
+  cost 29% of the rate at 20,000 digits (failed): the processor's tests after a −1 prime hold up the card, 6.7%
+  of the testing time without the sieve and a third with it. At 5,000 digits a hunt from 2^32 took seven stages
+  at 1.038 of the rate; the window's time reckoned at 0.908 of sieving to 2^39 first (a reckoning, not a run).
 - **Groups of candidates tested at once (the author's idea, 14 Dec 2026):** assessed in
   `research/stage2_novel_ideas.md`; nothing built, nothing measured. No claim for either paper. If a paper
   mentions it, then as: the sieve is the group test with certain answers, and a product modulus is the single
