@@ -194,6 +194,19 @@ impl SplitMix64 {
 pub(crate) const SEED_OFFSET: u64 = 0xE703_7ED1_A0B4_28DB;
 const SEED_ORDER: u64 = 0xA076_1D64_78BD_642F;
 const SEED_WINDOW: u64 = 0xD6E8_FEB8_6659_FD93;
+const SEED_HASH: u64 = 0x8EBC_6AF0_9C88_C6E3;
+
+/// The name of the order by hash in a record's settings ([`Settings::order`]).
+pub const ORDER_HASH: &str = "hash";
+
+/// The survivors in the order of a keyed hash of each K: K plus a number made from the seed, put through
+/// SplitMix64's mixing, which maps the 64-bit numbers one to one, so two K never share a hash. Unlike [`permute`],
+/// where a survivor's place depends on the whole list, the place of two survivors relative to each other depends
+/// on the seed and on those two K alone: taking survivors away (a deeper sieve) leaves the rest in their order.
+pub fn hash_order(v: &mut [u64], seed: u64) {
+    let key = SplitMix64(seed ^ SEED_HASH).next();
+    v.sort_by_cached_key(|&k| SplitMix64(k.wrapping_add(key)).next());
+}
 
 /// Fisher–Yates shuffle of the survivors, from the seed.
 pub fn permute(v: &mut [u64], seed: u64) {
@@ -420,6 +433,7 @@ impl Plan {
             chain: Chain::Plain.name().into(),
             kind: self.kind.record_kind().map(String::from),
             n: None,
+            order: None,
         }
     }
 
@@ -1432,6 +1446,12 @@ pub struct Settings {
     /// records of K·2^m ± 1, so that they are as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub n: Option<u32>,
+    /// How a window's survivors are put in test order: absent (None) for the seeded permutation of the survivors,
+    /// as in every record before the field existed; "hash" for the survivors sorted by a keyed hash of K
+    /// ([`hash_order`]), which a deeper sieve of the window leaves in place for the survivors that remain. Set when
+    /// the tag is made and kept on every resume.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub order: Option<String>,
 }
 
 fn reduce_before_option() -> String {
@@ -1859,6 +1879,10 @@ pub struct HuntConfig {
     /// window (no `k_count`), no when the user gave `k_count`. Not a setting: it may change on resume. Family
     /// hunts have one range: Some(true) is refused for them.
     pub next_window: Option<bool>,
+    /// Make a new tag on a staged device (a card) in record mode with the test order by hash ([`hash_order`]), the
+    /// order a window needs to be sieved deeper while it is tested. Off by default. Not a setting: a resume keeps
+    /// the order its record names, whatever this says.
+    pub deepen: bool,
     /// The hunt's progress output ([`crate::progress`]): its JSON events, its human lines (on standard error when the
     /// events are JSON) and its status file. None (the default): the human lines on standard output as `println!`,
     /// no events and no status file.
@@ -1903,6 +1927,7 @@ impl HuntConfig {
     pub fn new(target: Target, tag: &str, results: &Path) -> HuntConfig {
         HuntConfig {
             keep_singles: false,
+            deepen: false,
             target,
             kind: crate::kind::twin(),
             depth: DepthRule::Auto,
@@ -3003,6 +3028,8 @@ fn hunt_locked(
         // As for the reduction: `auto` keeps the stored order, an explicit one must equal it.
         let chain = if cfg.chain == Chain::Auto { Chain::parse(&rec.settings.chain)? } else { cfg.chain };
         settings.chain = chain.name().into();
+        // The order of the tests is the record's, whatever `deepen` says now.
+        settings.order = rec.settings.order.clone();
         if rec.settings != settings {
             return Err(format!(
                 "tag {} exists with other settings ({}); use another tag",
@@ -3122,6 +3149,13 @@ fn hunt_locked(
         }
         let mut settings = plan.settings(&cfg.depth, cfg.reduce, resolved);
         settings.chain = chain.name().into();
+        // The order by hash for a window that may be sieved deeper while it is tested: where asked for, in record
+        // mode, on a device with stages (the checked order's pipeline).
+        let has_stages =
+            device.is_some_and(|d| if plan.first().is_minus() { d.staged().is_some() } else { d.staged_plus().is_some() });
+        if cfg.deepen && chain == Chain::Checked && !plan.is_family() && has_stages {
+            settings.order = Some(ORDER_HASH.into());
+        }
         if let Some(r) = &cfg.device_report {
             if !(r.tests_per_second > 0.0 && r.tests_per_second.is_finite()) {
                 return Err(format!("device {}: {} tests per second is not a rate to sieve by", r.name, r.tests_per_second));
@@ -3409,7 +3443,13 @@ fn hunt_locked(
         if order.len() as u64 != rec.window_survivors() {
             return Err(format!("sieve file has {} survivors, the record {}", order.len(), rec.window_survivors()));
         }
-        permute(&mut order, window_seed(rec.settings.seed, rec.window()));
+        match rec.settings.order.as_deref() {
+            None => permute(&mut order, window_seed(rec.settings.seed, rec.window())),
+            Some(ORDER_HASH) => hash_order(&mut order, window_seed(rec.settings.seed, rec.window())),
+            Some(other) => {
+                return Err(format!("tag {}: its record names a test order this version does not know ({other})", cfg.tag))
+            }
+        }
         let base = rec.window_start() as usize;
         let end_pos = base + order.len();
         let at = |idx: usize| order[idx - base];
@@ -5656,6 +5696,87 @@ mod tests {
         assert!(judged >= a.tests_minus.div_ceil(8), "every applied batch was judged");
         std::fs::remove_dir_all(&ra).ok();
         std::fs::remove_dir_all(&rb).ok();
+    }
+
+    /// The order by hash: a rearrangement of the survivors that does not depend on how they were listed, that
+    /// keeps the order of the rest when survivors are taken away (what a deeper sieve does), and that differs
+    /// from seed to seed and from window to window.
+    #[test]
+    fn hash_order_keeps_its_order_when_survivors_go() {
+        let all: Vec<u64> = (0..5000u64).map(|i| 1_000_001 + 2 * i).collect();
+        let mut a = all.clone();
+        hash_order(&mut a, 7);
+        let mut sorted = a.clone();
+        sorted.sort_unstable();
+        assert_eq!(sorted, all, "the same survivors");
+        assert_ne!(a, all);
+        let mut rev: Vec<u64> = all.iter().rev().copied().collect();
+        hash_order(&mut rev, 7);
+        assert_eq!(rev, a, "the order does not depend on the listing");
+        // Survivors taken away: every third, then nearly all.
+        for keep in [|k: u64| k % 3 != 1, |k: u64| k % 97 == 5] {
+            let mut b: Vec<u64> = all.iter().copied().filter(|&k| keep(k)).collect();
+            hash_order(&mut b, 7);
+            let want: Vec<u64> = a.iter().copied().filter(|&k| keep(k)).collect();
+            assert!(!want.is_empty());
+            assert_eq!(b, want);
+        }
+        let mut c = all.clone();
+        hash_order(&mut c, 8);
+        assert_ne!(c, a, "another seed, another order");
+        let mut d = all.clone();
+        hash_order(&mut d, window_seed(7, 1));
+        assert_ne!(d, a, "another window, another order");
+        // The first tenth of the order is spread over the K range, not one end of it.
+        let low = a[..500].iter().filter(|&&k| k < all[2500]).count();
+        assert!((180..=320).contains(&low), "{low} of the first 500 lie in the lower half");
+    }
+
+    /// A new hunt on a staged device with `deepen` on tests in the order by hash and says so in its record: a
+    /// find's position is its K's place in that order; a stopped hunt resumed without the switch keeps the order
+    /// and ends with the record of the hunt run in one go. Without the switch, and on the processor with it, the
+    /// order is the permutation and the record has no `order` field, as before.
+    #[test]
+    fn deepened_hunt_uses_the_hash_order() {
+        if vfft_lanes().is_none() {
+            return;
+        }
+        let (ra, rb, rc, rd) = (temp_results("hash_a"), temp_results("hash_b"), temp_results("hash_c"), temp_results("hash_d"));
+        let stop = AtomicBool::new(false);
+        let cfg = |results: &Path, deepen: bool, twins: u64| {
+            let mut c = checked_config(record_target(7), "h", results, 2);
+            c.twins = Some(twins);
+            c.deepen = deepen;
+            c
+        };
+        // In one go, to two twins.
+        let dev = slow(2, 8);
+        let a = hunt_with(&cfg(&ra, true, 2), &stop, Some(&dev)).unwrap();
+        assert_eq!(a.settings.order.as_deref(), Some("hash"));
+        assert_eq!(a.twins.len(), 2);
+        let sieve = RecordSieve::load(&ra.join(&a.sieve_file)).unwrap();
+        let mut order = sieve.survivors();
+        hash_order(&mut order, window_seed(a.settings.seed, 0));
+        for t in &a.twins {
+            assert_eq!(order[t.index as usize].to_string(), t.k, "the find at position {} is that K of the order", t.index);
+        }
+        assert_eq!(check_json_twins(&ra, "h"), 2);
+        // Stopped at the first twin, resumed without the switch: the order stays, the record is the same.
+        let b1 = hunt_with(&cfg(&rb, true, 1), &stop, Some(&slow(2, 8))).unwrap();
+        assert_eq!((b1.twins.len(), b1.settings.order.as_deref()), (1, Some("hash")));
+        let b = hunt_with(&cfg(&rb, false, 2), &stop, Some(&slow(2, 8))).unwrap();
+        assert_eq!(record_core(&b), record_core(&a));
+        // Without the switch: the permutation, no field, other positions.
+        let c = hunt_with(&cfg(&rc, false, 2), &stop, Some(&slow(2, 8))).unwrap();
+        assert_eq!(c.settings.order, None);
+        assert!(serde_json::to_value(&c.settings).unwrap().get("order").is_none());
+        assert_ne!(c.twins.iter().map(|t| t.index).collect::<Vec<_>>(), a.twins.iter().map(|t| t.index).collect::<Vec<_>>());
+        // On the processor the switch changes nothing.
+        let d = hunt(&cfg(&rd, true, 2), &stop).unwrap();
+        assert_eq!(record_core(&d), record_core(&c));
+        for r in [ra, rb, rc, rd] {
+            std::fs::remove_dir_all(&r).ok();
+        }
     }
 
     /// The stages overlap: the device runs batch i + 1 before batch i is judged, and batch i + 1 is prepared

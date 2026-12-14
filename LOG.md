@@ -1881,3 +1881,17 @@ stage that would take minutes (returns in under 30 s, the sieve equal to its cop
 what it would have; twin members and members with shifts. Seen failing first against a stub that ignored the
 flag. kt-core's suite: 375 passed, none failed; linter clean. Not built yet: the hash order, the background
 thread, taking a stage in the hunt, the record's fields.
+
+14 Dec 2026 (night): **H6, step (a): the order by hash.** `hash_order` (kt-core, `search.rs`): a window's
+survivors sorted by SplitMix64's mixing of K plus a number made from the seed and the window (a one-to-one map,
+so no ties). Taking survivors away leaves the rest in their order, which the seeded permutation does not do.
+`Settings::order` in the record: absent for the permutation (every record so far, and every processor hunt),
+"hash" for the new order; set when a tag is made, kept on every resume, and a name this version does not know
+is refused. `HuntConfig::deepen` (off by default, not yet reachable from the command line): a new tag in record
+mode on a device with stages takes the order by hash. Tests, seen failing first against a stub that shuffled:
+`hash_order_keeps_its_order_when_survivors_go` (same survivors; independent of the listing; subsets keep their
+order; other seed or window, other order; the first tenth spread over the K range) and
+`deepened_hunt_uses_the_hash_order` (test device: the record says "hash" and each find's position is its K's
+place in that order; stopped and resumed without the switch gives the record of the hunt in one go; without the
+switch, and on the processor with it, the permutation and no field). kt-core's suite: 377 passed, none failed;
+linter clean. Nothing sieves in the background yet.

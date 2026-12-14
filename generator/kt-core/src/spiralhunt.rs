@@ -147,6 +147,7 @@ impl SpiralPlan {
             chain: "gmp".into(),
             kind: Some(self.kind.name().into()),
             n: Some(self.l),
+            order: None,
         }
     }
 

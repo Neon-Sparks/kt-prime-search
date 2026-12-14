@@ -257,6 +257,7 @@ impl BasePlan {
             chain: "gmp".into(),
             kind: Some(self.kind.name().into()),
             n: Some(self.n),
+            order: None,
         }
     }
 

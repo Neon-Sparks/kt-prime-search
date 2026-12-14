@@ -252,6 +252,7 @@ impl SparsePlan {
             chain: "gmp".into(),
             kind: Some(self.kind.name().into()),
             n: (self.kind.form() == SparseForm::Roof).then_some(self.level),
+            order: None,
         }
     }
 
