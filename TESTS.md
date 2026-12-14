@@ -4428,4 +4428,97 @@ the two. Both give the same rate within about a tenth.
 - **What it does not show:** the gain over a whole window or at large sizes (hours to months; only the stage
   figures and the formula speak for it); the other kinds of K·2^m and the other families; processor hunts;
   another card or processor; power drawn.
+- **Result** (14 Dec 2026, 01:32 to 02:25 UTC, PC otherwise idle during the timed parts; `logs/t71.log`,
+  `results/stage2/t71_summary.json`; new build `c72d563`, old build 1.2.0): **failed on prediction 1; the other
+  five are met.** The background sieve stays off by default and is not released as it is.
 
+  | twin hunt, RTX 4070, 12 threads, start depth 2^32 | tests | tests/s | card's own seconds | depth at the end |
+  |---|---|---|---|---|
+  | 5,000 digits, 1.2.0 | 40,960 | 555.89 | 73.4 | 2^32 |
+  | 5,000 digits, new build, background sieve off | 40,960 | 555.85 | 73.4 | 2^32 |
+  | 5,000 digits, new build, on (12 sieve threads) | 40,960 | 444.09 | 77.2 | 2^36 (3 takings) |
+  | 5,000 digits, new build, on, 6 sieve threads (the one retry) | 40,960 | 494.87 | 74.5 | 2^35 (3 takings) |
+  | 20,000 digits, 1.2.0 | 2,048 | 23.03 | 87.9 | 2^32 |
+  | 20,000 digits, new build, off | 2,048 | 23.00 | 88.0 | 2^32 |
+  | 20,000 digits, new build, on (12 sieve threads) | 2,048 | 15.46 | 89.8 | 2^37 (3 takings) |
+  | 20,000 digits, new build, on, 6 sieve threads | 2,048 | 19.64 | 88.5 | 2^36 (2 takings) |
+
+  1. *Failed.* With it on the hunt made 0.799 (5,000 digits) and 0.672 (20,000 digits) of the tests a second of
+     the hunt with it off; the floor was 0.95. The one retry the registration allows, 6 sieve threads: 0.890 and
+     0.854, failed too. With it off the new build is the old one (1.000 and 0.999).
+  2. Met: every run ended with exit code 0, 172,032 checks in the eight runs above and 352,256 in the 12-minute
+     hunt, none failed; every twin was proved.
+  3. Met, by count at every bound a stage reached: 5,000 digits 1,592,846 / 1,500,243 / 1,415,162 / 1,337,436
+     survivors at 2^33 to 2^36, 20,000 digits 1,591,564 / 1,499,232 / 1,414,789 / 1,336,911 / 1,265,619 at 2^33
+     to 2^37, the same from the background stages and from a foreground sieve of the window in stages (the
+     12-minute hunt's own first sieve at 5,000 digits; `kt sieve record --to auto` at 20,000). "Less the K already
+     tested" was checked for the first taking at 5,000 digits only (6,144 tested = 5,415 that the deeper sieve
+     keeps + 729 it removes); the event did not carry the position, so the later takings could not be checked
+     this way. Expected tests per twin after a stage to 2^34, 2^35, 2^36: 0.88582, 0.83592, 0.79012 of the value
+     at 2^32, the formula (32 / log2 B)² to five places. The survivors at 2^40 (1,083,102, 12-minute hunt) have
+     no foreground count beside them.
+  4. Met: a background stage on 12 threads beside the tests took 1.32, 1.52, 1.50 and 1.57 times the foreground
+     stage at 5,000 digits (2^33 to 2^36: 3.73 / 7.77 / 14.33 / 33.15 s against 2.82 / 5.13 / 9.56 / 21.12 s) and
+     1.50, 1.05, 0.84, 1.26 and 0.87 times at 20,000 digits (2^33 to 2^37). The stage to 2^40 in the 12-minute
+     hunt took 509 s; no foreground figure (twice the stage before it would be 317 s: 1.6 times).
+  5. Met: the first sieve was done 0.18 s earlier with it on, at both sizes.
+  6. Met: the hunt with the automatic depth (target 100 twins, a detail the registration left open; stopped
+     through its control file after 12 minutes of tests) sieved to 2^39 in 371 s, took one stage (to 2^40, 512 s
+     into its tests, 45,112 of the 906,241 survivors still to test removed) and ended with 54,344 expected tests
+     per twin against 57,166 at its first test (0.9506). It made 352,256 tests in 707.6 s (497.8 a second) and
+     found five twins of 5,000 digits: K·2^16568 ± 1 for K = 1081056321603, 1081452537627, 1080896900397,
+     1080121208235, 1080226145193.
+
+  **Why prediction 1 failed** (two causes, both measured):
+  - *Each taking stopped the card.* The hunt left its stages to take a stage: the batch on the card was finished,
+    a batch already prepared was thrown away, and the card waited while the last batch was judged and the next
+    prepared. A hunt with the time of every event shows the next batch's results 6.9 s after a taking at 5,000
+    digits where a batch takes 3.7 s; at 20,000 digits the three takings cost (132.5 − 89.8) / 3 = 14 s each. A
+    test on the slow test device counts 23 batches prepared for 20 run.
+  - *The sieve's threads slow the feeding of the card.* In the 12-minute hunt the rate before its one taking was
+    about 477 tests a second against 556 with the sieve off: 14% fewer for as long as a stage runs on 12 threads.
+  - What this means for the hunt: in those 12 minutes the hunt with it on made about 10% fewer tests than the
+    rate without it gives (352,256 against about 393,300), for 4.9% fewer expected tests per twin from the
+    taking on. Within 12 minutes that is a loss; a gain would only come later in the window.
+
+  **What follows:** the two causes are taken out (a stage is taken while the stages run; the sieve's workers run
+  at the lowest thread priority), and T72 measures the result. The event `sieve_deeper` gets the position
+  (`index`).
+
+## T72: the background sieve again: a stage taken while the stages run, sieve threads at the lowest priority
+
+- **Registered:** 14 Dec 2026, after T71's result and before any run of the changed build (its unit tests
+  apart). Build: `v2` with (a) a finished stage of the background sieve taken by the thread that prepares the
+  batches: the K the deeper sieve removed go out of the order from the batch being prepared on, the batches
+  before it stay, and the record and the sieve file go over when the tests reach that batch; (b) the workers of
+  a background stage at the lowest thread priority of their class (Windows).
+- **What is tried, and why:** T71's prediction 1 failed for two measured causes (above). With (a) no batch is
+  thrown away and the card does not wait at a taking; with (b) the hunt's own threads, which feed the card,
+  come before the sieve's.
+- **Method:** as T71, steps 1 and 3, on the changed build, `logs/t72.py`, RTX 4070, 12 threads, PC otherwise
+  idle, `--seed 71`.
+  1. `kt hunt record --kind twin --digits D --depth 2^32 --max-tests N --device gpu` at D = 5,000 (N = 40,960)
+     and D = 20,000 (N = 2,048), background sieve off and on (12 sieve threads, the default).
+  2. D = 5,000 with the automatic depth and a target of 100 twins, background sieve on, stopped through its
+     control file after 12 minutes of tests. Its rate is set against the rate of step 1 with it off at 5,000
+     digits (same size, same batch).
+- **Predictions** (each can fail):
+  1. With the background sieve on the hunt makes at least 0.95 of the tests a second of the hunt with it off,
+     at both sizes (T71: 0.799 and 0.672).
+  2. Every run ends with exit code 0 and no failed check.
+  3. The survivors after each stage are those T71 found for that bound (5,000 digits: 1,592,846 / 1,500,243 /
+     1,415,162 / 1,337,436 at 2^33 to 2^36; 20,000 digits: 1,591,564 / 1,499,232 / 1,414,789 / 1,336,911 /
+     1,265,619 at 2^33 to 2^37), and at every taking the position is exact by count: with S the survivors after
+     the taking (S before the first: those at 2^32), position = (S − still to test) + the sum over the takings
+     so far of (S before − S after − removed among the untested).
+  4. The 12-minute hunt makes at least 0.95 of 555.85 tests a second (528; T71: 497.8), takes at least one
+     stage, and ends with at least 4% fewer expected tests per twin than at its first test.
+  5. A background stage takes at most 1.8 times the foreground stage T71 measured for the same bounds (5,000
+     digits: 2.82 / 5.13 / 9.56 / 21.12 s for 2^33 to 2^36; 20,000 digits: 3.03 / 5.37 / 13.72 / 21.03 / 56.34 s
+     for 2^33 to 2^37).
+- **Failure:** any prediction not met; the background sieve then stays off by default and unreleased. If 1 or 4
+  fails, half the hunt's threads for the sieve are tried once (a deviation to be recorded). If 5 fails alone
+  (the sieve gets too little time at the lowest priority), that is reported with the stage times, and the
+  worth rule is looked at before anything else.
+- **What it does not show:** the gain over a whole window or at large sizes; other kinds and families; processor
+  hunts; another card, processor or system (the thread priority is set on Windows only); power drawn.

@@ -1,0 +1,896 @@
+{
+ "5000": {
+  "old": {
+   "exit": 0,
+   "tests": 40960,
+   "testing_seconds": 73.6842288,
+   "rate": 555.8855764260913,
+   "proof_seconds": 1.3257708,
+   "whole_seconds": 148.68873357772827,
+   "before_and_after_tests": 73.67873397772827,
+   "sieve_done_at": 73.52596306800842,
+   "card_seconds": 73.4328837,
+   "minus_primes": 144,
+   "checks": 40960,
+   "failed_checks": 0,
+   "twins": [
+    "1081292164317*2^16568+-1"
+   ],
+   "m": 16568,
+   "depth": 4294967296,
+   "survivors": 1693662,
+   "expected": 84912.23692387031,
+   "depth_at_first_test": 4294967296,
+   "expected_at_first_test": 84912.23692387031,
+   "stages": [
+    {
+     "from_p": 3,
+     "to_p": 4294967296,
+     "removed": 998306338,
+     "seconds": 71.1787473,
+     "threads": 12,
+     "thread_seconds_per_removed": 8.555940547379356e-07,
+     "survivors": 1693662,
+     "value_factor": null
+    }
+   ],
+   "deeper": [],
+   "order": null,
+   "status": "test cap",
+   "stopped": "test cap"
+  },
+  "off": {
+   "exit": 0,
+   "tests": 40960,
+   "testing_seconds": 73.6882909,
+   "rate": 555.8549329850179,
+   "proof_seconds": 1.3205351,
+   "whole_seconds": 148.65666270256042,
+   "before_and_after_tests": 73.64783670256043,
+   "sieve_done_at": 73.50763320922852,
+   "card_seconds": 73.4085861,
+   "minus_primes": 144,
+   "checks": 40960,
+   "failed_checks": 0,
+   "twins": [
+    "1081292164317*2^16568+-1"
+   ],
+   "m": 16568,
+   "depth": 4294967296,
+   "survivors": 1693662,
+   "expected": 84912.23692387031,
+   "depth_at_first_test": 4294967296,
+   "expected_at_first_test": 84912.23692387031,
+   "stages": [
+    {
+     "from_p": 3,
+     "to_p": 4294967296,
+     "removed": 998306338,
+     "seconds": 71.0863925,
+     "threads": 12,
+     "thread_seconds_per_removed": 8.54483916939732e-07,
+     "survivors": 1693662,
+     "value_factor": null
+    }
+   ],
+   "deeper": [],
+   "order": null,
+   "status": "test cap",
+   "stopped": "test cap"
+  },
+  "on": {
+   "exit": 0,
+   "tests": 40960,
+   "testing_seconds": 92.2342831,
+   "rate": 444.086500413207,
+   "proof_seconds": 5.1736235,
+   "whole_seconds": 170.93587732315063,
+   "before_and_after_tests": 73.52797072315063,
+   "sieve_done_at": 73.3271107673645,
+   "card_seconds": 77.2009641,
+   "minus_primes": 165,
+   "checks": 40960,
+   "failed_checks": 0,
+   "twins": [
+    "1081056321603*2^16568+-1"
+   ],
+   "m": 16568,
+   "depth": 68719476736,
+   "survivors": 1337436,
+   "expected": 67091.15016207033,
+   "depth_at_first_test": 4294967296,
+   "expected_at_first_test": 84912.23692387031,
+   "stages": [
+    {
+     "from_p": 3,
+     "to_p": 4294967296,
+     "removed": 998306338,
+     "seconds": 70.910931,
+     "threads": 12,
+     "thread_seconds_per_removed": 8.523748068200686e-07,
+     "survivors": 1693662,
+     "value_factor": null
+    },
+    {
+     "from_p": 4294967296,
+     "to_p": 8589934592,
+     "removed": 100816,
+     "seconds": 3.730563,
+     "threads": 12,
+     "thread_seconds_per_removed": 0.0004440441596571973,
+     "survivors": 1592846,
+     "value_factor": null
+    },
+    {
+     "from_p": 8589934592,
+     "to_p": 17179869184,
+     "removed": 92603,
+     "seconds": 7.7656838,
+     "threads": 12,
+     "thread_seconds_per_removed": 0.0010063195101670573,
+     "survivors": 1500243,
+     "value_factor": null
+    },
+    {
+     "from_p": 17179869184,
+     "to_p": 34359738368,
+     "removed": 85081,
+     "seconds": 14.3289358,
+     "threads": 12,
+     "thread_seconds_per_removed": 0.0020209827058920325,
+     "survivors": 1415162,
+     "value_factor": null
+    },
+    {
+     "from_p": 34359738368,
+     "to_p": 68719476736,
+     "removed": 77726,
+     "seconds": 33.1528897,
+     "threads": 12,
+     "thread_seconds_per_removed": 0.00511842467642745,
+     "survivors": 1337436,
+     "value_factor": null
+    }
+   ],
+   "deeper": [
+    {
+     "at": 88.33368611335754,
+     "depth": 17179869184,
+     "survivors": 1500243,
+     "to_test": 1494828,
+     "removed_untested": 192690,
+     "expected_tests_per_find": 75216.37596024496,
+     "stages": 2,
+     "seconds": 11.4962468
+    },
+    {
+     "at": 107.51897597312927,
+     "depth": 34359738368,
+     "survivors": 1415162,
+     "to_test": 1402307,
+     "removed_untested": 84329,
+     "expected_tests_per_find": 70979.6984571781,
+     "stages": 1,
+     "seconds": 14.3289358
+    },
+    {
+     "at": 138.76164960861206,
+     "depth": 68719476736,
+     "survivors": 1337436,
+     "to_test": 1311741,
+     "removed_untested": 76230,
+     "expected_tests_per_find": 67091.15016207033,
+     "stages": 1,
+     "seconds": 33.1528897
+    }
+   ],
+   "order": "hash",
+   "status": "test cap",
+   "stopped": "test cap"
+  },
+  "on_over_off": 0.79892517644559,
+  "off_over_old": 0.9999448745526544,
+  "start_on_minus_off": -0.18052244186401367,
+  "on6": {
+   "exit": 0,
+   "tests": 40960,
+   "testing_seconds": 82.7691293,
+   "rate": 494.8704951521098,
+   "proof_seconds": 2.902286,
+   "whole_seconds": 159.22773694992065,
+   "before_and_after_tests": 73.55632164992065,
+   "sieve_done_at": 73.39998579025269,
+   "card_seconds": 74.5460288,
+   "minus_primes": 159,
+   "checks": 40960,
+   "failed_checks": 0,
+   "twins": [
+    "1081056321603*2^16568+-1"
+   ],
+   "m": 16568,
+   "depth": 34359738368,
+   "survivors": 1415162,
+   "expected": 70979.6984571781,
+   "depth_at_first_test": 4294967296,
+   "expected_at_first_test": 84912.23692387031,
+   "stages": [
+    {
+     "from_p": 3,
+     "to_p": 4294967296,
+     "removed": 998306338,
+     "seconds": 70.9522374,
+     "threads": 12,
+     "thread_seconds_per_removed": 8.528713245532856e-07,
+     "survivors": 1693662,
+     "value_factor": null
+    },
+    {
+     "from_p": 4294967296,
+     "to_p": 8589934592,
+     "removed": 100816,
+     "seconds": 6.041092,
+     "threads": 6,
+     "thread_seconds_per_removed": 0.0003595317409934931,
+     "survivors": 1592846,
+     "value_factor": null
+    },
+    {
+     "from_p": 8589934592,
+     "to_p": 17179869184,
+     "removed": 92603,
+     "seconds": 10.6081244,
+     "threads": 6,
+     "thread_seconds_per_removed": 0.0006873292053173223,
+     "survivors": 1500243,
+     "value_factor": null
+    },
+    {
+     "from_p": 17179869184,
+     "to_p": 34359738368,
+     "removed": 85081,
+     "seconds": 20.6305904,
+     "threads": 6,
+     "thread_seconds_per_removed": 0.0014548905443048387,
+     "survivors": 1415162,
+     "value_factor": null
+    }
+   ],
+   "deeper": [
+    {
+     "at": 83.09456324577332,
+     "depth": 8589934592,
+     "survivors": 1592846,
+     "to_test": 1588986,
+     "removed_untested": 100580,
+     "expected_tests_per_find": 79844.0134160176,
+     "stages": 1,
+     "seconds": 6.041092
+    },
+    {
+     "at": 97.39806532859802,
+     "depth": 17179869184,
+     "survivors": 1500243,
+     "to_test": 1490852,
+     "removed_untested": 91990,
+     "expected_tests_per_find": 75216.37596024496,
+     "stages": 1,
+     "seconds": 10.6081244
+    },
+    {
+     "at": 118.64952492713928,
+     "depth": 34359738368,
+     "survivors": 1415162,
+     "to_test": 1396616,
+     "removed_untested": 83996,
+     "expected_tests_per_find": 70979.6984571781,
+     "stages": 1,
+     "seconds": 20.6305904
+    }
+   ],
+   "order": "hash",
+   "status": "test cap",
+   "stopped": "test cap"
+  },
+  "on6_over_off": 0.8902871339012624
+ },
+ "20000": {
+  "old": {
+   "exit": 0,
+   "tests": 2048,
+   "testing_seconds": 88.9168615,
+   "rate": 23.032751780155895,
+   "proof_seconds": 0.0,
+   "whole_seconds": 166.55502033233643,
+   "before_and_after_tests": 77.63815883233643,
+   "sieve_done_at": 77.47407364845276,
+   "card_seconds": 87.8742455,
+   "minus_primes": 0,
+   "checks": 2048,
+   "failed_checks": 0,
+   "twins": [],
+   "m": 66396,
+   "depth": 4294967296,
+   "survivors": 1692296,
+   "expected": 1358762.4004890488,
+   "depth_at_first_test": 4294967296,
+   "expected_at_first_test": 1358762.4004890488,
+   "stages": [
+    {
+     "from_p": 3,
+     "to_p": 4294967296,
+     "removed": 998307704,
+     "seconds": 72.2435662,
+     "threads": 12,
+     "thread_seconds_per_removed": 8.683923713364433e-07,
+     "survivors": 1692296,
+     "value_factor": null
+    }
+   ],
+   "deeper": [],
+   "order": null,
+   "status": "test cap",
+   "stopped": "test cap"
+  },
+  "off": {
+   "exit": 0,
+   "tests": 2048,
+   "testing_seconds": 89.0496126,
+   "rate": 22.99841560456154,
+   "proof_seconds": 0.0,
+   "whole_seconds": 165.6240532398224,
+   "before_and_after_tests": 76.57444063982238,
+   "sieve_done_at": 76.43578839302063,
+   "card_seconds": 88.0086787,
+   "minus_primes": 0,
+   "checks": 2048,
+   "failed_checks": 0,
+   "twins": [],
+   "m": 66396,
+   "depth": 4294967296,
+   "survivors": 1692296,
+   "expected": 1358762.4004890488,
+   "depth_at_first_test": 4294967296,
+   "expected_at_first_test": 1358762.4004890488,
+   "stages": [
+    {
+     "from_p": 3,
+     "to_p": 4294967296,
+     "removed": 998307704,
+     "seconds": 70.8567874,
+     "threads": 12,
+     "thread_seconds_per_removed": 8.517228159144808e-07,
+     "survivors": 1692296,
+     "value_factor": null
+    }
+   ],
+   "deeper": [],
+   "order": null,
+   "status": "test cap",
+   "stopped": "test cap"
+  },
+  "on": {
+   "exit": 0,
+   "tests": 2048,
+   "testing_seconds": 132.5114319,
+   "rate": 15.455270316190736,
+   "proof_seconds": 0.0,
+   "whole_seconds": 208.91039276123047,
+   "before_and_after_tests": 76.39896086123048,
+   "sieve_done_at": 76.25685095787048,
+   "card_seconds": 89.7716437,
+   "minus_primes": 1,
+   "checks": 2048,
+   "failed_checks": 0,
+   "twins": [],
+   "m": 66396,
+   "depth": 137438953472,
+   "survivors": 1265619,
+   "expected": 1016342.3653037145,
+   "depth_at_first_test": 4294967296,
+   "expected_at_first_test": 1358762.4004890488,
+   "stages": [
+    {
+     "from_p": 3,
+     "to_p": 4294967296,
+     "removed": 998307704,
+     "seconds": 70.9811008,
+     "threads": 12,
+     "thread_seconds_per_removed": 8.532171054947604e-07,
+     "survivors": 1692296,
+     "value_factor": null
+    },
+    {
+     "from_p": 4294967296,
+     "to_p": 8589934592,
+     "removed": 100732,
+     "seconds": 4.5312455,
+     "threads": 12,
+     "thread_seconds_per_removed": 0.0005397981376325298,
+     "survivors": 1591564,
+     "value_factor": null
+    },
+    {
+     "from_p": 8589934592,
+     "to_p": 17179869184,
+     "removed": 92332,
+     "seconds": 5.6242754,
+     "threads": 12,
+     "thread_seconds_per_removed": 0.0007309633149937182,
+     "survivors": 1499232,
+     "value_factor": null
+    },
+    {
+     "from_p": 17179869184,
+     "to_p": 34359738368,
+     "removed": 84443,
+     "seconds": 11.5367198,
+     "threads": 12,
+     "thread_seconds_per_removed": 0.001639456646495269,
+     "survivors": 1414789,
+     "value_factor": null
+    },
+    {
+     "from_p": 34359738368,
+     "to_p": 68719476736,
+     "removed": 77878,
+     "seconds": 26.4279947,
+     "threads": 12,
+     "thread_seconds_per_removed": 0.004072214699915252,
+     "survivors": 1336911,
+     "value_factor": null
+    },
+    {
+     "from_p": 68719476736,
+     "to_p": 137438953472,
+     "removed": 71292,
+     "seconds": 48.8169148,
+     "threads": 12,
+     "thread_seconds_per_removed": 0.008216952499579195,
+     "survivors": 1265619,
+     "value_factor": null
+    }
+   ],
+   "deeper": [
+    {
+     "at": 100.5794620513916,
+     "depth": 34359738368,
+     "survivors": 1414789,
+     "to_test": 1414362,
+     "removed_untested": 277422,
+     "expected_tests_per_find": 1135814.4474292125,
+     "stages": 3,
+     "seconds": 21.6922407
+    },
+    {
+     "at": 169.78089666366577,
+     "depth": 68719476736,
+     "survivors": 1336911,
+     "to_test": 1335774,
+     "removed_untested": 77820,
+     "expected_tests_per_find": 1073590.0448308531,
+     "stages": 1,
+     "seconds": 26.4279947
+    },
+    {
+     "at": 195.04049134254456,
+     "depth": 137438953472,
+     "survivors": 1265619,
+     "to_test": 1264066,
+     "removed_untested": 71196,
+     "expected_tests_per_find": 1016342.3653037145,
+     "stages": 1,
+     "seconds": 48.8169148
+    }
+   ],
+   "order": "hash",
+   "status": "test cap",
+   "stopped": "test cap"
+  },
+  "on_over_off": 0.6720145675220042,
+  "off_over_old": 0.9985092456202329,
+  "start_on_minus_off": -0.17893743515014648,
+  "on6": {
+   "exit": 0,
+   "tests": 2048,
+   "testing_seconds": 104.2540872,
+   "rate": 19.64431376269342,
+   "proof_seconds": 0.0,
+   "whole_seconds": 181.35247540473938,
+   "before_and_after_tests": 77.09838820473938,
+   "sieve_done_at": 76.88821291923523,
+   "card_seconds": 88.543329,
+   "minus_primes": 1,
+   "checks": 2048,
+   "failed_checks": 0,
+   "twins": [],
+   "m": 66396,
+   "depth": 68719476736,
+   "survivors": 1336911,
+   "expected": 1073590.0448308531,
+   "depth_at_first_test": 4294967296,
+   "expected_at_first_test": 1358762.4004890488,
+   "stages": [
+    {
+     "from_p": 3,
+     "to_p": 4294967296,
+     "removed": 998307704,
+     "seconds": 71.5323134,
+     "threads": 12,
+     "thread_seconds_per_removed": 8.598428694485964e-07,
+     "survivors": 1692296,
+     "value_factor": null
+    },
+    {
+     "from_p": 4294967296,
+     "to_p": 8589934592,
+     "removed": 100732,
+     "seconds": 6.0802033,
+     "threads": 6,
+     "thread_seconds_per_removed": 0.00036216117817575345,
+     "survivors": 1591564,
+     "value_factor": null
+    },
+    {
+     "from_p": 8589934592,
+     "to_p": 17179869184,
+     "removed": 92332,
+     "seconds": 10.0601192,
+     "threads": 6,
+     "thread_seconds_per_removed": 0.0006537355976259585,
+     "survivors": 1499232,
+     "value_factor": null
+    },
+    {
+     "from_p": 17179869184,
+     "to_p": 34359738368,
+     "removed": 84443,
+     "seconds": 18.1056816,
+     "threads": 6,
+     "thread_seconds_per_removed": 0.0012864783297609039,
+     "survivors": 1414789,
+     "value_factor": null
+    },
+    {
+     "from_p": 34359738368,
+     "to_p": 68719476736,
+     "removed": 77878,
+     "seconds": 39.1493257,
+     "threads": 6,
+     "thread_seconds_per_removed": 0.0030162042451013123,
+     "survivors": 1336911,
+     "value_factor": null
+    }
+   ],
+   "deeper": [
+    {
+     "at": 100.64460730552673,
+     "depth": 17179869184,
+     "survivors": 1499232,
+     "to_test": 1498787,
+     "removed_untested": 192997,
+     "expected_tests_per_find": 1203609.6004332053,
+     "stages": 2,
+     "seconds": 16.1403225
+    },
+    {
+     "at": 124.03984808921814,
+     "depth": 34359738368,
+     "survivors": 1414789,
+     "to_test": 1413877,
+     "removed_untested": 84398,
+     "expected_tests_per_find": 1135814.4474292125,
+     "stages": 1,
+     "seconds": 18.1056816
+    },
+    {
+     "at": 168.09945011138916,
+     "depth": 68719476736,
+     "survivors": 1336911,
+     "to_test": 1335322,
+     "removed_untested": 77787,
+     "expected_tests_per_find": 1073590.0448308531,
+     "stages": 1,
+     "seconds": 39.1493257
+    }
+   ],
+   "order": "hash",
+   "status": "test cap",
+   "stopped": "test cap"
+  },
+  "on6_over_off": 0.8541594386526844
+ },
+ "auto": {
+  "exit": 0,
+  "tests": 352256,
+  "testing_seconds": 707.6152341000001,
+  "rate": 497.80725883894587,
+  "proof_seconds": 18.4415829,
+  "whole_seconds": 1096.896363735199,
+  "before_and_after_tests": 370.83954673519895,
+  "sieve_done_at": 370.6327323913574,
+  "card_seconds": 646.0637605,
+  "minus_primes": 1494,
+  "checks": 352256,
+  "failed_checks": 0,
+  "twins": [
+   "1081056321603*2^16568+-1",
+   "1081452537627*2^16568+-1",
+   "1080896900397*2^16568+-1",
+   "1080121208235*2^16568+-1",
+   "1080226145193*2^16568+-1"
+  ],
+  "m": 16568,
+  "depth": 1099511627776,
+  "survivors": 1083102,
+  "expected": 54343.83163127699,
+  "depth_at_first_test": 549755813888,
+  "expected_at_first_test": 57166.42380673449,
+  "stages": [
+   {
+    "from_p": 3,
+    "to_p": 65536,
+    "removed": 993235557,
+    "seconds": 30.6122395,
+    "threads": 12,
+    "thread_seconds_per_removed": 3.6984869441197424e-07,
+    "survivors": 6764443,
+    "value_factor": 1.0
+   },
+   {
+    "from_p": 65536,
+    "to_p": 131072,
+    "removed": 772311,
+    "seconds": 2.3665048,
+    "threads": 12,
+    "thread_seconds_per_removed": 3.6770235824687207e-05,
+    "survivors": 5992132,
+    "value_factor": 1.0
+   },
+   {
+    "from_p": 131072,
+    "to_p": 262144,
+    "removed": 646773,
+    "seconds": 2.6254491,
+    "threads": 12,
+    "thread_seconds_per_removed": 4.8711664216038706e-05,
+    "survivors": 5345359,
+    "value_factor": 1.0
+   },
+   {
+    "from_p": 262144,
+    "to_p": 524288,
+    "removed": 547152,
+    "seconds": 2.7427593999999997,
+    "threads": 12,
+    "thread_seconds_per_removed": 6.0153509079743826e-05,
+    "survivors": 4798207,
+    "value_factor": 1.0
+   },
+   {
+    "from_p": 524288,
+    "to_p": 1048576,
+    "removed": 467303,
+    "seconds": 1.8021808,
+    "threads": 12,
+    "thread_seconds_per_removed": 4.6278687703695456e-05,
+    "survivors": 4330904,
+    "value_factor": 1.0
+   },
+   {
+    "from_p": 1048576,
+    "to_p": 2097152,
+    "removed": 401985,
+    "seconds": 1.2598558,
+    "threads": 12,
+    "thread_seconds_per_removed": 3.760903914325161e-05,
+    "survivors": 3928919,
+    "value_factor": 1.0
+   },
+   {
+    "from_p": 2097152,
+    "to_p": 4194304,
+    "removed": 349372,
+    "seconds": 0.7951664,
+    "threads": 12,
+    "thread_seconds_per_removed": 2.731185326814971e-05,
+    "survivors": 3579547,
+    "value_factor": 1.0
+   },
+   {
+    "from_p": 4194304,
+    "to_p": 8388608,
+    "removed": 304316,
+    "seconds": 0.6711575,
+    "threads": 12,
+    "thread_seconds_per_removed": 2.6465548968835025e-05,
+    "survivors": 3275231,
+    "value_factor": 1.0
+   },
+   {
+    "from_p": 8388608,
+    "to_p": 16777216,
+    "removed": 265997,
+    "seconds": 0.6197499,
+    "threads": 12,
+    "thread_seconds_per_removed": 2.7958957431850733e-05,
+    "survivors": 3009234,
+    "value_factor": 1.0
+   },
+   {
+    "from_p": 16777216,
+    "to_p": 33554432,
+    "removed": 235720,
+    "seconds": 0.5744329,
+    "threads": 12,
+    "thread_seconds_per_removed": 2.9243147802477517e-05,
+    "survivors": 2773514,
+    "value_factor": 1.0
+   },
+   {
+    "from_p": 33554432,
+    "to_p": 67108864,
+    "removed": 209414,
+    "seconds": 0.569842,
+    "threads": 12,
+    "thread_seconds_per_removed": 3.265351886693344e-05,
+    "survivors": 2564100,
+    "value_factor": 1.0
+   },
+   {
+    "from_p": 67108864,
+    "to_p": 134217728,
+    "removed": 186175,
+    "seconds": 0.5804144,
+    "threads": 12,
+    "thread_seconds_per_removed": 3.741089190277964e-05,
+    "survivors": 2377925,
+    "value_factor": 1.0
+   },
+   {
+    "from_p": 134217728,
+    "to_p": 268435456,
+    "removed": 166906,
+    "seconds": 0.6962414,
+    "threads": 12,
+    "thread_seconds_per_removed": 5.005749823253808e-05,
+    "survivors": 2211019,
+    "value_factor": 1.0
+   },
+   {
+    "from_p": 268435456,
+    "to_p": 536870912,
+    "removed": 149937,
+    "seconds": 0.7458222,
+    "threads": 12,
+    "thread_seconds_per_removed": 5.969084615538526e-05,
+    "survivors": 2061082,
+    "value_factor": 1.0
+   },
+   {
+    "from_p": 536870912,
+    "to_p": 1073741824,
+    "removed": 135187,
+    "seconds": 0.7373935,
+    "threads": 12,
+    "thread_seconds_per_removed": 6.54554210094166e-05,
+    "survivors": 1925895,
+    "value_factor": 1.0
+   },
+   {
+    "from_p": 1073741824,
+    "to_p": 2147483648,
+    "removed": 121761,
+    "seconds": 1.078844,
+    "threads": 12,
+    "thread_seconds_per_removed": 0.00010632409392169905,
+    "survivors": 1804134,
+    "value_factor": 1.0
+   },
+   {
+    "from_p": 2147483648,
+    "to_p": 4294967296,
+    "removed": 110472,
+    "seconds": 1.757596,
+    "threads": 12,
+    "thread_seconds_per_removed": 0.00019091853139257007,
+    "survivors": 1693662,
+    "value_factor": 1.0
+   },
+   {
+    "from_p": 4294967296,
+    "to_p": 8589934592,
+    "removed": 100816,
+    "seconds": 2.8166757000000002,
+    "threads": 12,
+    "thread_seconds_per_removed": 0.0003352653189969846,
+    "survivors": 1592846,
+    "value_factor": 1.0
+   },
+   {
+    "from_p": 8589934592,
+    "to_p": 17179869184,
+    "removed": 92603,
+    "seconds": 5.1266719,
+    "threads": 12,
+    "thread_seconds_per_removed": 0.0006643420061985032,
+    "survivors": 1500243,
+    "value_factor": 1.0
+   },
+   {
+    "from_p": 17179869184,
+    "to_p": 34359738368,
+    "removed": 85081,
+    "seconds": 9.5628892,
+    "threads": 12,
+    "thread_seconds_per_removed": 0.0013487696477474409,
+    "survivors": 1415162,
+    "value_factor": 1.0
+   },
+   {
+    "from_p": 34359738368,
+    "to_p": 68719476736,
+    "removed": 77726,
+    "seconds": 21.1169611,
+    "threads": 12,
+    "thread_seconds_per_removed": 0.003260215799089108,
+    "survivors": 1337436,
+    "value_factor": 1.0
+   },
+   {
+    "from_p": 68719476736,
+    "to_p": 137438953472,
+    "removed": 71769,
+    "seconds": 41.3612275,
+    "threads": 12,
+    "thread_seconds_per_removed": 0.006915725870501191,
+    "survivors": 1265667,
+    "value_factor": 1.0
+   },
+   {
+    "from_p": 137438953472,
+    "to_p": 274877906944,
+    "removed": 65607,
+    "seconds": 79.7117354,
+    "threads": 12,
+    "thread_seconds_per_removed": 0.014579859234532899,
+    "survivors": 1200060,
+    "value_factor": 1.0
+   },
+   {
+    "from_p": 274877906944,
+    "to_p": 549755813888,
+    "removed": 60347,
+    "seconds": 158.286176,
+    "threads": 12,
+    "thread_seconds_per_removed": 0.03147520360581305,
+    "survivors": 1139713,
+    "value_factor": 1.0
+   },
+   {
+    "from_p": 549755813888,
+    "to_p": 1099511627776,
+    "removed": 56611,
+    "seconds": 509.1186846,
+    "threads": 12,
+    "thread_seconds_per_removed": 0.10791938342724912,
+    "survivors": 1083102,
+    "value_factor": null
+   }
+  ],
+  "deeper": [
+   {
+    "at": 882.9271359443665,
+    "depth": 1099511627776,
+    "survivors": 1083102,
+    "to_test": 861129,
+    "removed_untested": 45112,
+    "expected_tests_per_find": 54343.83163127699,
+    "stages": 1,
+    "seconds": 509.1186846
+   }
+  ],
+  "order": "hash",
+  "status": "interrupted",
+  "stopped": "interrupted"
+ }
+}

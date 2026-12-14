@@ -2,12 +2,13 @@
 
 Run from the repository root with the processor and the card otherwise idle:
 
-    py -3.11 -I logs/t71.py WORK [rate] [sieve] [auto]
+    py -3.11 -I logs/t71.py WORK [rate] [retry] [sieve] [auto]
 
 WORK is a folder outside the repository. KT_OLD names the old build (1.2.0); the new one is
-generator/target/release/kt.exe (or KT_NEW where set). Without a part named, all three run: `rate` (step 1 of the
-method), `sieve` (step 2, from the runs of `rate`) and `auto` (step 3). Lines go to logs/t71.log; figures to
-results/stage2/t71_summary.json.
+generator/target/release/kt.exe (or KT_NEW where set). Without a part named, three run: `rate` (step 1 of the
+method), `sieve` (step 2, from the runs of `rate`) and `auto` (step 3). `retry` is the one more try the registration
+allows where prediction 1 fails: the background sieve on 6 threads instead of 12. Lines go to logs/t71.log; figures
+to results/stage2/t71_summary.json.
 """
 import json
 import math
@@ -119,6 +120,17 @@ def main():
                        fact["off"]["before_and_after_tests"], fact["on"]["before_and_after_tests"]))
             keep()
 
+    if "retry" in parts:
+        for digits, tests in SIZES:
+            fact = out.setdefault(str(digits), {})
+            fact["on6"] = hunt("new", "on6", digits, ["--depth", str(START), "--max-tests", str(tests), "--background-sieve", "on", "--sieve-threads", "6"])
+            if "rate" in fact["on6"]:
+                line(digits, "on, 6 sieve threads", fact["on6"])
+                if "rate" in fact.get("off", {}):
+                    fact["on6_over_off"] = fact["on6"]["rate"] / fact["off"]["rate"]
+                    say("%d digits: on with 6 sieve threads makes %.3f of the tests a second of off" % (digits, fact["on6_over_off"]))
+            keep()
+
     if "sieve" in parts:
         for digits, _ in SIZES:
             fact = out.get(str(digits), {})
@@ -158,7 +170,7 @@ def main():
             keep()
 
     if "auto" in parts:
-        f = hunt("new", "auto", 5000, ["--finds", "none", "--minutes", "90", "--background-sieve", "on"], stop_after_tests_begin=720.0)
+        f = hunt("new", "auto", 5000, ["--twins", "100", "--background-sieve", "on"], stop_after_tests_begin=720.0)
         out["auto"] = f
         if "rate" in f:
             line(5000, "auto, 12 minutes of tests", f)

@@ -1,0 +1,76 @@
+== 01:34:53 5000 digits old: exit 0, 40960 tests in 73.7 s of testing (555.89 tests/s), card 73.4328837 s, whole run 148.7 s (73.7 s outside the tests, sieve done at 73.5 s), 144 prime, twins ['1081292164317*2^16568+-1'], checks 40960, failed 0, depth 2^32.00, 1693662 survivors, 84912 expected tests per twin, test cap
+== 01:34:53    stage 3 to 2^32.00: 71.18 s on 12 threads, 998306338 removed, 1693662 survivors
+== 01:37:22 5000 digits off: exit 0, 40960 tests in 73.7 s of testing (555.85 tests/s), card 73.4085861 s, whole run 148.7 s (73.6 s outside the tests, sieve done at 73.5 s), 144 prime, twins ['1081292164317*2^16568+-1'], checks 40960, failed 0, depth 2^32.00, 1693662 survivors, 84912 expected tests per twin, test cap
+== 01:37:22    stage 3 to 2^32.00: 71.09 s on 12 threads, 998306338 removed, 1693662 survivors
+== 01:40:13 5000 digits on: exit 0, 40960 tests in 92.2 s of testing (444.09 tests/s), card 77.2009641 s, whole run 170.9 s (73.5 s outside the tests, sieve done at 73.3 s), 165 prime, twins ['1081056321603*2^16568+-1'], checks 40960, failed 0, depth 2^36.00, 1337436 survivors, 67091 expected tests per twin, test cap
+== 01:40:13    at 88.3 s a deeper sieve taken: to 2^34 (2 stage(s), 11.5 s), 1500243 survivors, 1494828 of them still to test (192690 removed), 75216 expected
+== 01:40:13    at 107.5 s a deeper sieve taken: to 2^35 (1 stage(s), 14.3 s), 1415162 survivors, 1402307 of them still to test (84329 removed), 70980 expected
+== 01:40:13    at 138.8 s a deeper sieve taken: to 2^36 (1 stage(s), 33.2 s), 1337436 survivors, 1311741 of them still to test (76230 removed), 67091 expected
+== 01:40:13    stage 3 to 2^32.00: 70.91 s on 12 threads, 998306338 removed, 1693662 survivors
+== 01:40:13    stage 4294967296 to 2^33.00: 3.73 s on 12 threads, 100816 removed, 1592846 survivors
+== 01:40:13    stage 8589934592 to 2^34.00: 7.77 s on 12 threads, 92603 removed, 1500243 survivors
+== 01:40:13    stage 17179869184 to 2^35.00: 14.33 s on 12 threads, 85081 removed, 1415162 survivors
+== 01:40:13    stage 34359738368 to 2^36.00: 33.15 s on 12 threads, 77726 removed, 1337436 survivors
+== 01:40:13 5000 digits: on makes 0.799 of the tests a second of off; off makes 1.000 of old; the sieve is done -0.18 s later with it on; outside the tests: old 73.7 s, off 73.6 s, on 73.5 s
+== 01:42:59 20000 digits old: exit 0, 2048 tests in 88.9 s of testing (23.03 tests/s), card 87.8742455 s, whole run 166.6 s (77.6 s outside the tests, sieve done at 77.5 s), 0 prime, twins [], checks 2048, failed 0, depth 2^32.00, 1692296 survivors, 1358762 expected tests per twin, test cap
+== 01:42:59    stage 3 to 2^32.00: 72.24 s on 12 threads, 998307704 removed, 1692296 survivors
+== 01:45:45 20000 digits off: exit 0, 2048 tests in 89.0 s of testing (23.00 tests/s), card 88.0086787 s, whole run 165.6 s (76.6 s outside the tests, sieve done at 76.4 s), 0 prime, twins [], checks 2048, failed 0, depth 2^32.00, 1692296 survivors, 1358762 expected tests per twin, test cap
+== 01:45:45    stage 3 to 2^32.00: 70.86 s on 12 threads, 998307704 removed, 1692296 survivors
+== 01:49:14 20000 digits on: exit 0, 2048 tests in 132.5 s of testing (15.46 tests/s), card 89.7716437 s, whole run 208.9 s (76.4 s outside the tests, sieve done at 76.3 s), 1 prime, twins [], checks 2048, failed 0, depth 2^37.00, 1265619 survivors, 1016342 expected tests per twin, test cap
+== 01:49:14    at 100.6 s a deeper sieve taken: to 2^35 (3 stage(s), 21.7 s), 1414789 survivors, 1414362 of them still to test (277422 removed), 1135814 expected
+== 01:49:14    at 169.8 s a deeper sieve taken: to 2^36 (1 stage(s), 26.4 s), 1336911 survivors, 1335774 of them still to test (77820 removed), 1073590 expected
+== 01:49:14    at 195.0 s a deeper sieve taken: to 2^37 (1 stage(s), 48.8 s), 1265619 survivors, 1264066 of them still to test (71196 removed), 1016342 expected
+== 01:49:14    stage 3 to 2^32.00: 70.98 s on 12 threads, 998307704 removed, 1692296 survivors
+== 01:49:14    stage 4294967296 to 2^33.00: 4.53 s on 12 threads, 100732 removed, 1591564 survivors
+== 01:49:14    stage 8589934592 to 2^34.00: 5.62 s on 12 threads, 92332 removed, 1499232 survivors
+== 01:49:14    stage 17179869184 to 2^35.00: 11.54 s on 12 threads, 84443 removed, 1414789 survivors
+== 01:49:14    stage 34359738368 to 2^36.00: 26.43 s on 12 threads, 77878 removed, 1336911 survivors
+== 01:49:14    stage 68719476736 to 2^37.00: 48.82 s on 12 threads, 71292 removed, 1265619 survivors
+== 01:49:14 20000 digits: on makes 0.672 of the tests a second of off; off makes 0.999 of old; the sieve is done -0.18 s later with it on; outside the tests: old 77.6 s, off 76.6 s, on 76.4 s
+== 01:59:50 5000 digits on, 6 sieve threads: exit 0, 40960 tests in 82.8 s of testing (494.87 tests/s), card 74.5460288 s, whole run 159.2 s (73.6 s outside the tests, sieve done at 73.4 s), 159 prime, twins ['1081056321603*2^16568+-1'], checks 40960, failed 0, depth 2^35.00, 1415162 survivors, 70980 expected tests per twin, test cap
+== 01:59:50    at 83.1 s a deeper sieve taken: to 2^33 (1 stage(s), 6.0 s), 1592846 survivors, 1588986 of them still to test (100580 removed), 79844 expected
+== 01:59:50    at 97.4 s a deeper sieve taken: to 2^34 (1 stage(s), 10.6 s), 1500243 survivors, 1490852 of them still to test (91990 removed), 75216 expected
+== 01:59:50    at 118.6 s a deeper sieve taken: to 2^35 (1 stage(s), 20.6 s), 1415162 survivors, 1396616 of them still to test (83996 removed), 70980 expected
+== 01:59:50    stage 3 to 2^32.00: 70.95 s on 12 threads, 998306338 removed, 1693662 survivors
+== 01:59:50    stage 4294967296 to 2^33.00: 6.04 s on 6 threads, 100816 removed, 1592846 survivors
+== 01:59:50    stage 8589934592 to 2^34.00: 10.61 s on 6 threads, 92603 removed, 1500243 survivors
+== 01:59:50    stage 17179869184 to 2^35.00: 20.63 s on 6 threads, 85081 removed, 1415162 survivors
+== 01:59:50 5000 digits: on with 6 sieve threads makes 0.890 of the tests a second of off
+== 02:02:51 20000 digits on, 6 sieve threads: exit 0, 2048 tests in 104.3 s of testing (19.64 tests/s), card 88.543329 s, whole run 181.4 s (77.1 s outside the tests, sieve done at 76.9 s), 1 prime, twins [], checks 2048, failed 0, depth 2^36.00, 1336911 survivors, 1073590 expected tests per twin, test cap
+== 02:02:51    at 100.6 s a deeper sieve taken: to 2^34 (2 stage(s), 16.1 s), 1499232 survivors, 1498787 of them still to test (192997 removed), 1203610 expected
+== 02:02:51    at 124.0 s a deeper sieve taken: to 2^35 (1 stage(s), 18.1 s), 1414789 survivors, 1413877 of them still to test (84398 removed), 1135814 expected
+== 02:02:51    at 168.1 s a deeper sieve taken: to 2^36 (1 stage(s), 39.1 s), 1336911 survivors, 1335322 of them still to test (77787 removed), 1073590 expected
+== 02:02:51    stage 3 to 2^32.00: 71.53 s on 12 threads, 998307704 removed, 1692296 survivors
+== 02:02:51    stage 4294967296 to 2^33.00: 6.08 s on 6 threads, 100732 removed, 1591564 survivors
+== 02:02:51    stage 8589934592 to 2^34.00: 10.06 s on 6 threads, 92332 removed, 1499232 survivors
+== 02:02:51    stage 17179869184 to 2^35.00: 18.11 s on 6 threads, 84443 removed, 1414789 survivors
+== 02:02:51    stage 34359738368 to 2^36.00: 39.15 s on 6 threads, 77878 removed, 1336911 survivors
+== 02:02:51 20000 digits: on with 6 sieve threads makes 0.854 of the tests a second of off
+== 02:21:08 5000 digits auto, 12 minutes of tests: exit 0, 352256 tests in 707.6 s of testing (497.81 tests/s), card 646.0637605 s, whole run 1096.9 s (370.8 s outside the tests, sieve done at 370.6 s), 1494 prime, twins ['1081056321603*2^16568+-1', '1081452537627*2^16568+-1', '1080896900397*2^16568+-1', '1080121208235*2^16568+-1', '1080226145193*2^16568+-1'], checks 352256, failed 0, depth 2^40.00, 1083102 survivors, 54344 expected tests per twin, interrupted
+== 02:21:08    at 882.9 s a deeper sieve taken: to 2^40 (1 stage(s), 509.1 s), 1083102 survivors, 861129 of them still to test (45112 removed), 54344 expected
+== 02:21:08    stage 3 to 2^16.00: 30.61 s on 12 threads, 993235557 removed, 6764443 survivors
+== 02:21:08    stage 65536 to 2^17.00: 2.37 s on 12 threads, 772311 removed, 5992132 survivors
+== 02:21:08    stage 131072 to 2^18.00: 2.63 s on 12 threads, 646773 removed, 5345359 survivors
+== 02:21:08    stage 262144 to 2^19.00: 2.74 s on 12 threads, 547152 removed, 4798207 survivors
+== 02:21:08    stage 524288 to 2^20.00: 1.80 s on 12 threads, 467303 removed, 4330904 survivors
+== 02:21:08    stage 1048576 to 2^21.00: 1.26 s on 12 threads, 401985 removed, 3928919 survivors
+== 02:21:08    stage 2097152 to 2^22.00: 0.80 s on 12 threads, 349372 removed, 3579547 survivors
+== 02:21:08    stage 4194304 to 2^23.00: 0.67 s on 12 threads, 304316 removed, 3275231 survivors
+== 02:21:08    stage 8388608 to 2^24.00: 0.62 s on 12 threads, 265997 removed, 3009234 survivors
+== 02:21:08    stage 16777216 to 2^25.00: 0.57 s on 12 threads, 235720 removed, 2773514 survivors
+== 02:21:08    stage 33554432 to 2^26.00: 0.57 s on 12 threads, 209414 removed, 2564100 survivors
+== 02:21:08    stage 67108864 to 2^27.00: 0.58 s on 12 threads, 186175 removed, 2377925 survivors
+== 02:21:08    stage 134217728 to 2^28.00: 0.70 s on 12 threads, 166906 removed, 2211019 survivors
+== 02:21:08    stage 268435456 to 2^29.00: 0.75 s on 12 threads, 149937 removed, 2061082 survivors
+== 02:21:08    stage 536870912 to 2^30.00: 0.74 s on 12 threads, 135187 removed, 1925895 survivors
+== 02:21:08    stage 1073741824 to 2^31.00: 1.08 s on 12 threads, 121761 removed, 1804134 survivors
+== 02:21:08    stage 2147483648 to 2^32.00: 1.76 s on 12 threads, 110472 removed, 1693662 survivors
+== 02:21:08    stage 4294967296 to 2^33.00: 2.82 s on 12 threads, 100816 removed, 1592846 survivors
+== 02:21:08    stage 8589934592 to 2^34.00: 5.13 s on 12 threads, 92603 removed, 1500243 survivors
+== 02:21:08    stage 17179869184 to 2^35.00: 9.56 s on 12 threads, 85081 removed, 1415162 survivors
+== 02:21:08    stage 34359738368 to 2^36.00: 21.12 s on 12 threads, 77726 removed, 1337436 survivors
+== 02:21:08    stage 68719476736 to 2^37.00: 41.36 s on 12 threads, 71769 removed, 1265667 survivors
+== 02:21:08    stage 137438953472 to 2^38.00: 79.71 s on 12 threads, 65607 removed, 1200060 survivors
+== 02:21:08    stage 274877906944 to 2^39.00: 158.29 s on 12 threads, 60347 removed, 1139713 survivors
+== 02:21:08    stage 549755813888 to 2^40.00: 509.12 s on 12 threads, 56611 removed, 1083102 survivors
+== 02:21:08 5000 digits auto: at the first test depth 2^39.00 and 57166 expected tests per twin; at the end 2^40.00 and 54344 (0.9506 of the first); 1 stage(s) taken
