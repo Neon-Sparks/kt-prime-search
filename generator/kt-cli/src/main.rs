@@ -115,6 +115,8 @@ struct Cli {
     cmd: Cmd,
 }
 
+// One value per run of the program: the size of its largest variant (a hunt's options) costs nothing.
+#[allow(clippy::large_enum_variant)]
 #[derive(Subcommand)]
 enum Cmd {
     /// Median seconds of 3 LLR and 3 Proth tests at a size (one thread).
@@ -674,6 +676,18 @@ struct HuntOpts {
     /// form would find. Costs no test. Refused for a kind of one number, where every prime met is a find.
     #[arg(long)]
     keep_singles: bool,
+    /// Not in a release yet (in work, not yet measured). on: for a new tag of a K*2^m kind on the graphics card, the
+    /// processor sieves the window of K deeper while the card tests it, and the hunt takes each finished stage and
+    /// goes on with the survivors that are left. The tag then tests its survivors in another order (by a hash of
+    /// K), which its record names and every resume keeps. Each stage is sieved only when it is expected to save more
+    /// test time than a quarter of its own time and to end before the window's tests do. On the processor, in family
+    /// mode and for a tag made without it, the option does nothing, and one line says so; the kinds of the other
+    /// families refuse it. off (default): the window is sieved before its tests only.
+    #[arg(long, value_parser = ["on", "off"], default_value = "off")]
+    background_sieve: String,
+    /// With --background-sieve on: the threads of the background sieve (default: the hunt's threads).
+    #[arg(long, value_parser = clap::value_parser!(u64).range(1..))]
+    sieve_threads: Option<u64>,
     /// text (default): the lines for people on standard output. json: one JSON object per line on standard output
     /// for every event of the hunt (see docs/PROGRESS_JSON.md), and the lines for people on standard error. Either
     /// way the hunt keeps <results>/<tag>.status.json up to date and stops when `stop` is written into
@@ -1619,6 +1633,8 @@ fn started_settings(t: &Target, o: &HuntOpts, threads: usize) -> serde_json::Val
         "card": o.card,
         "next_window": o.next_window,
         "keep_singles": o.keep_singles,
+        "background_sieve": o.background_sieve,
+        "sieve_threads": o.sieve_threads,
     });
     match &t.mode {
         ModeSpec::Record { k_bits, k_count, exact } => {
@@ -1657,6 +1673,24 @@ fn keep_singles(o: &HuntOpts, members: usize) -> Result<bool, String> {
     Ok(o.keep_singles)
 }
 
+/// The background sieve the options ask for (`--background-sieve on`), on `threads` threads unless
+/// `--sieve-threads` names another number.
+fn deepen_of(o: &HuntOpts, threads: usize) -> Option<search::Deepen> {
+    (o.background_sieve == "on").then(|| search::Deepen {
+        cap: search::DEEPEN_CAP,
+        threads: o.sieve_threads.map_or(threads, |n| n as usize),
+        wait: false,
+    })
+}
+
+/// The kinds of the base, sparse and spiral families have no sieve of K to deepen: the option is refused.
+fn no_background_sieve(o: &HuntOpts, kind: &str) -> Result<(), String> {
+    if o.background_sieve == "on" {
+        return Err(format!("--background-sieve on applies to the K*2^m kinds (twin, riesel, proth, ...), not to kind {kind}"));
+    }
+    Ok(())
+}
+
 fn cmd_hunt(t: Target, o: &HuntOpts, tag: String) -> Result<(), String> {
     let kind = power2(o.kind, "kt hunt family")?;
     let keep = keep_singles(o, o.kind.member_count())?;
@@ -1693,6 +1727,7 @@ fn cmd_hunt(t: Target, o: &HuntOpts, tag: String) -> Result<(), String> {
     cfg.chain = o.chain;
     cfg.spot_check = o.spot_check;
     cfg.keep_singles = keep;
+    cfg.deepen = deepen_of(o, threads);
     cfg.next_window = match o.next_window.as_str() {
         "on" => Some(true),
         "off" => Some(false),
@@ -1993,6 +2028,7 @@ fn base_auto(cfg: &mut HuntConfig, spec: &BaseSpec, index: usize) -> Result<Opti
 fn cmd_hunt_base(t: Target, spec: BaseSpec, o: &HuntOpts, tag: String) -> Result<(), String> {
     let kind = spec.kind;
     let any = AnyKind::Base(kind);
+    no_background_sieve(o, kind.name())?;
     let keep = keep_singles(o, any.member_count())?;
     if o.device == "gpu" {
         if let Some(why) = front::base_card_refusal(&t, &spec)? {
@@ -2257,6 +2293,7 @@ fn prove_sparse(kind: &'static SparseKind, level: u32, c: u64, cert: Option<&Pat
 fn cmd_hunt_sparse(t: Target, spec: SparseSpec, o: &HuntOpts, tag: String) -> Result<(), String> {
     let kind = spec.kind;
     let any = AnyKind::Sparse(kind);
+    no_background_sieve(o, kind.name())?;
     keep_singles(o, any.member_count())?;
     let sample = if o.device == "gpu" {
         let s = front::sparse_card_sample(&kt_core::sparsehunt::plan_sparse(&t, &spec)?)
@@ -2424,6 +2461,7 @@ fn prove_spiral(kind: &'static SpiralKind, p: SpiralParams, cert: Option<&Path>,
 fn cmd_hunt_spiral(t: Target, spec: SpiralSpec, o: &HuntOpts, tag: String) -> Result<(), String> {
     let kind = spec.kind;
     let any = AnyKind::Spiral(kind);
+    no_background_sieve(o, kind.name())?;
     keep_singles(o, any.member_count())?;
     let sample = if o.device == "gpu" {
         let s = front::spiral_card_sample(&kt_core::spiralhunt::plan_spiral(&t, &spec)?)
@@ -2999,6 +3037,28 @@ mod tests {
             assert!(f.iter().zip(&l).all(|(a, b)| a.0 || !b.0), "a prime is a probable prime");
             assert!(st.gerbicz_checks > 0 && st.gerbicz_failures == 0);
         }
+    }
+
+    /// The background sieve is off unless asked for; asked for, it sieves to the cap on the hunt's threads, or on
+    /// the threads given for it.
+    #[test]
+    fn background_sieve_is_off_unless_asked() {
+        let opts = |extra: &[&str]| {
+            let mut a = vec!["kt", "hunt", "record", "--digits", "300"];
+            a.extend_from_slice(extra);
+            match Cli::try_parse_from(a).unwrap().cmd {
+                Cmd::Hunt { mode: HuntMode::Record { o, .. } } => o,
+                _ => unreachable!(),
+            }
+        };
+        assert_eq!(deepen_of(&opts(&[]), 12), None);
+        assert_eq!(deepen_of(&opts(&["--background-sieve", "off"]), 12), None);
+        let d = deepen_of(&opts(&["--background-sieve", "on"]), 12).unwrap();
+        assert_eq!((d.cap, d.threads, d.wait), (kt_core::search::DEEPEN_CAP, 12, false));
+        let d = deepen_of(&opts(&["--background-sieve", "on", "--sieve-threads", "5"]), 12).unwrap();
+        assert_eq!(d.threads, 5);
+        assert!(Cli::try_parse_from(["kt", "hunt", "record", "--digits", "300", "--background-sieve", "maybe"]).is_err());
+        assert!(Cli::try_parse_from(["kt", "hunt", "record", "--digits", "300", "--sieve-threads", "0"]).is_err());
     }
 
     /// T48: the load trial is on unless the user turns it off.

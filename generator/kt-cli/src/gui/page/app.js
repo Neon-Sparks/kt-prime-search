@@ -752,6 +752,7 @@
       case 'resumed': R.sieveDone = { depth: e.depth, survivors: e.survivors, etpf: e.expected_tests_per_find }; break;
       case 'sieve': R.stage = 2; R.sieve = e; break;
       case 'sieve_done': R.sieveDone = { depth: e.depth, survivors: e.survivors, etpf: e.expected_tests_per_find }; break;
+      case 'sieve_deeper': R.sieveDone = { depth: e.depth, survivors: e.survivors, etpf: e.expected_tests_per_find }; break;
       case 'progress': R.stage = 3; R.p = e; break;
       case 'proving': R.stage = 4; break;
       case 'find': R.stage = 3; R.finds.push(e); break;

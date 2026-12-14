@@ -881,13 +881,15 @@ mod tests {
         assert!(time_part(5.0, "steps", &mut || {}).steps_timed <= 5);
     }
 
-    /// The threads run at once: two threads sleeping 200 ms each make about 2 / 0.2 tests per second, not 2 / 0.4.
+    /// The threads run at once: two threads sleeping 600 ms each make about 2 / 0.6 tests per second (3.3), not
+    /// 2 / 1.2 (1.7). (The sleeps were 200 ms until the suite's own load delayed a thread by 0.1 s in two of three
+    /// full runs, 14 Dec 2026: against 600 ms that delay is well inside the bounds.)
     #[test]
     fn threads_run_at_once() {
         let r = on_threads(2, &|_| {
-            std::thread::sleep(std::time::Duration::from_millis(200));
+            std::thread::sleep(std::time::Duration::from_millis(600));
             1
         });
-        assert!(r > 7.0 && r <= 10.5, "{r}");
+        assert!(r > 2.2 && r <= 3.5, "{r}");
     }
 }

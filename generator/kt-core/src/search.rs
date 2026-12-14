@@ -3817,6 +3817,18 @@ fn hunt_locked(
     };
     // The background sieve of the current window, where there is one.
     let mut deepener: Option<Deepener> = None;
+    if cfg.deepen.is_some() {
+        let why = if staged.is_none() {
+            Some("it runs beside the tests of a graphics card, and this hunt tests on the processor or in an order the card's stages do not run")
+        } else if rec.settings.order.as_deref() != Some(ORDER_HASH) {
+            Some("this tag was made without it and keeps its test order")
+        } else {
+            None
+        };
+        if let Some(why) = why {
+            say(&format!("[{}] the background sieve is not used: {why}", cfg.tag));
+        }
+    }
     // One pass per window of K: the hunt's current window, then (with `next_window`) each next one; and one more
     // each time a deeper sieve of the window is taken.
     let reason = loop {

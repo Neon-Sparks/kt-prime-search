@@ -7,11 +7,11 @@ use kt_core::device::{CpuDevice, FermatDevice, PartFile, StagedDevice};
 use kt_core::family::{Form, Result};
 use kt_core::fftsq::simd_in_use;
 use kt_core::proof::{ArithStats, FermatResult, Reduce};
-use kt_core::search::{hunt_with, read_record, Chain, DepthRule, HuntConfig, HuntRecord, ModeSpec, Target};
+use kt_core::search::{hunt_with, read_record, Chain, Deepen, DepthRule, HuntConfig, HuntRecord, ModeSpec, Target};
 use kt_gpu::batch::CardDevice;
 use kt_gpu::card::{devices, Card};
 use std::any::Any;
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
@@ -59,15 +59,18 @@ fn config(digits: u64, seed: u64, results: &Path, max: u64) -> HuntConfig {
 }
 
 /// A device that writes down the verdict of every form it judged (by K), around another device; staged where that
-/// one is. The forms of each prepared batch wait in a queue for its judging (the stages keep test order). With
+/// one is. The forms of each prepared batch go through the stages with it (a batch prepared and never run, as when
+/// the hunt leaves its stages to take a deeper sieve, then leaves no forms behind for the next batch judged). With
 /// `plus` it records the tests of the +1 sides (its stages are the inner device's +1 stages), else those of the −1
 /// sides.
 struct Recording<'a> {
     inner: &'a dyn FermatDevice,
     plus: bool,
-    queue: Mutex<VecDeque<Vec<Form>>>,
     verdicts: Mutex<BTreeMap<String, bool>>,
 }
+
+/// A batch's forms and the inner device's work for it, between two stages.
+struct Carried(Vec<Form>, Box<dyn Any + Send>);
 
 impl<'a> Recording<'a> {
     fn new(inner: &'a dyn FermatDevice) -> Self {
@@ -75,7 +78,7 @@ impl<'a> Recording<'a> {
     }
 
     fn signed(inner: &'a dyn FermatDevice, plus: bool) -> Self {
-        Recording { inner, plus, queue: Mutex::new(VecDeque::new()), verdicts: Mutex::new(BTreeMap::new()) }
+        Recording { inner, plus, verdicts: Mutex::new(BTreeMap::new()) }
     }
 
     /// The inner device's stages of this recording's sign.
@@ -126,14 +129,14 @@ impl FermatDevice for Recording<'_> {
 impl StagedDevice for Recording<'_> {
     fn prepare(&self, forms: &[Form]) -> Result<Box<dyn Any + Send>> {
         let p = self.stages().prepare(forms)?;
-        self.queue.lock().unwrap().push_back(forms.to_vec());
-        Ok(p)
+        Ok(Box::new(Carried(forms.to_vec(), p)))
     }
     fn run(&self, prepared: Box<dyn Any + Send>) -> Result<Box<dyn Any + Send>> {
-        self.stages().run(prepared)
+        let Carried(forms, p) = *prepared.downcast::<Carried>().expect("a batch this device prepared");
+        Ok(Box::new(Carried(forms, self.stages().run(p)?)))
     }
     fn judge(&self, ran: Box<dyn Any + Send>) -> Result<Vec<(FermatResult, ArithStats)>> {
-        let forms = self.queue.lock().unwrap().pop_front().expect("a prepared batch");
+        let Carried(forms, ran) = *ran.downcast::<Carried>().expect("a batch this device ran");
         let r = self.stages().judge(ran)?;
         self.note(&forms, &r);
         Ok(r)
@@ -202,6 +205,60 @@ fn same_seed_same_record(digits: u64, tests: u64) {
 #[test]
 fn same_seed_same_record_5000() {
     same_seed_same_record(5000, 2048);
+}
+
+/// The background sieve on the card (H6) at 5000 digits: a hunt sieved to 2^20 before its tests and on to 2^23 by
+/// the processor while the card tests (in step: one stage after each batch) against the hunt in the same order
+/// without a stage. Every K both tested has the same verdict; every prime of the hunt without is a prime of the
+/// hunt with, which with the same number of tests reaches further into the order; no check fails; the record and
+/// the sieve file end at 2^23.
+#[test]
+fn background_sieve_on_card_5000() {
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    let Some(dev) = card() else { return };
+    let (ra, rb) = (results("deepen_5000_without"), results("deepen_5000_with"));
+    let cfg = |results: &Path, cap: u64| {
+        let mut c = config(5000, 5, results, 1024);
+        c.depth = DepthRule::Fixed(1 << 20);
+        c.batch = Some(64);
+        c.deepen = Some(Deepen { cap, threads: threads(), wait: true });
+        c
+    };
+    let (on_a, on_b) = (Recording::new(&dev), Recording::new(&dev));
+    let a = hunt_with(&cfg(&ra, 1 << 20), &AtomicBool::new(false), Some(&on_a)).unwrap();
+    let b = hunt_with(&cfg(&rb, 1 << 23), &AtomicBool::new(false), Some(&on_b)).unwrap();
+    let plan = kt_core::search::plan(&cfg(&ra, 1 << 20).target).unwrap();
+    let m = plan.form_of(plan.candidate(0)).unwrap().m;
+    println!("without: {} ({:.2} tests/s); survivors {}", core(&a), session_rate(&a), a.survivors);
+    println!("with:    {} ({:.2} tests/s); survivors {}; stages {:?}", core(&b), session_rate(&b), b.survivors, b.sieve_stages.iter().map(|s| (s.to_p, s.survivors)).collect::<Vec<_>>());
+    print_primes("without", m, &on_a.verdicts());
+    print_primes("with", m, &on_b.verdicts());
+    assert_eq!((a.settings.order.as_deref(), b.settings.order.as_deref()), (Some("hash"), Some("hash")));
+    assert_eq!((a.tests_minus, b.tests_minus), (1024, 1024));
+    assert_eq!((a.depth, a.order_from), (1 << 20, None));
+    assert_eq!((b.depth, b.foreground_depth), (1 << 23, Some(1 << 20)));
+    assert!(b.order_from.is_some_and(|f| f.index >= 64 && f.index < 1024), "{:?}", b.order_from);
+    assert_eq!((a.gerbicz_failures, b.gerbicz_failures), (0, 0));
+    let (va, vb) = (on_a.verdicts(), on_b.verdicts());
+    assert_eq!((va.len(), vb.len()), (1024, 1024), "one verdict for every test");
+    let mut both = 0;
+    for (k, prime) in &va {
+        match vb.get(k) {
+            Some(p) => {
+                assert_eq!(p, prime, "K {k}");
+                both += 1;
+            }
+            None => assert!(!prime, "the prime K {k} of the hunt without is not among the tests of the hunt with"),
+        }
+    }
+    // The hunt with the deeper sieve skipped K the other tested, and so tested K the other did not reach.
+    assert!((700..1024).contains(&both), "{both} K tested by both");
+    use kt_core::sieve::{RecordSieve, Sieve};
+    let sieve = RecordSieve::load(&rb.join(&b.sieve_file)).unwrap();
+    assert_eq!((sieve.depth(), sieve.survivors().len() as u64), (1 << 23, b.survivors));
+    assert!(!rb.join("sieve").join("h.sieve.deeper").exists());
+    std::fs::remove_dir_all(&ra).ok();
+    std::fs::remove_dir_all(&rb).ok();
 }
 
 /// A hunt of kind riesel (single primes K*2^m-1) at 5000 digits: the card's record is the processor's (counts,

@@ -441,6 +441,36 @@ fn hunt_default_takes_the_card() {
     std::fs::remove_dir_all(&dir).ok();
 }
 
+/// `--background-sieve on` with a card: the new tag gets the test order by hash, the start event names the option,
+/// and the hunt runs to its test cap. (Whether a stage is sieved in so short a hunt is the rule's call.)
+#[test]
+fn hunt_gpu_background_sieve() {
+    if kt_gpu::devices().is_empty() {
+        println!("skipped: no graphics card");
+        return;
+    }
+    let dir = results("background_sieve");
+    let r = dir.to_str().unwrap();
+    let extra = ["--device", "gpu", "--background-sieve", "on", "--sieve-threads", "4", "--depth", "1048576", "--progress", "json"];
+    let o = kt(&hunt_args("5000", "2048", "b", r, &extra), false);
+    let out = text(&o);
+    assert_eq!(o.status.code(), Some(0), "{out}");
+    let started: serde_json::Value = String::from_utf8_lossy(&o.stdout)
+        .lines()
+        .filter_map(|l| serde_json::from_str::<serde_json::Value>(l).ok())
+        .find(|v| v["event"] == "started")
+        .expect("a started event");
+    assert_eq!((&started["settings"]["background_sieve"], &started["settings"]["sieve_threads"]), (&serde_json::json!("on"), &serde_json::json!(4)));
+    let rec = record(&dir, "b");
+    assert_eq!((&rec["tests_minus"], &rec["settings"]["order"]), (&serde_json::json!(2048), &serde_json::json!("hash")));
+    assert_eq!(rec["gerbicz_failures"], 0);
+    // Without the option: the order as before, not named in the record.
+    let o = kt(&hunt_args("5000", "16", "p", r, &["--device", "gpu", "--depth", "1048576"]), false);
+    assert_eq!(o.status.code(), Some(0), "{}", text(&o));
+    assert!(record(&dir, "p")["settings"].get("order").is_none());
+    std::fs::remove_dir_all(&dir).ok();
+}
+
 /// `kt hunt` without `--device`, where the card is ruled out (here the plain order with special; without a card,
 /// for want of one): one line says why, the hunt runs on the processor, and its record is that of `--device cpu`.
 #[test]

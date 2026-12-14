@@ -937,3 +937,25 @@ fn spiral_kinds_from_the_command_line() {
     }
     std::fs::remove_dir_all(&dir).ok();
 }
+
+/// `--background-sieve on` where it has nothing to run beside: a hunt on the processor says in one line that it is
+/// not used and runs as without it (the order as before, not named in the record); a kind of another family
+/// refuses the option before anything is written.
+#[test]
+fn background_sieve_off_the_card() {
+    let dir = results("background_sieve");
+    let r = dir.to_str().unwrap();
+    let o = kt(&["hunt", "record", "--digits", "300", "--device", "cpu", "--max-tests", "16", "--background-sieve", "on", "--tag", "c", "--results", r]);
+    let out = text(&o);
+    assert_eq!(o.status.code(), Some(0), "{out}");
+    assert!(out.contains("the background sieve is not used"), "{out}");
+    let rec = record(&dir, "c");
+    assert_eq!(rec["tests_minus"], 16);
+    assert!(rec["settings"].get("order").is_none(), "{}", rec["settings"]);
+    let o = kt(&["hunt", "record", "--kind", "gfermat", "--n", "3", "--b-lo", "2", "--b-hi", "100", "--background-sieve", "on", "--tag", "g", "--results", r]);
+    let out = text(&o);
+    assert_ne!(o.status.code(), Some(0), "{out}");
+    assert!(out.contains("--background-sieve") && out.contains("K*2^m"), "{out}");
+    assert!(!dir.join("g.json").exists());
+    std::fs::remove_dir_all(&dir).ok();
+}

@@ -1933,3 +1933,26 @@ wait }>`), which no command sets yet.
   load is not found (open).
 - Not done: no command line option or window setting, no texts; the thread runs at normal priority; nothing
   timed (T71 is still to run). The event `sieve_deeper` is named in docs/PROGRESS_JSON.md as not released.
+
+14 Dec 2026 (night): **H6, step (e): the option, a card test, the script for T71.**
+- `kt hunt record --background-sieve on` (off by default; `--sieve-threads N`, default the hunt's threads):
+  sets `HuntConfig::deepen` for the K*2^m kinds. On the processor, in family mode and for a tag made without
+  it, one line says the background sieve is not used; the kinds of the other families refuse the option. The
+  help text says it is not in a release yet. The start event carries `background_sieve` and `sieve_threads`.
+  The window reads the event `sieve_deeper` (depth and survivors shown as after `sieve_done`); it has no
+  setting for the option yet, which waits for T71's result.
+- Tests first: `background_sieve_is_off_unless_asked` (kt-cli), `background_sieve_off_the_card` (front_end),
+  `hunt_gpu_background_sieve` (gpu_commands: the record's order is "hash", 2,048 tests, no failed check),
+  `background_sieve_on_card_5000` (kt-gpu hunts: on the RTX 4070 at 5,000 digits, sieved from 2^20 to 2^23 in
+  three takings while the card tests, 4,297 survivors down to 3,229; every K tested by both hunts has the same
+  verdict, both find the same two probable primes K*2^16568 - 1 (K = 861499031613 and 861499134033, 5,000
+  digits), 1,024 checks each, none failed).
+- The card test's recording helper kept the numbers of each prepared batch in a queue, which went out of step
+  when the hunt left its stages with a batch prepared and not run (as it does to take a deeper sieve): the
+  numbers now travel with their batch. Found because the first run counted 854 verdicts for 1,024 tests.
+- `autodevice::tests::threads_run_at_once`: the sleeps are 600 ms instead of 200 ms (bounds 2.2 to 3.5 tests
+  per second; in sequence it would be 1.7), so that a thread delayed by 0.1 s under the suite's own load no
+  longer fails it. The PC was idle (3% load) when it failed; the delay comes from the suite.
+- Suites: kt-core 384 passed, none failed; kt-cli 66 + 19 + 35 + 12 + 1 + 1; kt-gpu hunts 14, general_hunts 8,
+  base_hunts 6; linter clean. `logs/t71.py` written; the old build for T71 is the local release build of
+  1.2.0 (made at the release commit), kept outside the repository.
