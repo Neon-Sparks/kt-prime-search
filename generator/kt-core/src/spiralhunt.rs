@@ -1127,6 +1127,8 @@ pub(crate) fn hunt_spiral_locked(
             sieve_value: (cfg.depth == DepthRule::Auto).then_some(model.value),
             device_choice: cfg.device_choice.clone(),
             windows: Vec::new(),
+            order_from: None,
+            foreground_depth: None,
         };
         say(&format!("[{}] depth {}: {survivors} survivors of {}", cfg.tag, rec.depth, plan.candidates));
         let mut done = serde_json::json!({

@@ -1895,3 +1895,41 @@ order; other seed or window, other order; the first tenth spread over the K rang
 place in that order; stopped and resumed without the switch gives the record of the hunt in one go; without the
 switch, and on the processor with it, the permutation and no field). kt-core's suite: 377 passed, none failed;
 linter clean. Nothing sieves in the background yet.
+
+14 Dec 2026 (night): **H6, steps (b) to (d): the background sieve runs, its stages are taken, resume works.**
+All in kt-core, `search.rs`; switched on only through `HuntConfig::deepen` (now `Option<Deepen { cap, threads,
+wait }>`), which no command sets yet.
+- The thread (`Deepener`): loads the window's sieve file, sieves stage after stage to twice the bound with the
+  stoppable stage, writes each result to `<sieve file>.deeper` and hands the survivors to the hunt. It ends at
+  the cap (2^48 unless set), at N_min - 1, or when the rule says a stage is not worth it
+  (`deeper_stage_worth`: the stage must end before the window's tests do, and the tests it saves must take at
+  least a quarter of its own time; its time is reckoned from the stage before, `deeper_stage_seconds`).
+- Taking a stage: a ready stage is a reason to leave the staged loop that keeps the batches the device has
+  begun (they are judged and applied; nothing the card did is dropped). The hunt then writes the record (depth,
+  stages, survivors, expected tests per find, and `order_from`: the position and the last K tested, from which
+  the rest of the order by hash is rebuilt), gives the deeper file the sieve file's name, and goes on.
+  `foreground_depth` keeps the depth before the tests: every next window is sieved to it, then deepened in turn.
+- Resume: a deeper file left by a session that ended before taking it is taken before the first test (after a
+  part batch of that session, where one waits); a session that ended between record and file is mended; a
+  file of that name that is no deeper sieve of the window is removed; a record whose depth no file has is
+  refused.
+- Tests, written first (seen failing: no such code), with the test device and the in-step mode (`wait`: one
+  stage asked for and waited for after each batch): `background_stages_are_taken_while_testing` (2^20 to 2^23
+  in three takings: the same three twins in the same order as without; 850 tests against 1,135 without and
+  839 with the sieve to 2^23 from the start; record and sieve file end as those of the hunt sieved to 2^23
+  before its tests; finds after the last taking sit where the record says),
+  `deeper_file_left_behind_is_taken_on_resume`, `stop_between_record_and_file_is_mended`,
+  `deeper_file_that_does_not_fit_is_removed`, `deepened_windows_find_what_the_plain_hunt_finds` (every odd K
+  of 21 bits in three windows: the finds of the processor hunt that tests every survivor, with fewer tests),
+  `background_stage_worth`, `deeper_file_left_behind_waits_for_a_part_batch`.
+- A fault found on review and fixed with the last of these tests (seen failing first): a deeper sieve left
+  behind that waited for a part batch, in a window whose tests ended with that batch, was carried into the
+  next window (the hunt then ended with an error). It now goes with its window.
+- Suites on the final source: kt-core 384 tests, 383 passed and one failed; kt-gpu's card hunts (`hunts` 13,
+  `general_hunts` 8) all passed; linter clean. The one failure is `autodevice::tests::threads_run_at_once`
+  (two threads sleeping 200 ms must make 7 to 10.5 tests per second; it measured 6.5 and 6.9): it failed in
+  two of the three full runs of this step, passed in the third and passes whenever its module runs alone. It
+  is a timing test of another module that this step does not touch; why it now fails under the full run's
+  load is not found (open).
+- Not done: no command line option or window setting, no texts; the thread runs at normal priority; nothing
+  timed (T71 is still to run). The event `sieve_deeper` is named in docs/PROGRESS_JSON.md as not released.

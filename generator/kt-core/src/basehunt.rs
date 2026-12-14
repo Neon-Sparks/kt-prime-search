@@ -1353,6 +1353,8 @@ pub(crate) fn hunt_base_locked(
             sieve_value: value,
             device_choice: cfg.device_choice.clone(),
             windows: Vec::new(),
+            order_from: None,
+            foreground_depth: None,
         };
         say(&format!(
             "[{}] depth {}: {survivors} survivors of {}, expected {:.0} tests per {one}",

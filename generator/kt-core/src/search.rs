@@ -204,8 +204,252 @@ pub const ORDER_HASH: &str = "hash";
 /// where a survivor's place depends on the whole list, the place of two survivors relative to each other depends
 /// on the seed and on those two K alone: taking survivors away (a deeper sieve) leaves the rest in their order.
 pub fn hash_order(v: &mut [u64], seed: u64) {
-    let key = SplitMix64(seed ^ SEED_HASH).next();
-    v.sort_by_cached_key(|&k| SplitMix64(k.wrapping_add(key)).next());
+    let key = hash_key(seed);
+    v.sort_by_cached_key(|&k| hash_of(k, key));
+}
+
+fn hash_key(seed: u64) -> u64 {
+    SplitMix64(seed ^ SEED_HASH).next()
+}
+
+fn hash_of(k: u64, key: u64) -> u64 {
+    SplitMix64(k.wrapping_add(key)).next()
+}
+
+/// Takes from survivors in the order by hash of `seed` those up to the place of `after_k` (itself included, where
+/// it is still among them): what is left is the part of the order that comes after that K.
+fn drop_through(order: &mut Vec<u64>, seed: u64, after_k: u64) {
+    let key = hash_key(seed);
+    let h = hash_of(after_k, key);
+    let cut = order.partition_point(|&k| hash_of(k, key) <= h);
+    order.drain(..cut);
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// The background sieve (H6): while a staged device tests a window, a thread sieves a copy of the window's sieve
+// deeper, stage by stage; the hunt takes each finished stage at a batch boundary.
+
+/// The background sieve of a hunt ([`HuntConfig::deepen`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Deepen {
+    /// No stage beyond this bound ([`DEEPEN_CAP`] unless set).
+    pub cap: u64,
+    /// The threads of the background sieve.
+    pub threads: usize,
+    /// For tests, where times are not to decide: the two run in step. After each batch the hunt has one stage
+    /// sieved and waits for it, and a stage is sieved whatever it is worth.
+    pub wait: bool,
+}
+
+/// The largest bound of a background stage: what the sieve's arithmetic is checked to
+/// (`record_sieve_deep_stages_match_gmp`).
+pub const DEEPEN_CAP: u64 = 1 << 48;
+
+/// Where the untested part of the current window begins when the window was sieved deeper after tests in it
+/// ([`HuntRecord::order_from`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OrderFrom {
+    /// The test position of the first K after `after_k`.
+    pub index: u64,
+    /// The last K tested before the deeper sieve was taken.
+    pub after_k: u64,
+}
+
+/// The name of the deeper sieve a background stage writes beside the window's sieve file.
+pub(crate) fn deeper_path(file: &Path) -> PathBuf {
+    let mut name = file.as_os_str().to_os_string();
+    name.push(".deeper");
+    PathBuf::from(name)
+}
+
+/// About the number of primes in [a, b).
+fn primes_between(a: u64, b: u64) -> f64 {
+    let li = |x: u64| if x < 3 { 0.0 } else { x as f64 / (x as f64).ln() };
+    li(b) - li(a)
+}
+
+/// The seconds a sieve stage from `last.to_p` to `to` on `threads` threads is expected to take, from the stage
+/// before it: in proportion to the primes it runs through, and to the threads.
+fn deeper_stage_seconds(last: &StageRec, to: u64, threads: usize) -> f64 {
+    let share = primes_between(last.to_p, to) / primes_between(last.from_p, last.to_p).max(1.0);
+    last.seconds * share * last.threads.max(1) as f64 / threads.max(1) as f64
+}
+
+/// Whether a background stage is worth its work: it is expected to take `stage_secs`, `remaining` survivors of the
+/// window are still to test at `secs_per_test` each, and it keeps the share `kept` of the survivors. Not when the
+/// window's tests end before it does; else when the tests it saves (of the survivors left when it ends) take at
+/// least a quarter of its own time.
+fn deeper_stage_worth(stage_secs: f64, remaining: u64, secs_per_test: f64, kept: f64) -> bool {
+    let left = remaining as f64 * secs_per_test;
+    if stage_secs.is_nan() || left.is_nan() || stage_secs >= left {
+        return false;
+    }
+    (left - stage_secs) * (1.0 - kept) >= 0.25 * stage_secs
+}
+
+/// What the background sieve hands to the hunt: the survivors at the depth reached, and the stages since the hunt
+/// last took one (none for a deeper sieve file left by an earlier session).
+struct Deeper {
+    survivors: Vec<u64>,
+    depth: u64,
+    stages: Vec<StageRec>,
+}
+
+#[derive(Default)]
+struct DeeperState {
+    /// The newest result not yet taken; the file at the deeper path holds the same sieve.
+    ready: Option<Deeper>,
+    /// Stages finished since the start.
+    finished: u64,
+    /// Stages asked for and not begun (`Deepen::wait`).
+    asked: u64,
+    /// The thread has ended: no more stages.
+    ended: bool,
+    /// Why it ended, where that is an error.
+    note: Option<String>,
+}
+
+/// What the thread of the background sieve needs to know.
+struct DeepenJob {
+    /// The window's plan and sieve file.
+    plan: Plan,
+    file: PathBuf,
+    deepen: Deepen,
+    /// The window's last stage so far: the time of the next is reckoned from it.
+    last: StageRec,
+    secs_per_test: f64,
+}
+
+/// The background sieve of one window. Dropping it stops the stage in work (which then leaves nothing) and waits
+/// for the thread; a stage finished and not taken stays in its file.
+struct Deepener {
+    shared: Arc<(Mutex<DeeperState>, std::sync::Condvar)>,
+    stop: Arc<AtomicBool>,
+    /// Set while `ready` holds a result (read by the hunt at every batch boundary, without the lock).
+    is_ready: Arc<AtomicBool>,
+    /// The window's survivors still to test, as the hunt last said.
+    remaining: Arc<AtomicU64>,
+    wait: bool,
+    thread: Option<std::thread::JoinHandle<()>>,
+}
+
+impl Deepener {
+    fn start(job: DeepenJob, remaining: u64) -> Deepener {
+        let shared = Arc::new((Mutex::new(DeeperState::default()), std::sync::Condvar::new()));
+        let (stop, is_ready, left) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)), Arc::new(AtomicU64::new(remaining)));
+        let wait = job.deepen.wait;
+        let thread = {
+            let (shared, stop, is_ready, left) = (Arc::clone(&shared), Arc::clone(&stop), Arc::clone(&is_ready), Arc::clone(&left));
+            std::thread::spawn(move || {
+                let note = Deepener::run(&job, &shared, &stop, &is_ready, &left).err();
+                let mut st = shared.0.lock().unwrap();
+                st.note = note;
+                st.ended = true;
+                shared.1.notify_all();
+            })
+        };
+        Deepener { shared, stop, is_ready, remaining: left, wait, thread: Some(thread) }
+    }
+
+    /// The thread: stage after stage, each to twice the bound, while the rule says so.
+    fn run(
+        job: &DeepenJob,
+        shared: &(Mutex<DeeperState>, std::sync::Condvar),
+        stop: &AtomicBool,
+        is_ready: &AtomicBool,
+        remaining: &AtomicU64,
+    ) -> Result<()> {
+        let mut sieve = job.plan.load_record_sieve(&job.file)?;
+        let (threads, deeper) = (job.deepen.threads.max(1), deeper_path(&job.file));
+        let mut last = job.last.clone();
+        while !stop.load(Ordering::SeqCst) {
+            let from = sieve.depth();
+            let Some(to) = from.checked_mul(2).filter(|&t| t <= job.deepen.cap && job.plan.n_min_minus_1 > t) else {
+                break;
+            };
+            if job.deepen.wait {
+                let mut st = shared.0.lock().unwrap();
+                while st.asked == 0 && !stop.load(Ordering::SeqCst) {
+                    st = shared.1.wait_timeout(st, Duration::from_millis(20)).unwrap().0;
+                }
+                if st.asked == 0 {
+                    break;
+                }
+                st.asked -= 1;
+            } else {
+                let kept = job.plan.kind.tests_per_find(job.plan.ln_n, to) / job.plan.kind.tests_per_find(job.plan.ln_n, from);
+                let secs = deeper_stage_seconds(&last, to, threads);
+                if !deeper_stage_worth(secs, remaining.load(Ordering::SeqCst), job.secs_per_test, kept) {
+                    break;
+                }
+            }
+            let Some(stats) = sieve.sieve_to_unless(to, threads, stop)? else { break };
+            let survivors = sieve.survivors();
+            last = StageRec::of(&stats, threads, survivors.len() as u64);
+            // The file and the result change together, under the lock the hunt holds while it takes them.
+            let mut st = shared.0.lock().unwrap();
+            sieve.save(&deeper)?;
+            match &mut st.ready {
+                Some(d) => {
+                    d.survivors = survivors;
+                    d.depth = to;
+                    d.stages.push(last.clone());
+                }
+                None => st.ready = Some(Deeper { survivors, depth: to, stages: vec![last.clone()] }),
+            }
+            st.finished += 1;
+            is_ready.store(true, Ordering::SeqCst);
+            shared.1.notify_all();
+        }
+        Ok(())
+    }
+
+    fn ready(&self) -> bool {
+        self.is_ready.load(Ordering::SeqCst)
+    }
+
+    /// The newest result, with the lock that keeps the thread from writing the next one: the hunt holds it until the
+    /// deeper file has the sieve file's name.
+    fn take(&self) -> Option<(Deeper, std::sync::MutexGuard<'_, DeeperState>)> {
+        let mut st = self.shared.0.lock().unwrap();
+        self.is_ready.store(false, Ordering::SeqCst);
+        let d = st.ready.take()?;
+        Some((d, st))
+    }
+
+    /// After a batch: the survivors still to test; and with `Deepen::wait`, one stage asked for and waited for.
+    fn after_batch(&self, remaining: u64) {
+        self.remaining.store(remaining, Ordering::SeqCst);
+        // In step: one stage per taking, so none is asked for while one waits to be taken.
+        if !self.wait || self.ready() {
+            return;
+        }
+        let mut st = self.shared.0.lock().unwrap();
+        if st.ended {
+            return;
+        }
+        st.asked += 1;
+        let due = st.finished + 1;
+        self.shared.1.notify_all();
+        while st.finished < due && !st.ended {
+            st = self.shared.1.wait(st).unwrap();
+        }
+    }
+
+    /// Why the thread ended, where that was an error (once).
+    fn note(&self) -> Option<String> {
+        self.shared.0.lock().unwrap().note.take()
+    }
+}
+
+impl Drop for Deepener {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::SeqCst);
+        self.shared.1.notify_all();
+        if let Some(t) = self.thread.take() {
+            let _ = t.join();
+        }
+    }
 }
 
 /// Fisher–Yates shuffle of the survivors, from the seed.
@@ -488,16 +732,20 @@ impl Plan {
         })
     }
 
+    /// Load the sieve file of a record hunt and check it belongs to this plan.
+    fn load_record_sieve(&self, path: &Path) -> Result<RecordSieve> {
+        let Shape::Record { m } = &self.shape else { return Err("a family hunt has no record sieve".into()) };
+        let s = RecordSieve::load(path)?;
+        if s.m() != *m || s.k_range() != (self.lo, self.hi) || s.members() != self.kind.members() {
+            return Err(format!("sieve file {} is for another range", path.display()));
+        }
+        Ok(s)
+    }
+
     /// Load a sieve file and check it belongs to this plan.
     fn load_sieve(&self, path: &Path) -> Result<AnySieve> {
         match &self.shape {
-            Shape::Record { m } => {
-                let s = RecordSieve::load(path)?;
-                if s.m() != *m || s.k_range() != (self.lo, self.hi) || s.members() != self.kind.members() {
-                    return Err(format!("sieve file {} is for another range", path.display()));
-                }
-                Ok(AnySieve::Record(s))
-            }
+            Shape::Record { .. } => Ok(AnySieve::Record(self.load_record_sieve(path)?)),
             Shape::Family { k, e } => {
                 let s = FamilySieve::load(path)?;
                 if s.k() != k || s.e() != *e || s.c_range() != (self.lo, self.hi) {
@@ -1672,6 +1920,16 @@ pub struct HuntRecord {
     /// whose facts are the fields above; a record without the field is in its first window.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub windows: Vec<WindowRec>,
+    /// The order by hash, once the current window was sieved deeper after tests in it: from this position on the
+    /// tests run through the survivors of the window's sieve file that come after this K in the order (the file no
+    /// longer holds every K tested before). Absent: the window's positions are its survivors in order, from its
+    /// first position. Starts absent in every window.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub order_from: Option<OrderFrom>,
+    /// Once a window was sieved deeper while it was tested: the depth every window is sieved to before its tests
+    /// (`depth`, the first window's, then names what that window reached). Absent: `depth` is that depth.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub foreground_depth: Option<u64>,
 }
 
 /// A window of K after the first: its number, its range, where its tests begin, and its sieve.
@@ -1879,10 +2137,11 @@ pub struct HuntConfig {
     /// window (no `k_count`), no when the user gave `k_count`. Not a setting: it may change on resume. Family
     /// hunts have one range: Some(true) is refused for them.
     pub next_window: Option<bool>,
-    /// Make a new tag on a staged device (a card) in record mode with the test order by hash ([`hash_order`]), the
-    /// order a window needs to be sieved deeper while it is tested. Off by default. Not a setting: a resume keeps
-    /// the order its record names, whatever this says.
-    pub deepen: bool,
+    /// The background sieve: on a staged device (a card) in record mode, a new tag gets the test order by hash
+    /// ([`hash_order`]), and a tag with that order has its window sieved deeper by the processor while the device
+    /// tests it ([`Deepen`]). None (the default): neither. Not a setting: a resume keeps the order its record
+    /// names, whatever this says, and takes a deeper sieve an earlier session left.
+    pub deepen: Option<Deepen>,
     /// The hunt's progress output ([`crate::progress`]): its JSON events, its human lines (on standard error when the
     /// events are JSON) and its status file. None (the default): the human lines on standard output as `println!`,
     /// no events and no status file.
@@ -1921,13 +2180,16 @@ pub enum Fault {
     Prp,
     /// Raise the stop request when the sieve of this window begins (as Ctrl+C during that sieve would).
     StopInSieve,
+    /// End the hunt with an error, nothing more written, where it takes a deeper sieve: after its record names the
+    /// new depth and before the deeper file has the sieve file's name (as a kill there would).
+    KillInTake,
 }
 
 impl HuntConfig {
     pub fn new(target: Target, tag: &str, results: &Path) -> HuntConfig {
         HuntConfig {
             keep_singles: false,
-            deepen: false,
+            deepen: None,
             target,
             kind: crate::kind::twin(),
             depth: DepthRule::Auto,
@@ -2214,10 +2476,15 @@ impl PartPlan {
     }
 }
 
-/// The reasons to stop that come from outside the tests (the user's interrupt, the time cap): the batches the
-/// device has begun are judged and applied before the hunt ends. The others (a target reached) apply nothing beyond
-/// what the processor's hunt would have tested.
-const KEEPS_BEGUN_BATCHES: [&str; 2] = ["interrupted", "time cap"];
+/// The reasons to stop that come from outside the tests (the user's interrupt, the time cap, a deeper sieve of
+/// the window that is ready): the batches the device has begun are judged and applied before the hunt ends (or
+/// takes the deeper sieve). The others (a target reached) apply nothing beyond what the processor's hunt would
+/// have tested.
+const KEEPS_BEGUN_BATCHES: [&str; 3] = ["interrupted", "time cap", DEEPER_SIEVE];
+
+/// Why the staged loop is left when a background stage is ready: not a stop of the hunt, which takes the stage and
+/// goes on.
+const DEEPER_SIEVE: &str = "deeper sieve";
 
 /// A batch between two stages: its positions [start, end), its forms and the stage's work (or the error that ends
 /// it), and the seconds spent on it so far.
@@ -3007,6 +3274,8 @@ fn hunt_locked(
     } else {
         None
     });
+    // A deeper sieve of the record's window that a background stage of an earlier session left (resume only).
+    let mut left_behind: Option<Deeper> = None;
     let (mut rec, sieve, prior_total) = if json_path.exists() {
         let mut rec = read_record(&json_path)?;
         if rec.kind_name() != plan.kind.name() {
@@ -3053,9 +3322,37 @@ fn hunt_locked(
             ));
         }
         let wplan = window_plan(&plan, &rec)?;
-        let sieve = wplan.load_sieve(&cfg.results.join(rec.window_sieve_file()))?;
+        let file = cfg.results.join(rec.window_sieve_file());
+        let deeper = deeper_path(&file);
+        let hashed = rec.settings.order.as_deref() == Some(ORDER_HASH);
+        let mut sieve = wplan.load_sieve(&file)?;
         if sieve.depth() != rec.window_depth() {
-            return Err(format!("sieve file depth {} differs from the record's {}", sieve.depth(), rec.window_depth()));
+            // A session that ended between the two steps of taking a deeper sieve: the record names the new depth,
+            // the deeper file does not yet have the sieve file's name.
+            let fits = hashed && deeper.exists() && wplan.load_sieve(&deeper).is_ok_and(|s| s.depth() == rec.window_depth());
+            if !fits {
+                return Err(format!("sieve file depth {} differs from the record's {}", sieve.depth(), rec.window_depth()));
+            }
+            rename_retry(&deeper, &file)?;
+            sieve = wplan.load_sieve(&file)?;
+            say(&format!("[{}] the deeper sieve the record names takes the sieve file's name (the last session ended before that)", cfg.tag));
+        }
+        // A deeper sieve of the window that a background stage of an earlier session left: taken before the tests
+        // go on. Any other file of that name goes.
+        if deeper.exists() {
+            match wplan.load_sieve(&deeper) {
+                Ok(s) if hashed && s.depth() > sieve.depth() => {
+                    left_behind = Some(Deeper { survivors: s.survivors(), depth: s.depth(), stages: Vec::new() });
+                }
+                other => {
+                    let why = match other {
+                        Ok(s) => format!("its depth {} is not beyond the sieve file's {}", s.depth(), sieve.depth()),
+                        Err(e) => e,
+                    };
+                    say(&format!("[{}] {} is no deeper sieve of this window ({why}): removed", cfg.tag, deeper.display()));
+                    remove_if_there(&deeper)?;
+                }
+            }
         }
         // Twin records keep their words; the other kinds count their first member's tests and their finds in the
         // kind's own word ("1 pair").
@@ -3153,7 +3450,7 @@ fn hunt_locked(
         // mode, on a device with stages (the checked order's pipeline).
         let has_stages =
             device.is_some_and(|d| if plan.first().is_minus() { d.staged().is_some() } else { d.staged_plus().is_some() });
-        if cfg.deepen && chain == Chain::Checked && !plan.is_family() && has_stages {
+        if cfg.deepen.is_some() && chain == Chain::Checked && !plan.is_family() && has_stages {
             settings.order = Some(ORDER_HASH.into());
         }
         if let Some(r) = &cfg.device_report {
@@ -3273,6 +3570,8 @@ fn hunt_locked(
             sieve_value: (cfg.depth == DepthRule::Auto).then_some(t_sieve),
             device_choice: None,
             windows: Vec::new(),
+            order_from: None,
+            foreground_depth: None,
         };
         say(&format!(
             "[{}] depth {depth}: {survivors} survivors of {}, expected {:.0} tests per {one}",
@@ -3436,23 +3735,167 @@ fn hunt_locked(
     let file_name = format!("{}.batch", cfg.tag);
     let mut stale_part = false;
     let mut first_window = true;
-    // One pass per window of K: the hunt's current window, then (with `next_window`) each next one.
+    // Takes a deeper sieve of the current window (`d`; its file is at the deeper path): the record gets the depth,
+    // the stages, the survivors and the expected tests of a sieve to that bound, and, where the window has tests
+    // (`after`: the last K tested in it), the place the rest of the order begins; then the deeper file gets the sieve
+    // file's name. The record is written first: a session that ends between the two is mended on resume. Gives the
+    // survivors; the caller builds the rest of the order from them. `rest`: the survivors that were still to test.
+    let take_stage = |rec: &mut HuntRecord, d: Deeper, after: Option<u64>, rest: u64, how: &str| -> Result<Vec<u64>> {
+        let (old_depth, old_survivors, new) = (rec.window_depth(), rec.window_survivors(), d.survivors.len() as u64);
+        let file = cfg.results.join(rec.window_sieve_file());
+        let stages = if d.stages.is_empty() {
+            // A file left behind: its stages' times are not known.
+            vec![StageRec {
+                from_p: old_depth,
+                to_p: d.depth,
+                removed: old_survivors.saturating_sub(new),
+                seconds: 0.0,
+                threads: 0,
+                thread_seconds_per_removed: None,
+                survivors: new,
+                value_factor: None,
+            }]
+        } else {
+            d.stages
+        };
+        let (seconds, n_stages) = (stages.iter().map(|s| s.seconds).sum::<f64>(), stages.len());
+        if rec.foreground_depth.is_none() {
+            rec.foreground_depth = Some(rec.depth);
+        }
+        match rec.windows.last_mut() {
+            None => {
+                rec.depth = d.depth;
+                rec.survivors = new;
+                rec.sieve_stages.extend(stages);
+            }
+            Some(w) => {
+                w.depth = d.depth;
+                w.survivors = new;
+                w.sieve_stages.extend(stages);
+            }
+        }
+        rec.expected_tests_per_twin = plan.kind.tests_per_find(plan.ln_n, d.depth);
+        if let Some(k) = after {
+            rec.order_from = Some(OrderFrom { index: rec.next_index, after_k: k });
+        }
+        save(rec, "running")?;
+        if cfg!(test) && matches!(fault, Some((_, Fault::KillInTake))) {
+            return Err("test fault: killed while taking a deeper sieve".into());
+        }
+        rename_retry(&deeper_path(&file), &file)?;
+        let left = match rec.order_from {
+            Some(f) => {
+                let key = hash_key(window_seed(rec.settings.seed, rec.window()));
+                let h = hash_of(f.after_k, key);
+                d.survivors.iter().filter(|&&k| hash_of(k, key) > h).count() as u64
+            }
+            None => new,
+        };
+        say(&format!(
+            "[{}] window sieved on to {} ({how}): {} of the {rest} survivors still to test removed, {left} left; expected \
+             {:.0} tests per {one}",
+            cfg.tag,
+            d.depth,
+            rest.saturating_sub(left),
+            rec.expected_tests_per_twin
+        ));
+        emit(
+            "sieve_deeper",
+            serde_json::json!({
+                "window": rec.window(),
+                "depth": d.depth,
+                "survivors": new,
+                "to_test": left,
+                "removed_untested": rest.saturating_sub(left),
+                "expected_tests_per_find": rec.expected_tests_per_twin,
+                "stages": n_stages,
+                "seconds": seconds,
+                "left_behind": how != "in the background",
+            }),
+        );
+        Ok(d.survivors)
+    };
+    // The background sieve of the current window, where there is one.
+    let mut deepener: Option<Deepener> = None;
+    // One pass per window of K: the hunt's current window, then (with `next_window`) each next one; and one more
+    // each time a deeper sieve of the window is taken.
     let reason = loop {
         // The window's survivors in test order; they hold the test positions [base, end_pos).
         let mut order = std::mem::take(&mut survivors);
         if order.len() as u64 != rec.window_survivors() {
             return Err(format!("sieve file has {} survivors, the record {}", order.len(), rec.window_survivors()));
         }
-        match rec.settings.order.as_deref() {
-            None => permute(&mut order, window_seed(rec.settings.seed, rec.window())),
-            Some(ORDER_HASH) => hash_order(&mut order, window_seed(rec.settings.seed, rec.window())),
+        let wseed = window_seed(rec.settings.seed, rec.window());
+        let mut base = rec.window_start() as usize;
+        let hashed = match rec.settings.order.as_deref() {
+            None => {
+                permute(&mut order, wseed);
+                false
+            }
+            Some(ORDER_HASH) => {
+                hash_order(&mut order, wseed);
+                // Sieved deeper after tests in it: the positions from there on are the survivors after that K.
+                if let Some(f) = rec.order_from {
+                    drop_through(&mut order, wseed, f.after_k);
+                    base = f.index as usize;
+                }
+                if (rec.next_index as usize) < base || rec.next_index as usize > base + order.len() {
+                    return Err(format!(
+                        "tag {}: position {} of the record is outside the positions {base} to {} of its sieve file",
+                        cfg.tag,
+                        rec.next_index,
+                        base + order.len()
+                    ));
+                }
+                true
+            }
             Some(other) => {
                 return Err(format!("tag {}: its record names a test order this version does not know ({other})", cfg.tag))
             }
-        }
-        let base = rec.window_start() as usize;
+        };
         let end_pos = base + order.len();
         let at = |idx: usize| order[idx - base];
+        // The last K tested in this window, if any: where the rest of the order begins when a deeper sieve is taken.
+        let last_tested = |rec: &HuntRecord| -> Option<u64> {
+            if rec.next_index as usize > base {
+                Some(order[rec.next_index as usize - 1 - base])
+            } else {
+                rec.order_from.map(|f| f.after_k)
+            }
+        };
+        // A deeper sieve left by an earlier session is taken before the first test; where a part batch of that
+        // session waits to be gone on with (its numbers are those of the order as it was), after that batch.
+        let from0 = rec.next_index;
+        if left_behind.is_some() && hashed && !(first_window && staged.is_some() && part.path.exists()) {
+            let d = left_behind.take().expect("a deeper sieve left behind");
+            let after = last_tested(&rec);
+            survivors = take_stage(&mut rec, d, after, end_pos as u64 - from0, "left by an earlier session")?;
+            continue;
+        }
+        // The background sieve of this window.
+        if let Some(d) = cfg.deepen.as_ref().filter(|_| hashed && staged.is_some() && left_behind.is_none() && deepener.is_none()) {
+            let stages = rec.windows.last().map_or(&rec.sieve_stages, |w| &w.sieve_stages);
+            let last = stages.last().cloned().unwrap_or_else(|| StageRec {
+                from_p: 3,
+                to_p: rec.window_depth(),
+                removed: 0,
+                seconds: rec.windows.last().map_or(rec.sieve_seconds, |w| w.sieve_seconds),
+                threads: cfg.threads,
+                thread_seconds_per_removed: None,
+                survivors: rec.window_survivors(),
+                value_factor: None,
+            });
+            deepener = Some(Deepener::start(
+                DeepenJob {
+                    plan: window_plan(&plan, &rec)?,
+                    file: cfg.results.join(rec.window_sieve_file()),
+                    deepen: d.clone(),
+                    last,
+                    secs_per_test: cfg.device_report.as_ref().map_or(rec.t_test, |r| 1.0 / r.tests_per_second),
+                },
+                end_pos as u64 - from0,
+            ));
+        }
 
         // Applies the results of the batch that starts at position `start`, in test order: Ok(Err(e)) for an error
         // that stops the hunt with its session recorded; the failure rule is fed where one is given.
@@ -3658,6 +4101,9 @@ fn hunt_locked(
                 last_ckpt = Instant::now();
                 emit("checkpoint", serde_json::json!({ "record": json_path.display().to_string(), "next_index": rec.next_index }));
             }
+            if let Some(d) = &deepener {
+                d.after_batch((end_pos as u64).saturating_sub(rec.next_index));
+            }
             Ok(())
         };
         // Why the hunt stops before its next batch, if it does.
@@ -3667,8 +4113,13 @@ fn hunt_locked(
                 Some(if plan.kind.record_kind().is_none() { "twins target reached" } else { "target of finds reached" })
             } else if rec.next_index >= end_pos as u64 {
                 Some("survivors exhausted")
+            } else if let Some(r) = other_stop(rec) {
+                Some(r)
+            } else if deepener.as_ref().is_some_and(|d| d.ready()) || (left_behind.is_some() && rec.next_index > from0) {
+                // Not a stop: the staged loop is left, the deeper sieve taken, and the tests go on.
+                Some(DEEPER_SIEVE)
             } else {
-                other_stop(rec)
+                None
             }
         };
         let to = match cfg.max_tests {
@@ -3792,6 +4243,33 @@ fn hunt_locked(
                 after_batch(&mut rec)?;
             }
         };
+        if reason == DEEPER_SIEVE {
+            let after = last_tested(&rec);
+            let rest = (end_pos as u64).saturating_sub(rec.next_index);
+            survivors = if let Some(d) = left_behind.take() {
+                take_stage(&mut rec, d, after, rest, "left by an earlier session")?
+            } else {
+                let (d, held) = deepener.as_ref().and_then(|d| d.take()).ok_or("the background sieve had no stage to take")?;
+                let s = take_stage(&mut rec, d, after, rest, "in the background")?;
+                drop(held);
+                s
+            };
+            last_ckpt = Instant::now();
+            continue;
+        }
+        // The window's background sieve ends with its tests (or with the hunt): a stage finished and not taken stays
+        // in its file for the next session, unless the window is done.
+        if let Some(d) = deepener.take() {
+            if let Some(e) = d.note() {
+                say(&format!("[{}] the background sieve ended early: {e}", cfg.tag));
+            }
+        }
+        if reason == "survivors exhausted" && hashed {
+            // A deeper sieve of this window not taken (left by an earlier session, or finished with the last batch)
+            // goes with the window.
+            left_behind = None;
+            remove_if_there(&deeper_path(&cfg.results.join(rec.window_sieve_file())))?;
+        }
         if reason != "survivors exhausted" || !next_window {
             break reason;
         }
@@ -3828,13 +4306,15 @@ fn hunt_locked(
             ));
             break "no next window";
         }
+        // The depth every window is sieved to before its tests: the first window's, before any background stage.
+        let fg_depth = rec.foreground_depth.unwrap_or(rec.depth);
         say(&format!(
             "[{}] window {next}: K odd in [{}, {}) ({} odd K); sieved to the depth of the first window, {}",
-            cfg.tag, np.lo, np.hi, np.candidates, rec.depth
+            cfg.tag, np.lo, np.hi, np.candidates, fg_depth
         ));
         emit(
             "window",
-            serde_json::json!({ "window": next, "range_lo": np.lo, "range_hi": np.hi, "candidates": np.candidates, "depth": rec.depth }),
+            serde_json::json!({ "window": next, "range_lo": np.lo, "range_hi": np.hi, "candidates": np.candidates, "depth": fg_depth }),
         );
         if let Some(p) = &cfg.progress {
             p.stage("sieving");
@@ -3845,10 +4325,10 @@ fn hunt_locked(
         let ts = Instant::now();
         let mut sieve = np.new_sieve()?;
         let mut stage = 0;
-        let stages = run_sieve(&np, &mut sieve, &DepthRule::Fixed(rec.depth), cfg.threads, rec.t_test, Need::All, &mut |s| {
+        let stages = run_sieve(&np, &mut sieve, &DepthRule::Fixed(fg_depth), cfg.threads, rec.t_test, Need::All, &mut |s| {
             stage += 1;
             say(&format!("[{}] {}", cfg.tag, s.line_for(plan.kind)));
-            emit("sieve", sieve_fields(s, stage, &DepthRule::Fixed(rec.depth), next));
+            emit("sieve", sieve_fields(s, stage, &DepthRule::Fixed(fg_depth), next));
         })?;
         // The new window's file is written and named in the record before the old one goes, so that a stop at any
         // point leaves the record with its sieve file.
@@ -3868,6 +4348,12 @@ fn hunt_locked(
             sieve_seconds: ts.elapsed().as_secs_f64(),
             survivors: survivors.len() as u64,
         });
+        // The new window has no tests yet; where the last one was sieved deeper, the expected tests are again those
+        // of the depth before the tests.
+        rec.order_from = None;
+        if rec.foreground_depth.is_some() {
+            rec.expected_tests_per_twin = plan.kind.tests_per_find(plan.ln_n, sieve.depth());
+        }
         drop(sieve);
         save(&mut rec, "running")?;
         last_ckpt = Instant::now();
@@ -5746,7 +6232,8 @@ mod tests {
         let cfg = |results: &Path, deepen: bool, twins: u64| {
             let mut c = checked_config(record_target(7), "h", results, 2);
             c.twins = Some(twins);
-            c.deepen = deepen;
+            // The cap is the foreground depth: the order by hash, and no stage to sieve.
+            c.deepen = deepen.then_some(Deepen { cap: 1 << 20, threads: 2, wait: true });
             c
         };
         // In one go, to two twins.
@@ -5777,6 +6264,308 @@ mod tests {
         for r in [ra, rb, rc, rd] {
             std::fs::remove_dir_all(&r).ok();
         }
+    }
+
+    /// A twin hunt of seed 7 on the test device, sieved to `depth` before the tests and on to `cap` in the background
+    /// while they run, in step: after each batch the hunt has one stage sieved and waits for it.
+    fn deep_config(results: &Path, depth: u64, cap: u64, twins: u64) -> HuntConfig {
+        let mut c = checked_config(record_target(7), "h", results, 2);
+        c.depth = DepthRule::Fixed(depth);
+        c.twins = Some(twins);
+        c.deepen = Some(Deepen { cap, threads: 2, wait: true });
+        c
+    }
+
+    fn twin_ks(r: &HuntRecord) -> Vec<String> {
+        r.twins.iter().map(|t| t.k.clone()).collect()
+    }
+
+    /// The untested rest of the current window of a record in the order by hash, and the position of its first K,
+    /// worked out from the window's sieve file and `hash_order` alone: the survivors that come after the record's
+    /// `order_from` K in the order (all of them where the record has none).
+    fn rest_of(rec: &HuntRecord, results: &Path) -> (u64, Vec<u64>) {
+        let sieve = RecordSieve::load(&results.join(rec.window_sieve_file())).unwrap();
+        assert_eq!(sieve.depth(), rec.window_depth(), "the file's depth is the record's");
+        let mut order = sieve.survivors();
+        assert_eq!(order.len() as u64, rec.window_survivors(), "the file's survivors are the record's");
+        let seed = window_seed(rec.settings.seed, rec.window());
+        let Some(f) = rec.order_from else {
+            hash_order(&mut order, seed);
+            return (rec.window_start(), order);
+        };
+        if !order.contains(&f.after_k) {
+            order.push(f.after_k);
+        }
+        hash_order(&mut order, seed);
+        let at = order.iter().position(|&k| k == f.after_k).unwrap();
+        (f.index, order.split_off(at + 1))
+    }
+
+    /// Every find from the record's `order_from` position on is the K the rest of the order has at its position.
+    fn finds_sit_in_the_rest(rec: &HuntRecord, results: &Path) -> usize {
+        let (base, rest) = rest_of(rec, results);
+        let late: Vec<&Twin> = rec.twins.iter().filter(|t| t.index >= base).collect();
+        for t in &late {
+            assert_eq!(rest[(t.index - base) as usize].to_string(), t.k, "the find at position {}", t.index);
+        }
+        late.len()
+    }
+
+    /// The window is sieved deeper in the background while it is tested: the hunt takes each finished stage at a
+    /// batch boundary and goes on with the survivors that are left. It finds the twins the hunt without the
+    /// background sieve finds, with fewer tests; its record and sieve file end as those of a hunt sieved to the same
+    /// bound before its tests; and the finds after the last stage taken sit where the record says.
+    #[test]
+    fn background_stages_are_taken_while_testing() {
+        if vfft_lanes().is_none() {
+            return;
+        }
+        let (ra, rb, rc) = (temp_results("deep_a"), temp_results("deep_b"), temp_results("deep_c"));
+        let stop = AtomicBool::new(false);
+        let a = hunt_with(&deep_config(&ra, 1 << 20, 1 << 20, 3), &stop, Some(&slow(2, 8))).unwrap();
+        let c = hunt_with(&deep_config(&rc, 1 << 23, 1 << 23, 3), &stop, Some(&slow(2, 8))).unwrap();
+        let b = hunt_with(&deep_config(&rb, 1 << 20, 1 << 23, 3), &stop, Some(&slow(2, 8))).unwrap();
+        println!("tests: {} at 2^20, {} deepened, {} at 2^23; finds at {:?}", a.tests_minus, b.tests_minus, c.tests_minus, a.twins.iter().map(|t| t.index).collect::<Vec<_>>());
+        assert_eq!(twin_ks(&a).len(), 3);
+        assert_eq!(twin_ks(&b), twin_ks(&a), "the same finds in the same order");
+        assert_eq!(twin_ks(&c), twin_ks(&a));
+        assert_eq!((a.depth, a.foreground_depth, a.order_from), (1 << 20, None, None), "no stage where the cap is the depth");
+        // The record: the depth reached, the depth before the tests, the counts of a sieve to that bound.
+        assert_eq!((b.depth, b.foreground_depth), (1 << 23, Some(1 << 20)));
+        assert_eq!((b.survivors, b.expected_tests_per_twin), (c.survivors, c.expected_tests_per_twin));
+        assert_eq!(b.sieve_stages.len(), a.sieve_stages.len() + 3, "three stages in the background");
+        for w in b.sieve_stages.windows(2) {
+            assert_eq!(w[0].to_p, w[1].from_p);
+            assert!(w[1].survivors < w[0].survivors);
+        }
+        let last = b.sieve_stages.last().unwrap();
+        assert_eq!((last.to_p, last.survivors), (1 << 23, b.survivors));
+        // The file: a sieve to 2^23, and nothing else left in the folder.
+        let (sb, sc) = (RecordSieve::load(&rb.join(&b.sieve_file)).unwrap(), RecordSieve::load(&rc.join(&c.sieve_file)).unwrap());
+        assert_eq!(sb.depth(), 1 << 23);
+        assert_eq!(sb.survivors(), sc.survivors(), "the survivors of a sieve to that bound before the tests");
+        assert_eq!(sieve_files(&rb), vec!["h.sieve".to_string()]);
+        // Fewer tests than without, no fewer than with the deeper sieve from the start; every test counted once.
+        assert!(c.tests_minus <= b.tests_minus && b.tests_minus < a.tests_minus, "{} {} {}", c.tests_minus, b.tests_minus, a.tests_minus);
+        assert_eq!(b.next_index, b.tests_minus);
+        // Positions: the last stage was taken after tests, and the finds after it sit in the rest of the order.
+        let from = b.order_from.expect("a stage taken after tests");
+        assert!(from.index >= 8 && from.index < b.next_index, "{from:?}");
+        assert!(finds_sit_in_the_rest(&b, &rb) >= 1, "a find after the last stage taken");
+        assert_eq!(check_json_twins(&rb, "h"), 3);
+        for r in [ra, rb, rc] {
+            std::fs::remove_dir_all(&r).ok();
+        }
+    }
+
+    /// A stage finished when the hunt stops is left beside the sieve file; the next session takes it before its
+    /// first test, with the background sieve asked for or not, and goes on to the finds of the hunt without one.
+    #[test]
+    fn deeper_file_left_behind_is_taken_on_resume() {
+        if vfft_lanes().is_none() {
+            return;
+        }
+        let (ra, rb) = (temp_results("left_a"), temp_results("left_b"));
+        let stop = AtomicBool::new(false);
+        let a = hunt_with(&deep_config(&ra, 1 << 20, 1 << 20, 3), &stop, Some(&slow(2, 8))).unwrap();
+        // One batch, then the test cap: the stage the hunt waited for is done and not taken.
+        let mut c1 = deep_config(&rb, 1 << 20, 1 << 23, 3);
+        c1.max_tests = Some(8);
+        let b1 = hunt_with(&c1, &stop, Some(&slow(2, 8))).unwrap();
+        assert_eq!((b1.status.as_str(), b1.next_index, b1.depth, b1.order_from), ("test cap", 8, 1 << 20, None));
+        assert_eq!(sieve_files(&rb), vec!["h.sieve".to_string(), "h.sieve.deeper".to_string()]);
+        let mut c2 = deep_config(&rb, 1 << 20, 1 << 23, 3);
+        c2.deepen = None;
+        let b = hunt_with(&c2, &stop, Some(&slow(2, 8))).unwrap();
+        assert_eq!(twin_ks(&b), twin_ks(&a));
+        assert_eq!((b.depth, b.foreground_depth, b.order_from.map(|f| f.index)), (1 << 21, Some(1 << 20), Some(8)));
+        assert_eq!(b.sieve_stages.len(), a.sieve_stages.len() + 1);
+        assert_eq!(sieve_files(&rb), vec!["h.sieve".to_string()]);
+        assert!(b.tests_minus < a.tests_minus, "{} {}", b.tests_minus, a.tests_minus);
+        assert_eq!(finds_sit_in_the_rest(&b, &rb), 3);
+        assert_eq!(check_json_twins(&rb, "h"), 3);
+        std::fs::remove_dir_all(&ra).ok();
+        std::fs::remove_dir_all(&rb).ok();
+    }
+
+    /// A hunt killed while it takes a stage, after its record names the new depth and before the deeper file has the
+    /// sieve file's name: the next session finishes the step and goes on.
+    #[test]
+    fn stop_between_record_and_file_is_mended() {
+        if vfft_lanes().is_none() {
+            return;
+        }
+        let (ra, rb) = (temp_results("mend_a"), temp_results("mend_b"));
+        let stop = AtomicBool::new(false);
+        let a = hunt_with(&deep_config(&ra, 1 << 20, 1 << 20, 3), &stop, Some(&slow(2, 8))).unwrap();
+        let mut c1 = deep_config(&rb, 1 << 20, 1 << 23, 3);
+        c1.fault = Some((0, Fault::KillInTake));
+        let e = hunt_with(&c1, &stop, Some(&slow(2, 8))).unwrap_err();
+        assert!(e.contains("test fault"), "{e}");
+        let rec = read_record(&rb.join("h.json")).unwrap();
+        assert_eq!((rec.depth, rec.status.as_str()), (1 << 21, "running"));
+        assert_eq!(RecordSieve::load(&rb.join(&rec.sieve_file)).unwrap().depth(), 1 << 20, "the file still has the old sieve");
+        assert_eq!(sieve_files(&rb), vec!["h.sieve".to_string(), "h.sieve.deeper".to_string()]);
+        let mut c2 = deep_config(&rb, 1 << 20, 1 << 23, 3);
+        c2.deepen = None;
+        let b = hunt_with(&c2, &stop, Some(&slow(2, 8))).unwrap();
+        assert_eq!(twin_ks(&b), twin_ks(&a));
+        assert_eq!(b.depth, 1 << 21);
+        assert_eq!(sieve_files(&rb), vec!["h.sieve".to_string()]);
+        assert_eq!(finds_sit_in_the_rest(&b, &rb), 3);
+        // Without the deeper file the record cannot go on: refused, not guessed.
+        let rc = temp_results("mend_c");
+        let mut c3 = deep_config(&rc, 1 << 20, 1 << 23, 3);
+        c3.fault = Some((0, Fault::KillInTake));
+        hunt_with(&c3, &stop, Some(&slow(2, 8))).unwrap_err();
+        std::fs::remove_file(rc.join("sieve").join("h.sieve.deeper")).unwrap();
+        c3.fault = None;
+        let e = hunt_with(&c3, &stop, Some(&slow(2, 8))).unwrap_err();
+        assert!(e.contains("differs from the record's"), "{e}");
+        for r in [ra, rb, rc] {
+            std::fs::remove_dir_all(&r).ok();
+        }
+    }
+
+    /// A file beside the sieve file that is no deeper sieve of the window (as deep as the sieve file, or not a sieve
+    /// file at all) is removed, and the hunt goes on as without it.
+    #[test]
+    fn deeper_file_that_does_not_fit_is_removed() {
+        if vfft_lanes().is_none() {
+            return;
+        }
+        let (ra, rb) = (temp_results("stale_a"), temp_results("stale_b"));
+        let stop = AtomicBool::new(false);
+        let a = hunt_with(&deep_config(&ra, 1 << 20, 1 << 20, 3), &stop, Some(&slow(2, 8))).unwrap();
+        let mut c = deep_config(&rb, 1 << 20, 1 << 20, 3);
+        c.max_tests = Some(8);
+        hunt_with(&c, &stop, Some(&slow(2, 8))).unwrap();
+        let (file, deeper) = (rb.join("sieve").join("h.sieve"), rb.join("sieve").join("h.sieve.deeper"));
+        std::fs::copy(&file, &deeper).unwrap();
+        c.max_tests = Some(16);
+        let b = hunt_with(&c, &stop, Some(&slow(2, 8))).unwrap();
+        assert_eq!((b.next_index, b.depth, b.order_from), (16, 1 << 20, None));
+        assert!(!deeper.exists());
+        std::fs::write(&deeper, b"not a sieve file").unwrap();
+        c.max_tests = None;
+        let b = hunt_with(&c, &stop, Some(&slow(2, 8))).unwrap();
+        assert!(!deeper.exists());
+        assert_eq!(record_core(&b)["twins"], record_core(&a)["twins"]);
+        assert_eq!((b.tests_minus, b.depth), (a.tests_minus, 1 << 20));
+        std::fs::remove_dir_all(&ra).ok();
+        std::fs::remove_dir_all(&rb).ok();
+    }
+
+    /// Across windows: every window starts at the depth sieved before the tests and is sieved deeper while it is
+    /// tested; the hunt ends with the finds of the hunt on the processor that tests every survivor, with fewer
+    /// tests, and leaves the last window's sieve file alone in the folder.
+    #[test]
+    fn deepened_windows_find_what_the_plain_hunt_finds() {
+        if vfft_lanes().is_none() {
+            return;
+        }
+        let (ra, rb) = (temp_results("deepwin_a"), temp_results("deepwin_b"));
+        let stop = AtomicBool::new(false);
+        let a = hunt(&windows_config("w", &ra), &stop).unwrap();
+        let mut c = checked_config(windows_target(), "w", &rb, 2);
+        c.depth = DepthRule::Fixed(1 << 16);
+        c.twins = None;
+        c.next_window = Some(true);
+        c.deepen = Some(Deepen { cap: 1 << 19, threads: 2, wait: true });
+        let b = hunt_with(&c, &stop, Some(&slow(2, 16))).unwrap();
+        println!("windows: {:?}", b.windows.iter().map(|w| (w.survivors, w.depth)).collect::<Vec<_>>());
+        assert_eq!((a.status.as_str(), b.status.as_str()), ("no next window", "no next window"));
+        let set = |r: &HuntRecord| r.twins.iter().map(|t| t.k.clone()).collect::<std::collections::BTreeSet<_>>();
+        assert!(set(&a).len() >= 3);
+        assert_eq!(set(&b), set(&a), "the finds of the hunt that tests every survivor of the first sieve");
+        assert_eq!(b.windows.len(), a.windows.len());
+        assert!(b.tests_minus < a.tests_minus, "{} {}", b.tests_minus, a.tests_minus);
+        assert_eq!(b.next_index, b.tests_minus);
+        assert_eq!((b.foreground_depth, b.depth), (Some(1 << 16), 1 << 19));
+        // Every window starts at 2^16 and takes at least one stage; a window of few batches ends before the cap.
+        for w in &b.windows {
+            assert_eq!(w.sieve_stages[0].to_p, 1 << 16, "window {}", w.window);
+            assert!(w.depth > 1 << 16 && w.depth <= 1 << 19, "window {}: depth {}", w.window, w.depth);
+            assert_eq!(w.sieve_stages.last().unwrap().to_p, w.depth);
+        }
+        assert_eq!(b.windows[0].depth, 1 << 19);
+        assert_eq!(sieve_files(&rb), vec![b.windows.last().unwrap().sieve_file.trim_start_matches("sieve/").to_string()]);
+        assert_eq!(check_json_twins(&rb, "w"), set(&a).len());
+        std::fs::remove_dir_all(&ra).ok();
+        std::fs::remove_dir_all(&rb).ok();
+    }
+
+    /// A deeper sieve left behind waits while a part batch of the last session is there to be gone on with (its
+    /// numbers are those of the order as it was): it is taken after the first batch; and where the window's tests
+    /// end with that batch, it goes with its window and is not taken into the next.
+    #[test]
+    fn deeper_file_left_behind_waits_for_a_part_batch() {
+        if vfft_lanes().is_none() {
+            return;
+        }
+        let (ra, rb, rc) = (temp_results("partwait_a"), temp_results("partwait_b"), temp_results("partwait_c"));
+        let stop = AtomicBool::new(false);
+        let a = hunt(&windows_config("w", &ra), &stop).unwrap();
+        let first = |results: &Path| {
+            let mut c = checked_config(windows_target(), "w", results, 2);
+            c.depth = DepthRule::Fixed(1 << 16);
+            c.twins = None;
+            c.next_window = Some(true);
+            c.deepen = Some(Deepen { cap: 1 << 19, threads: 2, wait: true });
+            c.max_tests = Some(16);
+            let r = hunt_with(&c, &stop, Some(&slow(2, 16))).unwrap();
+            assert_eq!((r.next_index, r.depth), (16, 1 << 16));
+            assert!(results.join("sieve").join("w.sieve.deeper").exists());
+            // A part batch's file: not one this hunt can go on from, but there when the session starts.
+            std::fs::write(results.join("w.batch"), b"a part batch").unwrap();
+            c.deepen = None;
+            c
+        };
+        // Taken after the first batch of the next session (and the one or two the device had begun by then).
+        let mut c = first(&rb);
+        c.max_tests = Some(128);
+        let b = hunt_with(&c, &stop, Some(&slow(2, 16))).unwrap();
+        assert_eq!((b.next_index, b.depth), (128, 1 << 17));
+        let from = b.order_from.expect("taken after tests").index;
+        assert!((32..=64).contains(&from) && from.is_multiple_of(16), "{from}");
+        assert!(!rb.join("w.batch").exists() && !rb.join("sieve").join("w.sieve.deeper").exists());
+        // The window's tests end with that batch: the next windows are not touched by it.
+        let mut c = first(&rc);
+        c.max_tests = None;
+        let b = hunt_with(&c, &stop, Some(&slow(2, 4096))).unwrap();
+        assert_eq!(b.status, "no next window");
+        assert_eq!((b.depth, b.foreground_depth), (1 << 16, None), "the first window ended before the deeper sieve was taken");
+        let set = |r: &HuntRecord| r.twins.iter().map(|t| t.k.clone()).collect::<std::collections::BTreeSet<_>>();
+        assert_eq!(set(&b), set(&a));
+        assert_eq!(b.tests_minus, a.tests_minus, "every survivor of the first sieve tested");
+        assert_eq!(sieve_files(&rc), vec![b.windows.last().unwrap().sieve_file.trim_start_matches("sieve/").to_string()]);
+        for r in [ra, rb, rc] {
+            std::fs::remove_dir_all(&r).ok();
+        }
+    }
+
+    /// The rule for a background stage: not worth it when it would outlast the window's tests, nor when the tests
+    /// it would save take less than a quarter of its own time.
+    #[test]
+    fn background_stage_worth() {
+        // 100,000 survivors left at 0.01 s a test (1,000 s of tests); the stage keeps 95% of them.
+        let worth = |stage_secs: f64| deeper_stage_worth(stage_secs, 100_000, 0.01, 0.95);
+        // 10 s: 99,000 left when it ends, 4,950 removed, 49.5 s of tests saved.
+        assert!(worth(10.0));
+        // A stage of s seconds saves (1,000 - s) * 0.05 s of tests, against s / 4: the two meet at s = 166.67.
+        assert!(worth(166.0));
+        assert!(!worth(167.0));
+        assert!(!worth(1000.0), "the tests end when the stage does");
+        assert!(!worth(5000.0));
+        assert!(!deeper_stage_worth(10.0, 0, 0.01, 0.95), "nothing left to test");
+        // Slower tests make the same stage worth more.
+        assert!(!deeper_stage_worth(100.0, 1000, 0.01, 0.95));
+        assert!(deeper_stage_worth(100.0, 1000, 10.0, 0.95));
+        // The time of the next stage, from the last: the share of primes, and the threads.
+        let t = deeper_stage_seconds(&StageRec { from_p: 1 << 30, to_p: 1 << 31, removed: 1, seconds: 10.0, threads: 4, thread_seconds_per_removed: None, survivors: 1, value_factor: None }, 1 << 32, 4);
+        assert!((18.0..20.0).contains(&t), "{t}");
+        let t = deeper_stage_seconds(&StageRec { from_p: 3, to_p: 1 << 31, removed: 1, seconds: 10.0, threads: 12, thread_seconds_per_removed: None, survivors: 1, value_factor: None }, 1 << 32, 6);
+        assert!((18.0..20.0).contains(&t), "{t}");
     }
 
     /// The stages overlap: the device runs batch i + 1 before batch i is judged, and batch i + 1 is prepared
