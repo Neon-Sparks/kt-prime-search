@@ -510,3 +510,12 @@ A239020 asks the different question of the least k for given n."
   Gaussian-Mersenne or Eisenstein-Mersenne testing, or on batching candidates in SIMD lanes) are not covered.
 - How gwnum and PRST vectorise their transforms, and whether any graphics-card program (llrCUDA, genefer's card
   path, PRPLL) has a mode for the norms or for 4^p + 1 with p prime: not read.
+
+## Group testing of candidates (noted 14 Dec 2026, from memory, not looked up)
+
+For the author's idea of testing groups of candidates at once (assessment in `stage2_novel_ideas.md`). To be
+looked up before anything is claimed: pooled testing (Dorfman 1943) and binary splitting, which need a pool
+test whose cost does not grow with the pool; product trees and remainder trees for small factors of many
+numbers at once (Bernstein); Proth's and Pocklington's theorems, which the proposal's construction rests on;
+covering congruences (Sierpiński and Riesel numbers; Erdős) and the longest run of integers covered by the
+primes below a bound (Jacobsthal's function), for the question whether a whole interval can be rejected.

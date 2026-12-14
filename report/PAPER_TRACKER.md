@@ -280,6 +280,10 @@ Facts from `CHANGELOG.md`, `TESTS.md`, `LOG.md`, `research/spiral_cm_proof.md`, 
   foreground time. The gain over a window is not measured; only the formula (ln N / ln B)² speaks for it. A
   paper may state the method and these figures, and must say that the gain is computed. Any sentence that the
   background sieve "speeds up" hunts needs a longer test first.
+- **Groups of candidates tested at once (the author's idea, 14 Dec 2026):** assessed in
+  `research/stage2_novel_ideas.md`; nothing built, nothing measured. No claim for either paper. If a paper
+  mentions it, then as: the sieve is the group test with certain answers, and a product modulus is the single
+  tests in another form.
 
 ## Rules for the paper and GitHub
 

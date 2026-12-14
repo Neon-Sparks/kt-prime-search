@@ -824,6 +824,55 @@ own (the quantum-computing figures are from memory of the published estimates, n
   Grover gives nothing on top of structure that is already used. Not for the paper, except perhaps one
   sentence in an outlook.
 
+### Testing groups of candidates at once (an idea of the author, 14 Dec 2026; assessed, nothing built)
+
+The idea (a four-page proposal): ask of a whole group of candidates whether it can hold a prime; a "no" must be
+certain, a "yes" may be wrong; throw away the groups that are certainly empty, halve the others, and test single
+numbers only below some group size. Its own example: one prime among a million candidates, found with 21 group
+checks and under 1,000 single tests. It gives one construction that is certainly right, for N_i = k_i·2^m + 1
+with m even and k_i ≡ 1 (mod 6): G = gcd(3^(2^(m−1)·L) + 1 mod P, P) with L = lcm(k_i), P = ∏ N_i, and says
+itself that this one is not expected to be cheaper. Assessment given to the author:
+
+- **The mathematics of the construction is right.** For such N_i, 3 is a non-residue of every prime N_i, L/k_i
+  is odd, so a prime N_i divides G; and a N_i that divides G has only prime factors ≡ 1 (mod 2^m), so with
+  k_i < 2^m it is prime (Proth's theorem with an odd multiple of the exponent). Checked on 2,400 random groups
+  of 2 to 16 numbers, m = 8 to 24: N_i divides G exactly when N_i is prime, no exception.
+- **It gives more than a yes or no for the group:** the residue R = 3^(…) mod P, reduced modulo each N_i, says
+  for every member whether it is prime. So with this oracle the tree of halvings is not needed; one remainder
+  tree does it. The exponent's growth through L can also be avoided (raise to k_i after reducing modulo N_i).
+- **It cannot be cheaper, for a reason that no tuning removes.** The numbers modulo P are the tuples of numbers
+  modulo each N_i (Chinese remainder theorem): a squaring modulo P is the s squarings modulo the N_i, done in
+  one number s times as long. Multiplying long numbers costs more than in proportion to their length, and P has
+  no special form, so the cheap reduction modulo K·2^m ± 1 is lost (about three multiplications for one). By
+  this count the product form is at least about 3 times the work of the single tests at any group size, and
+  about 8 times at 20,000 digits with groups of 1,000. A count, not a measurement.
+- **The twins this software hunts are outside the construction:** for a twin K is divisible by 3, and then 3 is
+  a residue of K·2^m + 1; and the hunt tests K·2^m − 1 first, where the exponents N_i − 1 share no power of 2.
+- **What group testing needs, and where primes already have it.** Pooling pays when a pool costs about one
+  test whatever its size. With a chance p per candidate (about 1 in 1,170 for the −1 side at 20,000 digits after
+  the sieve) a free and perfect oracle would need about log2(1/p) + 1.4 group checks per prime in place of 1/p
+  tests: a factor near 100. So the whole question is the price of the oracle for s numbers against s tests. The
+  one group test with certain "no" answers that is known to be cheap is the sieve: one prime q removes a whole
+  residue class of K at a cost that does not depend on how many candidates lie in it. Its groups are residue
+  classes, not halves of an interval. Direction C of the proposal (covering an interval by classes) is the
+  sieve; a full cover of a long interval of K at one m does not happen (the share left after all primes below
+  B is about 0.56 / ln B, and the longest fully covered run is short against B). Direction B (product and
+  remainder trees) is the best way known to find small factors of many numbers of no special form; for
+  K·2^m ± 1 the sieve by formula is far cheaper. Direction A (sums and moments) carries no divisibility: not
+  pursued. D and E exist here in another shape: one m for all K, so a batch on the card runs in step; the
+  fixed-K mode and the card sieve on the build plan.
+- **Verdict.** The contract (a certain "no", a cheap check, stop where a check costs more than the tests it
+  saves) is the right one, and it is the rule the sieve depth and the background sieve already follow. A new
+  oracle for numbers that share nothing but their form is very unlikely: nothing known decides "no prime among
+  these s numbers" for less than s tests, and the product form shows why the obvious route fails. Not a
+  theorem. No literature search was made for this note; known work it touches, from memory: pooled testing
+  (Dorfman 1943; binary splitting), product and remainder trees for many numbers at once (Bernstein), Proth and
+  Pocklington, covering congruences (Sierpiński, Riesel, Erdős), sharing squarings between several bases under
+  one modulus (which does not help with several moduli).
+- **What it leaves for this project:** one table of "processor or card seconds per candidate removed" for every
+  way of removing candidates (each sieve stage, P − 1 once built, any oracle) beside the seconds of a test at
+  each size. Any group oracle has to beat the sieve's next stage on that table.
+
 ### H6, the processor sieves deeper while the card tests: what the code does today and two designs (13 Dec 2026)
 
 Read from the code by a separate agent (design only, nothing built) and checked against the hunt's lines of the
