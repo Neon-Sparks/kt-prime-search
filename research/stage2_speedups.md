@@ -382,6 +382,12 @@ binary form are permitted if the notice, the limitations and the disclaimer are 
 rules if the software finds a Mersenne prime ✔. `gwnum.h` itself says "All rights reserved". PFGW's project
 page lists "Public Domain". PRST and LLR2 show no licence file. LLR's licence was not looked up. For this
 project: we read for ideas and copy nothing; our code stays our own under GPL-3.
+The public legal page of the same organisation (opened 14 Dec 2026, on a question of the author): a short
+end-user agreement for the two programs (free use on machines one may use, no warranty, terms may change); it
+says nothing on changing or passing on the source, and does not name gwnum; its terms of use bind those who
+take part in the search to the award rules, which are about new Mersenne primes. So the prize clause touches
+Mersenne primes only, which `kt` does not hunt; the open point for us is not the prize but whether a licence
+with such an added condition may be combined with GPL-3 code that is passed on (a judgement, not legal advice).
 
 **Which transform for our K.**
 - For k of 34 bits or more gwnum never uses the weighted transform without padding: the code skips it

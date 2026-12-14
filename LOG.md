@@ -1863,7 +1863,7 @@ shift of a member ignored above 2^44): caught both times, file restored. No prog
 suite: 9 passed; linter clean. Not covered: primes above 2^52, where the prime generator takes its large
 segments (a stage there removes about one K of such a window per 2^28 primes, too few to show anything).
 
-14 Dec 2026 (night): **H6: the design chosen, T71 registered, a sieve stage that can be stopped.**
+13 to 14 Dec 2026 (night): **H6: the design chosen, T71 registered, a sieve stage that can be stopped.**
 *Design.* Read against `hunt_locked` and `staged_loop`: the window being tested is deepened, not the next one
 (at record sizes a window is never used up: 10^9 K at 500,000 digits is about 270 days of card tests). The
 obstacle was the test order, a permutation of the first sieve's survivors in which every position is a test.

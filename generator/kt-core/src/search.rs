@@ -2203,6 +2203,9 @@ pub enum Fault {
     /// End the hunt with an error, nothing more written, where it takes a deeper sieve: after its record names the
     /// new depth and before the deeper file has the sieve file's name (as a kill there would).
     KillInTake,
+    /// Checked order on a staged device: what follows the device's answer for this position takes two seconds
+    /// longer (as the processor's tests of a probable prime do at large sizes).
+    SlowFollowUp,
 }
 
 impl HuntConfig {
@@ -2407,6 +2410,9 @@ fn follow_up(
                 if cfg!(test) && fault == Some((idx, Fault::Error)) {
                     return Err(format!("test fault: error at position {idx}"));
                 }
+                if cfg!(test) && fault == Some((idx, Fault::SlowFollowUp)) {
+                    std::thread::sleep(Duration::from_secs(2));
+                }
                 let t = Instant::now();
                 let mut o = Outcome {
                     members: Tested::default(),
@@ -2518,10 +2524,15 @@ type ApplyFn<'f> =
     dyn FnMut(&mut HuntRecord, usize, Vec<Result<Outcome>>, &mut FailureRule) -> Result<std::result::Result<(), String>> + 'f;
 
 /// The checked order on a staged device (the spec's "never idle"): a thread prepares batch i + 1 while the device
-/// runs batch i on another, and a third judges batch i − 1 and follows up its probable primes on the hunt's pool;
-/// the hunt's thread applies the results in test order (`apply`, with the failure rule), between batches decides
-/// whether to stop (`stop_now`) and saves (`after_batch`). The channels between the stages hold nothing (each hand
-/// over waits for the next stage), so at most one batch is prepared ahead and one judged behind.
+/// runs batch i on another, and a third judges batch i − 1; the hunt's thread applies the results in test order
+/// (`apply`, with the failure rule), between batches decides whether to stop (`stop_now`) and saves
+/// (`after_batch`). The channels between the three stages hold nothing (each hand over waits for the next stage),
+/// so at most one batch is prepared ahead.
+///
+/// The processor's tests of a batch's probable primes (`follow_up`) take longer than a batch of the device at
+/// large sizes, so they run on a thread of their own for each such batch, and the device goes on meanwhile (H7).
+/// Their results are waited for in test order; up to [`JUDGED_AHEAD`] judged batches wait behind one whose tests
+/// still run, and only then do the stages wait.
 ///
 /// When the stop is the user's or the time cap's ([`KEEPS_BEGUN_BATCHES`], `run.requested`), the device begins no
 /// batch after it, and every batch it has begun is judged and applied in test order before the hunt ends: the
@@ -2532,6 +2543,9 @@ type ApplyFn<'f> =
 ///
 /// Ok(Ok(reason)) when the hunt stops between batches, Ok(Err(e)) for an error that ends it with its session
 /// recorded, Err for one that does not (as `?` in the hunt).
+/// The judged batches that may wait for an earlier batch's follow-up tests before the stages wait (`staged_loop`).
+const JUDGED_AHEAD: usize = 4;
+
 fn staged_loop(
     run: &StagedRun,
     rec: &mut HuntRecord,
@@ -2547,7 +2561,7 @@ fn staged_loop(
         let (halt, name) = (&halt, &name);
         let (tx_p, rx_p) = sync_channel::<InFlight>(0);
         let (tx_r, rx_r) = sync_channel::<InFlight>(0);
-        let (tx_j, rx_j) = sync_channel::<(usize, Vec<Result<Outcome>>)>(0);
+        let (tx_j, rx_j) = sync_channel::<(usize, std::sync::mpsc::Receiver<Vec<Result<Outcome>>>)>(JUDGED_AHEAD);
         // Prepare: the start values of each batch in turn, on the hunt's pool.
         s.spawn(move || {
             let mut start = run.from;
@@ -2637,14 +2651,26 @@ fn staged_loop(
                 }
             }
         });
-        // Judge, and follow up the probable primes, on the hunt's pool.
+        // Judge on the hunt's pool. What follows for the batch goes to the hunt's thread as a result to wait for:
+        // there at once where the batch has no probable prime, from a thread of its own where it has one (their
+        // tests on the processor must not hold up the batches after it).
         s.spawn(move || {
             for (start, end, r, secs) in rx_r {
                 let t = Instant::now();
                 let answer = r.and_then(|(fs, r)| Ok((fs, run.pool.install(|| run.st.judge(r))?)));
                 let secs = secs + t.elapsed().as_secs_f64();
-                let outs = follow_up(name, run.pool, run.plan.kind, end - start, answer, start as u64, secs, run.fault, run.progress);
-                if tx_j.send((start, outs)).is_err() {
+                let long = cfg!(test) && run.fault.is_some() || answer.as_ref().is_ok_and(|(_, v)| v.iter().any(|(f, _)| f.probable_prime));
+                let (tx, rx) = sync_channel(1);
+                let work = move || {
+                    let outs = follow_up(name, run.pool, run.plan.kind, end - start, answer, start as u64, secs, run.fault, run.progress);
+                    let _ = tx.send(outs);
+                };
+                if long {
+                    s.spawn(work);
+                } else {
+                    work();
+                }
+                if tx_j.send((start, rx)).is_err() {
                     break;
                 }
             }
@@ -2678,6 +2704,9 @@ fn staged_loop(
                         rec.next_index
                     )));
                 }
+                let Ok(outs) = outs.recv() else {
+                    return Ok(Err(format!("device {name}: the tests that follow the batch at position {start} ended without a result")));
+                };
                 if let Err(e) = apply(rec, start, outs, &mut rule)? {
                     return Ok(Err(e));
                 }
@@ -6727,6 +6756,42 @@ mod tests {
         }
         assert_eq!(spans.iter().filter(|s| s.stage == Stage::Run).count(), n, "no batch beyond the cap was run");
         std::fs::remove_dir_all(&results).ok();
+    }
+
+    /// H7: the processor's work after the device's answer for one batch (the tests of a probable prime) does not
+    /// hold up the device. With that work two seconds long for a candidate of the first batch, the device has run
+    /// the three batches after it long before those two seconds are over, and the record is the one of the hunt
+    /// without the delay: the results are applied in test order all the same.
+    #[test]
+    fn follow_up_does_not_hold_up_the_device() {
+        if vfft_lanes().is_none() {
+            return;
+        }
+        let (ra, rb) = (temp_results("follow_up_a"), temp_results("follow_up_b"));
+        let cfg = |results: &Path, fault: Option<(u64, Fault)>| {
+            let mut c = checked_config(record_target(1), "f", results, 2);
+            c.twins = None;
+            c.max_tests = Some(48);
+            c.fault = fault;
+            c
+        };
+        let dev = slow(2, 8);
+        let t = Instant::now();
+        let a = hunt_with(&cfg(&ra, Some((3, Fault::SlowFollowUp))), &AtomicBool::new(false), Some(&dev)).unwrap();
+        assert!(t.elapsed() >= Duration::from_secs(2), "the delay was there");
+        let spans = dev.spans();
+        let span = |stage: Stage, batch: usize| *spans.iter().find(|s| s.stage == stage && s.batch == batch).expect("a stage ran");
+        let ran = span(Stage::Run, 3).end.duration_since(span(Stage::Run, 0).end);
+        assert!(ran < Duration::from_millis(1500), "batches 1 to 3 ran in {ran:?} after batch 0, not held up by its follow-up");
+        let b = hunt_with(&cfg(&rb, None), &AtomicBool::new(false), Some(&slow(2, 8))).unwrap();
+        assert_eq!((a.tests_minus, a.status.as_str()), (48, "test cap"));
+        let finds = |r: &HuntRecord| r.twins.iter().map(|t| (t.k.clone(), t.m, t.index, t.status.clone())).collect::<Vec<_>>();
+        assert_eq!((a.tests_minus, a.minus_primes, a.next_index, finds(&a)), (b.tests_minus, b.minus_primes, b.next_index, finds(&b)));
+        assert_eq!(finds(&a).len(), 1, "a twin among the 48, found in both");
+        assert_eq!(a.gerbicz_checks, b.gerbicz_checks);
+        for r in [&ra, &rb] {
+            std::fs::remove_dir_all(r).ok();
+        }
     }
 
     /// A stop asked for while batch 2 is on the device: the hunt ends at a batch boundary with whole batches only,

@@ -4441,7 +4441,7 @@ the two. Both give the same rate within about a tenth.
   | 20,000 digits, 1.2.0 | 2,048 | 23.03 | 87.9 | 2^32 |
   | 20,000 digits, new build, off | 2,048 | 23.00 | 88.0 | 2^32 |
   | 20,000 digits, new build, on (12 sieve threads) | 2,048 | 15.46 | 89.8 | 2^37 (3 takings) |
-  | 20,000 digits, new build, on, 6 sieve threads | 2,048 | 19.64 | 88.5 | 2^36 (2 takings) |
+  | 20,000 digits, new build, on, 6 sieve threads | 2,048 | 19.64 | 88.5 | 2^36 (3 takings) |
 
   1. *Failed.* With it on the hunt made 0.799 (5,000 digits) and 0.672 (20,000 digits) of the tests a second of
      the hunt with it off; the floor was 0.95. The one retry the registration allows, 6 sieve threads: 0.890 and
@@ -4640,6 +4640,30 @@ the two. Both give the same rate within about a tenth.
   against foreground ones, 13 s becomes about 24 s and the wait per prime goes from 2 s to 13 s, which is what
   was counted. T72 did not see this: its 2,048 tests met one −1 prime.
   **Background stage against the foreground stage of T71, 12 threads:** 0.85 to 1.55 at 20,000 digits, 1.36 to
-  1.87 at 5,000 digits (the bound of T72's prediction 5, 1.8, passed at four of seven stages there).
+  1.87 at 5,000 digits (over the bound of T72's prediction 5, 1.8, at four of the seven stages there).
   **Largest primes:** the five twins of 5,000 digits that T71 and T72 found in this window (same seed), largest
   1081452537627·2^16568 ± 1; none new. At 20,000 digits 14 −1 primes, no twin.
+
+## T74: the tests after a −1 prime on a thread of their own (H7); T73's pair of hunts again
+
+- **Registered:** 14 Dec 2026, after T73's result and before any timed run of the changed build (its unit tests
+  apart). Build: `v2` with the processor's tests of a batch's probable primes on a thread of their own for each
+  such batch: the stages that prepare, run and judge the card's batches go on, the results are applied in test
+  order, and up to four judged batches wait behind one whose tests still run.
+- **What is tried, and why:** T73 counted that the card waits for those tests: 6.7% of the testing time at
+  20,000 digits without the background sieve, a third with it (the cause T73 names for its failure, there a
+  reckoning). If that cause is right, both waits go with this change.
+- **Method:** `logs/t74.py`, as T73's step 1: RTX 4070, 12 threads, PC otherwise idle, twin hunts, 20,000
+  digits, `--seed 71`, `--depth 2^32`, 8,192 tests, `--background-sieve order`, then `on`.
+- **Predictions** (each can fail):
+  1. The `order` hunt's testing takes at most 2% more than the card's own seconds (T73: 7.2% more, 25.4 s on
+     352.6 s), so it makes at least 22.7 tests a second (T73: 21.67).
+  2. The `on` hunt makes at least 0.97 of the tests a second of the `order` hunt (T73: 0.712).
+  3. Both end with exit code 0 and no failed check. The `order` hunt meets the 11 −1 primes T73 met (the same
+     tests); the `on` hunt at least as many (which K lie in its 8,192 depends on where the takings fall).
+  4. The survivors after each stage are T71's, and every taking is at the position the count gives.
+- **Failure:** any prediction not met. If 1 fails the change is looked at again before it stays; if 2 fails
+  with 1 met, T73's cause is wrong or not the whole of it, and the background sieve stays off and unreleased.
+- **What it does not show:** other sizes (at 5,000 digits these tests are short; at larger sizes they are longer
+  against a batch, and four batches may not be enough); hunts that meet twins often; other kinds; the
+  processor's test order; another card, processor or system; power drawn.

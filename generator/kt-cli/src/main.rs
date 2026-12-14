@@ -679,8 +679,8 @@ struct HuntOpts {
     /// Not in a release yet (in work; its gain over a whole window is not measured). on: for a new tag of a K*2^m kind on the graphics card, the
     /// processor sieves the window of K deeper while the card tests it, and the hunt takes each finished stage and
     /// goes on with the survivors that are left. The tag then tests its survivors in another order (by a hash of
-    /// K), which its record names and every resume keeps. The sieve's threads run at the lowest priority, so the tests
-    /// keep their rate. Each stage is sieved only when it is expected to save more
+    /// K), which its record names and every resume keeps. The sieve's threads run at the lowest priority; what the
+    /// option costs or gains in tests a second is still being measured (TESTS.md, T71 to T74). Each stage is sieved only when it is expected to save more
     /// test time than a quarter of its own time and to end before the window's tests do. On the processor, in family
     /// mode and for a tag made without it, the option does nothing, and one line says so; the kinds of the other
     /// families refuse it. off (default): the window is sieved before its tests only. order: the test order of on
