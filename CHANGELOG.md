@@ -2,6 +2,21 @@
 
 Each version's section is also the text of its release on GitHub.
 
+## In work for 1.3 (not released)
+
+- **An option that lets the processor sieve on while the graphics card tests** (`kt hunt record
+  --background-sieve on`, for a new tag of a K·2^m ± 1 kind on the card; off by default). The first sieve of a
+  window stops at the depth rule's bound, or at 2^40; after that the processor has little to do on a card hunt.
+  With the option it sieves the window deeper, stage by stage, at the lowest thread priority, and the hunt goes
+  over to each finished stage without stopping the card: the candidates the stage removed are not tested. Each
+  stage that doubles the bound B lowers the expected tests per find by (log B / log 2B)². Measured in short twin
+  hunts on one card and one processor (T71, T72): as first built the hunt lost 20 to 33% of its test rate (T71,
+  failed); after two changes it keeps the rate at 5,000 digits (1.002 of the hunt without it; 1.024 over a
+  12-minute hunt) and made 0.949 at 20,000 digits in a run where the other test order met a prime (the bound of
+  0.95 was missed); the survivors after every stage are those of a sieve to that bound before the tests; a
+  background stage takes 1.1 to 2.2 times as long as the same stage before the tests. Not measured: the gain
+  over a whole window. Windows sets the thread priority; other systems do not yet.
+
 ## 1.2.0
 
 13 December 2026. The third full release. It changes only the graphics card's size table for K·2^m ± 1, and the

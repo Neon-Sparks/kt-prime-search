@@ -271,6 +271,15 @@ Facts from `CHANGELOG.md`, `TESTS.md`, `LOG.md`, `research/spiral_cm_proof.md`, 
   primes at 26 bits). Card against processor in the same tests: 5.6, 7.8, 5.2 and 5.7 times at 2,000 to 4,500
   digits; all predictions met (and set far too low). Any statement in the paper that the card starts at 5,000
   digits, or where card and processor meet for these kinds, must use T70. Released in 1.2.0.
+- **T71 and T72 (14 Dec 2026), for the software paper, not in a release:** the processor sieves the window of K
+  deeper while the card tests (`--background-sieve on`, off by default). T71: as first built the hunt lost 20 to
+  33% of its test rate (each taking stopped the card; the sieve's threads slowed its feeding). T72, after both
+  were taken out: rate 1.002 of the hunt without it at 5,000 digits and 0.949 at 20,000 (one prime's follow-up
+  in the other test order; floor 0.95 missed), 1.024 over a 12-minute hunt; survivor counts equal to a
+  foreground sieve at every bound and every taking exact by count; background stages 1.1 to 2.2 times the
+  foreground time. The gain over a window is not measured; only the formula (ln N / ln B)² speaks for it. A
+  paper may state the method and these figures, and must say that the gain is computed. Any sentence that the
+  background sieve "speeds up" hunts needs a longer test first.
 
 ## Rules for the paper and GitHub
 

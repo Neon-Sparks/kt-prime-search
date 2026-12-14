@@ -4522,3 +4522,50 @@ the two. Both give the same rate within about a tenth.
   worth rule is looked at before anything else.
 - **What it does not show:** the gain over a whole window or at large sizes; other kinds and families; processor
   hunts; another card, processor or system (the thread priority is set on Windows only); power drawn.
+- **Result** (14 Dec 2026, 02:50 to 03:30 UTC, PC otherwise idle during the timed parts; `logs/t72.log`,
+  `results/stage2/t72_summary.json`; build `e05a478`): **three predictions met, two missed by a little (1 at one
+  size, 5 at one stage).** By the rule written above that is a failure, and the background sieve stays off by
+  default. Both causes of T71's failure are gone.
+
+  | twin hunt, RTX 4070, 12 threads, start depth 2^32 | tests | tests/s | card's own seconds | takings |
+  |---|---|---|---|---|
+  | 5,000 digits, background sieve off | 40,960 | 555.58 | 73.5 | |
+  | 5,000 digits, on (12 sieve threads) | 40,960 | 556.80 | 73.7 | 3, to 2^35 |
+  | 5,000 digits, on, 6 sieve threads (the one retry) | 40,960 | 555.19 | 73.1 | 3, to 2^35 |
+  | 20,000 digits, off | 2,048 | 23.01 | 88.0 | |
+  | 20,000 digits, on (12 sieve threads) | 2,048 | 21.85 | 87.9 | 2, to 2^35 |
+  | 20,000 digits, on, 6 sieve threads | 2,048 | 22.18 | 87.9 | 2, to 2^34 |
+
+  1. *Met at 5,000 digits (1.002; T71: 0.799). Missed at 20,000 digits: 0.949, the floor was 0.95 (T71: 0.672).*
+     The card's own seconds are the same with it on and off (87.9 and 88.0). The seconds outside them come from
+     the test order, not from the sieve: with it on the hunt tests the survivors in another order, and in these
+     2,048 tests that order holds one K whose −1 number is prime (position 1174), the order of the hunt with it
+     off none. The tests that follow such a prime run on the processor; a run with the time of every event shows
+     that batch's results 24 s after the batch before it where the others come every 10 to 11 s, the two batches
+     at the takings among them. That second run of the same setting made 2,048 tests in 92.2 s (0.965). The retry
+     with 6 sieve threads: 0.999 and 0.964.
+  2. Met: every run exit code 0; 530,432 checks in the seven runs, none failed; every twin proved.
+  3. Met: the survivors after every stage are T71's for that bound (5,000 digits 2^33 to 2^35 and 2^40; 20,000
+     digits 2^33 to 2^35), and the position of each of the 11 takings in the seven runs is exact by count.
+  4. Met: the 12-minute hunt (automatic depth 2^39, target 100 twins) made 401,408 tests in 705.3 s, 569.1 a
+     second, 1.024 of 555.85 (T71: 497.8), took one stage (to 2^40, at position 395,264, 716 s into its tests)
+     and ended at 54,344 expected tests per twin against 57,166 (0.9506). Six twins of 5,000 digits:
+     K·2^16568 ± 1 for K = 1081056321603, 1081452537627, 1080896900397, 1080121208235, 1080226145193,
+     1080281337663.
+  5. *Missed at one stage of six.* Background stage against T71's foreground stage, 12 sieve threads: 1.39, 1.86
+     and 1.78 times at 5,000 digits (2^33 to 2^35), 1.53, 1.06 and 1.13 at 20,000 digits; the bound was 1.8. With
+     6 threads 2.44, 3.35, 2.54 and 2.21, 1.91. The stage to 2^40 in the 12-minute hunt took 704 s (T71, at
+     normal priority: 509 s); it has no foreground figure (twice the stage before it would be 314 s: 2.2 times).
+     At the lowest priority the sieve gets less of the processor: that is the price of the card's rate.
+
+  **What the figures say.** A stage is now taken without any cost to the card (the hunt with it on is as fast as
+  with it off at 5,000 digits, in the short run and over 12 minutes), each taking leaves exactly the survivors a
+  foreground sieve to that bound leaves, and every taking lowers the expected tests per twin by the formula.
+  The stages themselves take 1.1 to 2.2 times as long as in the foreground. In the 12-minute hunt the one stage
+  came 4 s before the end, so that hunt shows no gain yet, and no loss. The gain over a window is not measured
+  (as registered); it is the formula's: at 20,000 digits, 2^44 in place of 2^40 is 17% fewer tests per twin.
+  **Not shown, and wanted before it is on by default:** a comparison in the same test order (sieve on against
+  off), a hunt long enough to take several stages after the automatic depth, and what the worth rule does with
+  stage times that are longer at the lowest priority.
+  **Found on the way** (not part of this test): at 20,000 digits the processor's tests after a −1 prime hold up
+  the card's stages by about 3 to 5 s each, with or without the background sieve (idea H7).

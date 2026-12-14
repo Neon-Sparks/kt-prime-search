@@ -1985,3 +1985,19 @@ wait }>`), which no command sets yet.
   `THREAD_PRIORITY_LOWEST` (Windows; nothing on other systems yet). Test
   `background_stage_workers_run_at_the_lowest_priority`.
 - The event `sieve_deeper` carries `index`.
+
+14 Dec 2026 (02:50 to 03:30 UTC): **T72: the changed background sieve keeps the card's rate; two narrow misses.**
+- Six twins of 5,000 digits in the 12-minute hunt (the five of T71's hunt and K = 1080281337663), each proved;
+  401,408 tests at 569.1 a second (T71: 497.8), no failed check.
+- Rate with the sieve on against off: 1.002 at 5,000 digits (T71: 0.799), 0.949 at 20,000 digits (T71: 0.672;
+  floor 0.95). The card's own seconds are equal; the difference is one −1 prime in the other order's 2,048
+  tests, whose follow-up tests on the processor held that batch's results back by 13 s. A second run of the same
+  setting: 0.965; with 6 sieve threads 0.964.
+- Survivor counts as T71's at every bound; the position of every taking exact by count (11 takings).
+- Background stages take 1.06 to 1.86 times the foreground stage on 12 threads at the lowest priority (bound
+  1.8: missed at one stage), 1.9 to 3.4 times on 6 threads; the stage to 2^40 took 704 s.
+- By the registered rule T72 is a failure (two predictions missed by a little). The option stays off by default
+  and marked as in work. Wanted before more: a comparison in the same test order, and a hunt that takes several
+  stages after the automatic depth.
+- New idea H7 (in `research/stage2_novel_ideas.md`): the tests that follow a −1 prime run on the stage that
+  judges the card's batches; at 20,000 digits they take longer than a batch and the card waits.
